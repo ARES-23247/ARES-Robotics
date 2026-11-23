@@ -455,13 +455,41 @@ open class FtcMecanumRobot @kotlin.jvm.JvmOverloads constructor(
      * @return Formatted pose update structure derived from wheel encoder ticks.
      */
     override fun getFallbackPoseUpdate(timestampMs: Long): RobotAction.PoseUpdate {
+        if (!allFallbackEncodersFinite()) {
+            // A slow Pinpoint I2C timeout (>100 ms) can age out the frame's motor encoder samples
+            // before fallback runs; re-reading once prevents spurious NaN rejections mid-match.
+            mecanumIO.refresh()
+        }
+        val flPos = mecanumIO.flIO.position
+        val frPos = mecanumIO.frIO.position
+        val rlPos = mecanumIO.rlIO.position
+        val rrPos = mecanumIO.rrIO.position
+        val rawHeading = cachedImuInputs.headingRadians
+        if (!flPos.isFinite() || !frPos.isFinite() || !rlPos.isFinite() || !rrPos.isFinite() ||
+            !rawHeading.isFinite()
+        ) {
+            val pose = store.state.drive.poseEstimator.estimatedPose
+            return RobotAction.PoseUpdate(
+                xMeters = pose.x,
+                yMeters = pose.y,
+                headingRadians = pose.heading.radians,
+                timestampMs = timestampMs,
+                motionMeasurementsValid = false,
+            )
+        }
         return fallbackOdometry.getFallbackPoseUpdate(
-            timestampMs, mecanumIO.flIO.position, mecanumIO.frIO.position, mecanumIO.rlIO.position, mecanumIO.rrIO.position,
+            timestampMs, flPos, frPos, rlPos, rrPos,
             store.state.tuning.drive.ftc.ticksPerMeter, ticksPerMeter,
-            cachedImuInputs.headingRadians,
+            rawHeading,
             cachedImuInputs.yawVelocityRadPerSec
         )
     }
+
+    private fun allFallbackEncodersFinite(): Boolean =
+        mecanumIO.flIO.position.isFinite() &&
+            mecanumIO.frIO.position.isFinite() &&
+            mecanumIO.rlIO.position.isFinite() &&
+            mecanumIO.rrIO.position.isFinite()
 
     override fun prepareFallbackOdometry(pose: Pose2d, rawImuHeadingRadians: Double) {
         fallbackOdometry.reset(pose, rawImuHeadingRadians)

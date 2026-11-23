@@ -128,6 +128,7 @@ class DrivetrainKotlinGeneratorTest {
         assertTrue(generated.content.contains("hardwareMap.get(com.qualcomm.hardware.gobilda.GoBildaPinpointDriver::class.java"))
         assertTrue(generated.content.contains("fun supportsRuntimeParameter"))
         assertTrue(generated.content.contains("motorGains = tuning.drive.ftc.motorGains?.takeUnless(::isDefaultMotorPidf)"))
+        assertTrue(generated.content.contains(").takeUnless(::isDefaultMotorPidf),"))
         assertTrue(generated.content.contains("Zero custom gains mean: retain the motor type's FTC SDK controller defaults."))
         assertTrue(generated.content.contains("headingMaxOutputLimit = number("))
         assertTrue(generated.content.contains("positionHoldGains = PIDFCoefficients(number("))

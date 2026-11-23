@@ -430,7 +430,7 @@ object DrivetrainKotlinGenerator {
             appendLine("            pathAccelerationLimit = number(${declarationByKey.getValue("drive.pathAccelerationLimit").uid.q()}, values.${constant("drive.pathAccelerationLimit")}),")
             appendLine("            ftc = FtcDriveTuningState(")
             appendLine("                ticksPerMeter = number(${declarationByKey.getValue("drive.ticksPerMeter").uid.q()}, values.${constant("drive.ticksPerMeter")}),")
-            appendLine("                motorGains = PIDFCoefficients(number(${declarationByKey.getValue("drive.motorKp").uid.q()}, values.${constant("drive.motorKp")}), number(${declarationByKey.getValue("drive.motorKi").uid.q()}, values.${constant("drive.motorKi")}), number(${declarationByKey.getValue("drive.motorKd").uid.q()}, values.${constant("drive.motorKd")}), number(${declarationByKey.getValue("drive.motorKf").uid.q()}, values.${constant("drive.motorKf")})),")
+            appendLine("                motorGains = PIDFCoefficients(number(${declarationByKey.getValue("drive.motorKp").uid.q()}, values.${constant("drive.motorKp")}), number(${declarationByKey.getValue("drive.motorKi").uid.q()}, values.${constant("drive.motorKi")}), number(${declarationByKey.getValue("drive.motorKd").uid.q()}, values.${constant("drive.motorKd")}), number(${declarationByKey.getValue("drive.motorKf").uid.q()}, values.${constant("drive.motorKf")})).takeUnless(::isDefaultMotorPidf),")
             appendLine("            ),")
             appendLine("        )")
             appendLine("        val localization = current.localization.copy(")
