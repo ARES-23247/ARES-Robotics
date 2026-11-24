@@ -291,6 +291,9 @@ internal fun rememberWorkspaceViewModelGraph(
             service = services.guidedRunAnalysisService,
             comparisonService = services.runComparisonService,
             scope = workspaceScope,
+            manualLogImportService = services.manualLogImportService,
+            tuningProposalInbox = services.tuningProposalInbox,
+            onImportCompleted = { mainViewModel.onIntent(MainIntent.TriggerRunsIndexReload) },
         )
     }
     val guidedTuningExperiment = remember(projectKey, config.league) {

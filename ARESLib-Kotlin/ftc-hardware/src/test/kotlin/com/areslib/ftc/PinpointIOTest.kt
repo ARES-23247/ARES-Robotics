@@ -328,6 +328,8 @@ class PinpointIOTest {
         try {
             val rawDriver = GoBildaPinpointDriver().apply { deviceVersionValue = 3 }
             val pinpointIO = PinpointIO(rawDriver, xOffsetMm = -15.8, yOffsetMm = -176.6)
+            assertEquals(-15.8, pinpointIO.configuredXOffsetMm, 1e-6)
+            assertEquals(-176.6, pinpointIO.configuredYOffsetMm, 1e-6)
             rawDriver.posX = 0.4
             rawDriver.heading = 0.6
             pinpointIO.getPoseUpdate()

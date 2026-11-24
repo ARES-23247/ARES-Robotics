@@ -34,6 +34,8 @@ class DiagnosticCoachFtcTeleOpAnalyzerTest {
                 frames += TelemetryFrame(tsMs, "ftc-run", "Drive/Pinpoint_Status", 0.0, stringValue = if (isGlitch) "COMMUNICATION_FAILURE" else "HEALTHY", timestampUs = tsUs)
                 frames += TelemetryFrame(tsMs, "ftc-run", "Drive/Odometry_Source", 0.0, stringValue = if (isGlitch) "DRIVETRAIN_FALLBACK" else "PINPOINT", timestampUs = tsUs)
                 frames += TelemetryFrame(tsMs, "ftc-run", "Diagnostics/Pinpoint/I2cErrorCount", if (i >= 20) 5.0 else 0.0, timestampUs = tsUs)
+                frames += TelemetryFrame(tsMs, "ftc-run", "Diagnostics/Pinpoint/ConfiguredXOffsetMm", -10.0, timestampUs = tsUs)
+                frames += TelemetryFrame(tsMs, "ftc-run", "Diagnostics/Pinpoint/ConfiguredYOffsetMm", -50.0, timestampUs = tsUs)
 
                 // Motors: FR binding for frames 0..39
                 val frAmps = if (i < 40) 4.4 else 1.2
@@ -87,6 +89,13 @@ class DiagnosticCoachFtcTeleOpAnalyzerTest {
             assertEquals(DiagnosticSeverity.REVIEW, spin.severity)
             assertTrue(spin.observation.contains("dX = -15.") || spin.observation.contains("dX = -16."), spin.observation)
             assertTrue(spin.observation.contains("dY = -176."), spin.observation)
+
+            val health = summary.ftcTeleOpHealth
+            assertNotNull(health, "Expected structured ftcTeleOpHealth snapshot")
+            assertEquals(-10.0, health.recordedPinpointXOffsetMm!!, 1e-6)
+            assertEquals(-50.0, health.recordedPinpointYOffsetMm!!, 1e-6)
+            assertNotNull(health.spinEstimate)
+            assertEquals("fr", health.motorDrag.single().motorName)
         }
     }
 

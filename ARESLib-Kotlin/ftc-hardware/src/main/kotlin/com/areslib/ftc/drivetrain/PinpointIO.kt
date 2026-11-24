@@ -74,8 +74,13 @@ class PinpointIO @kotlin.jvm.JvmOverloads constructor(
     private var offsetX = 0.0
     private var offsetY = 0.0
     private var offsetHeading = 0.0
-    private var configuredXOffsetMm = xOffsetMm
-    private var configuredYOffsetMm = yOffsetMm
+    @Volatile
+    var configuredXOffsetMm: Double = xOffsetMm
+        private set
+
+    @Volatile
+    var configuredYOffsetMm: Double = yOffsetMm
+        private set
     private var configuredEncoderResolution = encoderResolution
     private var configuredXDirection = xDirection
     private var configuredYDirection = yDirection

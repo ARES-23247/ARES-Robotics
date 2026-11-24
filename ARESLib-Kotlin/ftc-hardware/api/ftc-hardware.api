@@ -565,6 +565,8 @@ public final class com/areslib/ftc/drivetrain/PinpointIO : java/lang/AutoCloseab
 	public fun <init> (Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver;DDLjava/lang/Double;Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDirection;Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDirection;Z)V
 	public synthetic fun <init> (Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver;DDLjava/lang/Double;Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDirection;Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDirection;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun close ()V
+	public final fun getConfiguredXOffsetMm ()D
+	public final fun getConfiguredYOffsetMm ()D
 	public final fun getConsecutiveReadFailures ()I
 	public final fun getHasEverBeenReady ()Z
 	public final fun getHealthStatus ()Lcom/areslib/ftc/drivetrain/PinpointIO$HealthStatus;

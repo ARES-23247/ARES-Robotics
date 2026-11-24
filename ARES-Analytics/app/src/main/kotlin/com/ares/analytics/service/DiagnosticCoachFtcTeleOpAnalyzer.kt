@@ -5,7 +5,7 @@ import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.sqrt
 
-internal data class FtcMotorDragStats(
+data class FtcMotorDragStats(
     val motorName: String,
     val activeSamples: Long,
     val dragSamples: Long,
@@ -20,7 +20,7 @@ internal data class FtcMotorDragStats(
     val dragSpanSeconds: Double get() = ((lastDragUs - firstDragUs).coerceAtLeast(0L)) / 1_000_000.0
 }
 
-internal data class PinpointHealthStats(
+data class PinpointHealthStats(
     val statusSamples: Long,
     val faultSamples: Long,
     val fallbackSamples: Long,
@@ -32,7 +32,7 @@ internal data class PinpointHealthStats(
     val reportedI2cErrorCount: Long,
 )
 
-internal data class LoopStageStats(
+data class LoopStageStats(
     val stageName: String,
     val topic: String,
     val meanMs: Double,
@@ -40,7 +40,7 @@ internal data class LoopStageStats(
     val peakMs: Double,
 )
 
-internal data class LoopProfileStats(
+data class LoopProfileStats(
     val sampleCount: Long,
     val p50Ms: Double,
     val p90Ms: Double,
@@ -49,6 +49,28 @@ internal data class LoopProfileStats(
     val firstOverrunUs: Long,
     val loopTopic: String,
     val stages: List<LoopStageStats>,
+)
+
+data class FtcTeleOpHealthSnapshot(
+    val motorDrag: List<FtcMotorDragStats> = emptyList(),
+    val motorTelemetryPresent: Boolean = false,
+    val pinpoint: PinpointHealthStats? = null,
+    val loopProfile: LoopProfileStats? = null,
+    val spinEstimate: PinpointSpinEstimate? = null,
+    val recordedPinpointXOffsetMm: Double? = null,
+    val recordedPinpointYOffsetMm: Double? = null,
+) {
+    val hasAnyFtcSignals: Boolean
+        get() = motorTelemetryPresent ||
+            motorDrag.isNotEmpty() ||
+            pinpoint != null ||
+            (loopProfile != null && loopProfile.sampleCount >= MIN_LOOP_PROFILE_SAMPLES) ||
+            spinEstimate != null
+}
+
+internal data class FtcTeleOpAnalysisResult(
+    val snapshot: FtcTeleOpHealthSnapshot,
+    val findings: List<DiagnosticFinding>,
 )
 
 internal data class PinpointSpinSufficientStats(
@@ -293,12 +315,39 @@ internal fun buildFtcTeleOpFindings(
 internal class DiagnosticCoachFtcTeleOpReader(
     private val query: suspend (String, List<Any>) -> QueryResult,
 ) {
-    suspend fun analyze(sessionId: String): List<DiagnosticFinding> {
+    suspend fun analyze(sessionId: String): FtcTeleOpAnalysisResult {
         val motorDrag = runCatching { readMotorDrag(sessionId) }.getOrDefault(emptyList())
+        val motorPresent = motorDrag.isNotEmpty() || runCatching { hasFourWheelDriveMotors(sessionId) }.getOrDefault(false)
         val pinpoint = runCatching { readPinpointHealth(sessionId) }.getOrNull()
         val loopProfile = runCatching { readLoopProfile(sessionId) }.getOrNull()
         val spinEstimate = runCatching { readSpinStats(sessionId)?.let(::solvePinpointSpinOffsets) }.getOrNull()
-        return buildFtcTeleOpFindings(motorDrag, pinpoint, loopProfile, spinEstimate)
+        val recordedOffsets = runCatching { readRecordedPinpointOffsets(sessionId) }.getOrNull()
+        val snapshot = FtcTeleOpHealthSnapshot(
+            motorDrag = motorDrag,
+            motorTelemetryPresent = motorPresent,
+            pinpoint = pinpoint,
+            loopProfile = loopProfile,
+            spinEstimate = spinEstimate,
+            recordedPinpointXOffsetMm = recordedOffsets?.first,
+            recordedPinpointYOffsetMm = recordedOffsets?.second,
+        )
+        val findings = buildFtcTeleOpFindings(motorDrag, pinpoint, loopProfile, spinEstimate)
+        return FtcTeleOpAnalysisResult(snapshot = snapshot, findings = findings)
+    }
+
+    private suspend fun hasFourWheelDriveMotors(sessionId: String): Boolean {
+        val res = query(FOUR_WHEEL_MOTOR_PRESENT_SQL, listOf(sessionId))
+        val count = res.rows.firstOrNull()?.firstOrNull()?.toLongOrNull() ?: 0L
+        return count >= 4L
+    }
+
+    private suspend fun readRecordedPinpointOffsets(sessionId: String): Pair<Double, Double>? {
+        val res = query(RECORDED_PINPOINT_OFFSET_SQL, listOf(sessionId))
+        val row = res.rows.firstOrNull() ?: return null
+        if (row.size < 2) return null
+        val x = row[0].toDoubleOrNull()?.takeIf(Double::isFinite) ?: return null
+        val y = row[1].toDoubleOrNull()?.takeIf(Double::isFinite) ?: return null
+        return x to y
     }
 
     private suspend fun readMotorDrag(sessionId: String): List<FtcMotorDragStats> {
@@ -665,4 +714,28 @@ private val SPIN_OFFSET_SQL = """
         coalesce(sum(dyr * dyr), 0.0),
         CASE WHEN (SELECT use_odom FROM has_odom) THEN 'Drive/Odom_X' ELSE 'Drive/Pose_X' END
     FROM clean
+""".trimIndent()
+
+private val FOUR_WHEEL_MOTOR_PRESENT_SQL = """
+    SELECT count(DISTINCT ltrim(key, '/'))
+    FROM telemetry_frames
+    WHERE session_id = ? AND string_value IS NULL AND isfinite(value)
+      AND ltrim(key, '/') IN (
+        'Hardware/Motors/fl/CurrentAmps', 'Hardware/Motors/fr/CurrentAmps',
+        'Hardware/Motors/rl/CurrentAmps', 'Hardware/Motors/rr/CurrentAmps'
+      )
+""".trimIndent()
+
+private val RECORDED_PINPOINT_OFFSET_SQL = """
+    WITH latest AS (
+        SELECT ltrim(key, '/') AS topic, value,
+            row_number() OVER (PARTITION BY ltrim(key, '/') ORDER BY timestamp_us DESC, sample_order DESC) AS rn
+        FROM telemetry_frames
+        WHERE session_id = ? AND string_value IS NULL AND isfinite(value)
+          AND ltrim(key, '/') IN ('Diagnostics/Pinpoint/ConfiguredXOffsetMm', 'Diagnostics/Pinpoint/ConfiguredYOffsetMm')
+    )
+    SELECT
+        max(CASE WHEN topic = 'Diagnostics/Pinpoint/ConfiguredXOffsetMm' AND rn = 1 THEN value END),
+        max(CASE WHEN topic = 'Diagnostics/Pinpoint/ConfiguredYOffsetMm' AND rn = 1 THEN value END)
+    FROM latest
 """.trimIndent()

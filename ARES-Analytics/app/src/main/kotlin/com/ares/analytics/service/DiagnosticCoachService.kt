@@ -20,7 +20,8 @@ data class DiagnosticFinding(
 data class PitDiagnosticSummary(
     val findings: List<DiagnosticFinding>,
     val missingSignals: List<String>,
-    val evidenceNotice: String = "These are telemetry screening observations, not root-cause diagnoses or proof that the robot is safe."
+    val evidenceNotice: String = "These are telemetry screening observations, not root-cause diagnoses or proof that the robot is safe.",
+    val ftcTeleOpHealth: FtcTeleOpHealthSnapshot? = null,
 ) {
     val urgentCount: Int get() = findings.count { it.severity == DiagnosticSeverity.URGENT }
     val reviewCount: Int get() = findings.count { it.severity == DiagnosticSeverity.REVIEW }
@@ -43,13 +44,14 @@ class DiagnosticCoachService(private val databaseService: DatabaseService) {
         val localization = DiagnosticCoachLocalization(
             snapshot.localization(sessionId), generated.metrics, sessionId, generated.families,
         )
-        val ftcTeleOpFindings = DiagnosticCoachFtcTeleOpReader { sql, parameters ->
+        val ftcResult = DiagnosticCoachFtcTeleOpReader { sql, parameters ->
             databaseService.executeTelemetryQueryWithParams(sessionId, sql, parameters)
         }.analyze(sessionId)
         health.copy(
             findings = health.findings +
                 listOfNotNull(localization.ekfFinding(), localization.pathFinding()) +
-                ftcTeleOpFindings,
+                ftcResult.findings,
+            ftcTeleOpHealth = ftcResult.snapshot.takeIf { it.hasAnyFtcSignals },
         )
     }
 

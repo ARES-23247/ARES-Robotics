@@ -191,6 +191,10 @@ internal class FtcMecanumTelemetry {
 
         telemetryManager.dataLoggingTelemetry.putBoolean("Drive/OutputFaultLatched", mecanumIO.outputFaultLatched)
         telemetryManager.dataLoggingTelemetry.putNumber("Diagnostics/Pinpoint/I2cErrorCount", pinpointErrorCount.toDouble())
+        if (pinpointIO != null) {
+            telemetryManager.dataLoggingTelemetry.putNumber("Diagnostics/Pinpoint/ConfiguredXOffsetMm", pinpointIO.configuredXOffsetMm)
+            telemetryManager.dataLoggingTelemetry.putNumber("Diagnostics/Pinpoint/ConfiguredYOffsetMm", pinpointIO.configuredYOffsetMm)
+        }
         telemetryManager.dataLoggingTelemetry.putString("Diagnostics/Motors/FlaggedDragMotor", dragMonitor.flaggedMotorName ?: "")
 
         telemetryManager.dataLoggingTelemetry.logDriveMotor("fl", mecanumIO.flIO)
