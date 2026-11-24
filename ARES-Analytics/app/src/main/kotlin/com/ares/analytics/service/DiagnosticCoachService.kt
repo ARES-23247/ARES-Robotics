@@ -43,7 +43,14 @@ class DiagnosticCoachService(private val databaseService: DatabaseService) {
         val localization = DiagnosticCoachLocalization(
             snapshot.localization(sessionId), generated.metrics, sessionId, generated.families,
         )
-        health.copy(findings = health.findings + listOfNotNull(localization.ekfFinding(), localization.pathFinding()))
+        val ftcTeleOpFindings = DiagnosticCoachFtcTeleOpReader { sql, parameters ->
+            databaseService.executeTelemetryQueryWithParams(sessionId, sql, parameters)
+        }.analyze(sessionId)
+        health.copy(
+            findings = health.findings +
+                listOfNotNull(localization.ekfFinding(), localization.pathFinding()) +
+                ftcTeleOpFindings,
+        )
     }
 
     companion object {

@@ -247,6 +247,42 @@ class DrivebaseAuthoringTest {
     }
 
     @Test
+    fun `FTC GYRO Control Hub IMU orientation round trips through UI adapter and validates perpendicularity`() {
+        val canonical = canonicalTemplate("swyft-drivebase", DrivebaseKind.FTC_MECANUM, League.FTC)
+        val ui = canonical.toUiDrivebase()
+        val verticalGyro = DriveHardwareDeclaration(
+            id = "drive.gyro.imu",
+            displayName = "Control Hub IMU",
+            role = DriveHardwareRole.GYRO,
+            hardwareName = "imu",
+            imuLogoFacingDirection = com.areslib.subsystem.SubsystemHubFacingDirection.RIGHT,
+            imuUsbFacingDirection = com.areslib.subsystem.SubsystemHubFacingDirection.UP,
+        )
+        val edited = ui.copy(
+            hardware = ui.hardware.filterNot { it.role == DriveHardwareRole.GYRO } + verticalGyro,
+        )
+        val roundTrippedCanonical = edited.toCanonicalDrivebase()
+        val gyroComponent = roundTrippedCanonical.components.first { it.role == DrivetrainComponentRole.GYRO }
+        assertEquals(com.areslib.subsystem.SubsystemHubFacingDirection.RIGHT, gyroComponent.imuLogoFacingDirection)
+        assertEquals(com.areslib.subsystem.SubsystemHubFacingDirection.UP, gyroComponent.imuUsbFacingDirection)
+        assertTrue(validateDrivebase(edited).none { it.severity == DrivebaseIssueSeverity.ERROR })
+
+        val roundTrippedUi = roundTrippedCanonical.toUiDrivebase()
+        val uiGyro = roundTrippedUi.hardware.first { it.role == DriveHardwareRole.GYRO }
+        assertEquals(com.areslib.subsystem.SubsystemHubFacingDirection.RIGHT, uiGyro.imuLogoFacingDirection)
+        assertEquals(com.areslib.subsystem.SubsystemHubFacingDirection.UP, uiGyro.imuUsbFacingDirection)
+
+        // Parallel logo/USB axes must surface a blocking validation error
+        val invalid = ui.copy(
+            hardware = ui.hardware.filterNot { it.role == DriveHardwareRole.GYRO } + verticalGyro.copy(
+                imuLogoFacingDirection = com.areslib.subsystem.SubsystemHubFacingDirection.UP,
+                imuUsbFacingDirection = com.areslib.subsystem.SubsystemHubFacingDirection.DOWN,
+            ),
+        )
+        assertTrue(validateDrivebase(invalid).any { it.severity == DrivebaseIssueSeverity.ERROR && it.message.contains("perpendicular") })
+    }
+
+    @Test
     fun `FTC and full CTRE canonical documents round trip exactly through UI adapter`() {
         val ftc = canonicalTemplate("team", DrivebaseKind.FTC_MECANUM, League.FTC).copy(
             description = "Description must survive",
