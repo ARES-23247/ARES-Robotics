@@ -24,7 +24,11 @@ import com.areslib.hardware.actuator.MotorIO
  * @see ImuIO
  * @see ImuInputs
  */
-class RevImuController(private val imu: IMU) : ImuIO, AutoCloseable {
+class RevImuController @kotlin.jvm.JvmOverloads constructor(
+    private val imu: IMU,
+    private val logoFacingDirection: RevHubOrientationOnRobot.LogoFacingDirection = RevHubOrientationOnRobot.LogoFacingDirection.UP,
+    private val usbFacingDirection: RevHubOrientationOnRobot.UsbFacingDirection = RevHubOrientationOnRobot.UsbFacingDirection.FORWARD,
+) : ImuIO, AutoCloseable {
     private val telemetryPublisher = com.areslib.hardware.sensor.ImuTelemetryPublisher(this)
     private var headingOffset = 0.0
     private val lock = Any()
@@ -70,8 +74,8 @@ class RevImuController(private val imu: IMU) : ImuIO, AutoCloseable {
     init {
         try {
             val orientation = RevHubOrientationOnRobot(
-                RevHubOrientationOnRobot.LogoFacingDirection.UP,
-                RevHubOrientationOnRobot.UsbFacingDirection.FORWARD
+                logoFacingDirection,
+                usbFacingDirection,
             )
             val parameters = IMU.Parameters(orientation)
             imu.initialize(parameters)

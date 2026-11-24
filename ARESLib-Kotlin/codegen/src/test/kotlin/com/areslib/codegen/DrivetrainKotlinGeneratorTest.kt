@@ -1,6 +1,7 @@
 package com.areslib.codegen
 
 import com.areslib.drivetrain.*
+import com.areslib.subsystem.SubsystemHubFacingDirection
 import com.areslib.tuning.TuningApplyPolicy
 import com.areslib.tuning.TuningAssignment
 import com.areslib.tuning.TuningParameterDeclaration
@@ -134,10 +135,39 @@ class DrivetrainKotlinGeneratorTest {
         assertTrue(generated.content.contains("positionHoldGains = PIDFCoefficients(number("))
         assertTrue(generated.content.contains("positionHoldDeadzoneMeters = number("))
         assertTrue(generated.content.contains("positionHoldMaxOutputLimit = number("))
+        assertTrue(generated.content.contains("LogoFacingDirection.UP"))
+        assertTrue(generated.content.contains("UsbFacingDirection.FORWARD"))
+        assertTrue(generated.content.contains("imuLogoFacingDirection = imuLogoFacingDirection"))
+        assertTrue(generated.content.contains("imuUsbFacingDirection = imuUsbFacingDirection"))
         assertEquals(
             generated,
             DrivetrainKotlinGenerator.generateFtcMecanumRuntime(drivetrain, listOf(profile), "example.generated"),
         )
+    }
+
+    @Test
+    fun `FTC zero-code runtime emits custom vertical Control Hub IMU orientation from GYRO component`() {
+        val base = runtimeReadyMecanumDocument()
+        val withVerticalImu = base.copy(
+            components = base.components + DrivetrainComponentDocument(
+                uid = "drive.gyro.imu",
+                displayName = "Control Hub IMU",
+                role = DrivetrainComponentRole.GYRO,
+                hardwareId = "imu",
+                imuLogoFacingDirection = SubsystemHubFacingDirection.RIGHT,
+                imuUsbFacingDirection = SubsystemHubFacingDirection.UP,
+            ),
+        )
+        val profile = canonicalProfile(withVerticalImu)
+
+        val generated = DrivetrainKotlinGenerator.generateFtcMecanumRuntime(
+            withVerticalImu,
+            listOf(profile),
+            "example.generated",
+        )
+
+        assertTrue(generated.content.contains("LogoFacingDirection.RIGHT"))
+        assertTrue(generated.content.contains("UsbFacingDirection.UP"))
     }
 
     @Test

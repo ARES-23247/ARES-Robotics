@@ -89,11 +89,17 @@ internal class FtcGeneratedProjectRuntime(
         get() = driveAssists.positionHoldEnabled
         set(value) { driveAssists.positionHoldEnabled = value }
 
+    /** Speed multiplier applied to scheme-authored TeleOp drive commands in `[0.1, 1.0]`. */
+    var driveSpeedScale: Double
+        get() = driveAssists.driveSpeedScale
+        set(value) { driveAssists.driveSpeedScale = value }
+
     override fun onDriveCommand(vx: Double, vy: Double, omega: Double, active: Boolean) {
         if (!active) return
-        val boundedVx = if (vx.isFinite()) vx.coerceIn(-1.0, 1.0) else 0.0
-        val boundedVy = if (vy.isFinite()) vy.coerceIn(-1.0, 1.0) else 0.0
-        val boundedOmega = if (omega.isFinite()) omega.coerceIn(-1.0, 1.0) else 0.0
+        val speedScale = driveAssists.effectiveDriveSpeedScale()
+        val boundedVx = (if (vx.isFinite()) vx.coerceIn(-1.0, 1.0) else 0.0) * speedScale
+        val boundedVy = (if (vy.isFinite()) vy.coerceIn(-1.0, 1.0) else 0.0) * speedScale
+        val boundedOmega = (if (omega.isFinite()) omega.coerceIn(-1.0, 1.0) else 0.0) * speedScale
         // Blue mirrors both field-relative translation axes inline; rotation is never
         // alliance-mirrored. Kept inline (no Pair allocation) per the zero-GC loop contract.
         val mirror = if (robot.base.store.state.drive.alliance == com.areslib.state.Alliance.BLUE) -1.0 else 1.0
@@ -152,6 +158,9 @@ internal class FtcGeneratedProjectRuntime(
             "drivetrain.positionHold.enable" -> driveAssistTask("Enable anti-push position hold") { positionHoldEnabled = true }
             "drivetrain.positionHold.disable" -> driveAssistTask("Disable anti-push position hold") { positionHoldEnabled = false }
             "drivetrain.positionHold.toggle" -> driveAssistTask("Toggle anti-push position hold") { positionHoldEnabled = !positionHoldEnabled }
+            "drivetrain.slowMode.enable" -> driveAssistTask("Enable precision slow mode") { driveAssists.setSlowMode(true) }
+            "drivetrain.slowMode.disable" -> driveAssistTask("Disable precision slow mode") { driveAssists.setSlowMode(false) }
+            "drivetrain.slowMode.toggle" -> driveAssistTask("Toggle precision slow mode") { driveAssists.toggleSlowMode() }
             else -> NamedCommands.create(CommandKey(actionKey), RobotClock.currentTimeMillis())
         }
     }

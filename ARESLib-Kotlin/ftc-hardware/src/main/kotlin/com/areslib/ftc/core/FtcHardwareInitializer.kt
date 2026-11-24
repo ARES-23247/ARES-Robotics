@@ -32,7 +32,7 @@ import com.areslib.hardware.vision.VisionIO
  * @see PinpointIO
  * @see FtcHardwareMapInitializer
  */
-class FtcHardwareInitializer(
+class FtcHardwareInitializer @kotlin.jvm.JvmOverloads constructor(
     private val hardwareMap: HardwareMap,
     private val pinpointName: String? = "pinpoint",
     private val limelightName: String? = "limelight",
@@ -42,7 +42,11 @@ class FtcHardwareInitializer(
     private val pinpointEncoderResolution: Double? = null,
     private val pinpointXDirection: com.qualcomm.hardware.gobilda.GoBildaPinpointDriver.EncoderDirection = com.qualcomm.hardware.gobilda.GoBildaPinpointDriver.EncoderDirection.FORWARD,
     private val pinpointYDirection: com.qualcomm.hardware.gobilda.GoBildaPinpointDriver.EncoderDirection = com.qualcomm.hardware.gobilda.GoBildaPinpointDriver.EncoderDirection.FORWARD,
-    private val pinpointIsCcwPositive: Boolean = true
+    private val pinpointIsCcwPositive: Boolean = true,
+    private val imuLogoFacingDirection: com.qualcomm.hardware.rev.RevHubOrientationOnRobot.LogoFacingDirection =
+        com.qualcomm.hardware.rev.RevHubOrientationOnRobot.LogoFacingDirection.UP,
+    private val imuUsbFacingDirection: com.qualcomm.hardware.rev.RevHubOrientationOnRobot.UsbFacingDirection =
+        com.qualcomm.hardware.rev.RevHubOrientationOnRobot.UsbFacingDirection.FORWARD,
 ) {
     private val resourceLock = Any()
     @Volatile private var closed = false
@@ -61,7 +65,12 @@ class FtcHardwareInitializer(
     }
 
     private val imuDelegate = lazy(resourceLock) {
-        if (closed) null else FtcHardwareMapInitializer.initImu(hardwareMap, imuName)
+        if (closed) null else FtcHardwareMapInitializer.initImu(
+            hardwareMap,
+            imuName,
+            imuLogoFacingDirection,
+            imuUsbFacingDirection,
+        )
     }
 
     private val limelightDelegate = lazy(resourceLock) {

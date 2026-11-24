@@ -72,3 +72,22 @@ class FtcOdometrySourceArbiter(
         activeSource = FtcOdometrySource.UNINITIALIZED
     }
 }
+
+/**
+ * Decides whether a recovered Pinpoint should be rebased to the fallback estimator pose.
+ *
+ * Rebases only when Pinpoint actually rebooted/recalibrated or diverged by more than 20 degrees
+ * from fallback; otherwise preserves Pinpoint's unbroken gyro heading across brief I2C glitches.
+ */
+internal fun shouldRebaseRecoveredPinpoint(
+    pinpoint: PinpointIO,
+    pinpointHeadingRadians: Double,
+    estimatedHeadingRadians: Double,
+    headingDivergenceThresholdRadians: Double = Math.PI / 9.0,
+): Boolean {
+    if (pinpoint.sawHardwareResetOrCalibration) return true
+    val divergence = kotlin.math.abs(
+        com.areslib.math.wrapAngle(pinpointHeadingRadians - estimatedHeadingRadians)
+    )
+    return divergence > headingDivergenceThresholdRadians
+}

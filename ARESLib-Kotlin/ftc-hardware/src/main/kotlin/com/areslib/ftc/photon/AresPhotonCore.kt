@@ -13,6 +13,7 @@ import com.qualcomm.hardware.lynx.commands.LynxDatagram
 import com.qualcomm.hardware.lynx.commands.LynxMessage
 import com.qualcomm.hardware.lynx.commands.LynxRespondable
 import com.qualcomm.hardware.lynx.commands.core.LynxSetMotorConstantPowerCommand
+import com.qualcomm.hardware.lynx.commands.core.LynxSetMotorTargetVelocityCommand
 import com.qualcomm.hardware.lynx.commands.core.LynxSetServoPulseWidthCommand
 import com.qualcomm.robotcore.eventloop.opmode.OpMode
 import com.qualcomm.robotcore.eventloop.opmode.OpModeManager
@@ -211,7 +212,9 @@ object AresPhotonCore : OpModeManagerNotifier.Notifications {
 
     /** Whether [command] is eligible for the experimental direct-write path. */
     fun shouldParallelize(command: LynxCommand<*>): Boolean {
-        return command is LynxSetMotorConstantPowerCommand || (PARALLELIZE_SERVOS && command is LynxSetServoPulseWidthCommand)
+        return command is LynxSetMotorConstantPowerCommand ||
+            command is LynxSetMotorTargetVelocityCommand ||
+            (PARALLELIZE_SERVOS && command is LynxSetServoPulseWidthCommand)
     }
 
     private fun isSimilar(respondable1: LynxRespondable<*>, respondable2: LynxRespondable<*>): Boolean {

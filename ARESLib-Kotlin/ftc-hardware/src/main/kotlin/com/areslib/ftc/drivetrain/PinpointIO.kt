@@ -74,18 +74,69 @@ class PinpointIO @kotlin.jvm.JvmOverloads constructor(
     private var offsetX = 0.0
     private var offsetY = 0.0
     private var offsetHeading = 0.0
+    private var configuredXOffsetMm = xOffsetMm
+    private var configuredYOffsetMm = yOffsetMm
+    private var configuredEncoderResolution = encoderResolution
+    private var configuredXDirection = xDirection
+    private var configuredYDirection = yDirection
+
+    @Volatile
+    var hasEverBeenReady: Boolean = false
+        private set
+
+    @Volatile
+    var sawHardwareResetOrCalibration: Boolean = false
+        private set
+
+    @Volatile
+    var lastRejectedDeviceStatus: GoBildaPinpointDriver.DeviceStatus? = null
+        private set
+
+    private var needsHardwareReconfigure: Boolean = false
 
     init {
         require(xOffsetMm.isFinite() && yOffsetMm.isFinite()) { "Pinpoint mounting offsets must be finite" }
         require(encoderResolution == null || encoderResolution.isFinite()) { "Pinpoint encoder resolution must be finite" }
-        setOffsets(xOffsetMm, yOffsetMm)
-        if (encoderResolution != null && encoderResolution > 0.0) {
-            driver.setEncoderResolution(encoderResolution, DistanceUnit.MM)
+        applyHardwareConfiguration()
+        driver.resetPosAndIMU()
+    }
+
+    private fun applyHardwareConfiguration() {
+        setOffsets(configuredXOffsetMm, configuredYOffsetMm)
+        val resolution = configuredEncoderResolution
+        if (resolution != null && resolution > 0.0) {
+            driver.setEncoderResolution(resolution, DistanceUnit.MM)
         } else {
             driver.setEncoderResolution(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD)
         }
-        driver.setEncoderDirections(xDirection, yDirection)
-        driver.resetPosAndIMU()
+        driver.setEncoderDirections(configuredXDirection, configuredYDirection)
+        configureV3Transport()
+    }
+
+    private fun configureV3Transport() {
+        try {
+            if (driver.deviceVersion >= 3) {
+                driver.setBulkReadScope(
+                    GoBildaPinpointDriver.Register.DEVICE_STATUS,
+                    GoBildaPinpointDriver.Register.LOOP_TIME,
+                    GoBildaPinpointDriver.Register.X_POSITION,
+                    GoBildaPinpointDriver.Register.Y_POSITION,
+                    GoBildaPinpointDriver.Register.H_ORIENTATION,
+                    GoBildaPinpointDriver.Register.X_VELOCITY,
+                    GoBildaPinpointDriver.Register.Y_VELOCITY,
+                    GoBildaPinpointDriver.Register.H_VELOCITY,
+                )
+                driver.setErrorDetectionType(GoBildaPinpointDriver.ErrorDetectionType.CRC)
+            }
+        } catch (_: Throwable) {}
+    }
+
+    /** True while Pinpoint is still performing its initial startup IMU calibration before its first READY read. */
+    fun isInitialCalibrating(): Boolean =
+        !hasEverBeenReady && lastRejectedDeviceStatus == GoBildaPinpointDriver.DeviceStatus.CALIBRATING
+
+    internal fun clearHardwareResetFlag() {
+        sawHardwareResetOrCalibration = false
     }
 
     private var lastWarningTime = 0L
@@ -138,8 +189,18 @@ class PinpointIO @kotlin.jvm.JvmOverloads constructor(
             val deviceStatus = driver.deviceStatus
             val loopTime = driver.loopTime
             if (deviceStatus != GoBildaPinpointDriver.DeviceStatus.READY || loopTime <= 0) {
+                lastRejectedDeviceStatus = deviceStatus
+                if (hasEverBeenReady && deviceStatus == GoBildaPinpointDriver.DeviceStatus.CALIBRATING) {
+                    sawHardwareResetOrCalibration = true
+                    needsHardwareReconfigure = true
+                }
                 markReadFailure(HealthStatus.COMMUNICATION_FAILURE)
             } else {
+            if (needsHardwareReconfigure) {
+                needsHardwareReconfigure = false
+                applyHardwareConfiguration()
+            }
+            hasEverBeenReady = true
             val rawX = driver.getPosX(DistanceUnit.METER)
             val rawY = driver.getPosY(DistanceUnit.METER)
             val headingMult = if (isHeadingCcwPositive) 1.0 else -1.0
@@ -326,6 +387,8 @@ class PinpointIO @kotlin.jvm.JvmOverloads constructor(
      * @param yOffsetMm Y offset (left/right distance from tracking center) in millimeters ($mm$).
      */
     fun setOffsets(xOffsetMm: Double, yOffsetMm: Double) {
+        configuredXOffsetMm = xOffsetMm
+        configuredYOffsetMm = yOffsetMm
         try {
             // GoBilda Pinpoint setOffsets expects:
             // 1st arg: X-pod offset (sideways distance from tracking center, i.e., yOffsetMm)
@@ -342,6 +405,7 @@ class PinpointIO @kotlin.jvm.JvmOverloads constructor(
     fun setEncoderResolution(resolution: Double) {
         try {
             if (resolution > 0.0) {
+                configuredEncoderResolution = resolution
                 driver.setEncoderResolution(resolution, DistanceUnit.MM)
             }
         } catch (_: Exception) {}

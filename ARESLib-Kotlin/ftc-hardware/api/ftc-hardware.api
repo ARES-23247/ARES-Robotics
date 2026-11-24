@@ -19,7 +19,9 @@ public abstract class com/areslib/ftc/FtcBaseRobot : com/areslib/subsystem/AresR
 	public fun <init> (Lcom/qualcomm/robotcore/hardware/HardwareMap;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lorg/firstinspires/ftc/robotcore/external/Telemetry;DDDDDLjava/lang/Double;Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDirection;Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDirection;ZLcom/areslib/math/geometry/Vector3;Lcom/areslib/hardware/vision/VisionFilterConfig;Lcom/areslib/state/TuningState;)V
 	public fun <init> (Lcom/qualcomm/robotcore/hardware/HardwareMap;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lorg/firstinspires/ftc/robotcore/external/Telemetry;DDDDDLjava/lang/Double;Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDirection;Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDirection;ZLcom/areslib/math/geometry/Vector3;Lcom/areslib/hardware/vision/VisionFilterConfig;Lcom/areslib/state/TuningState;Lkotlin/jvm/functions/Function2;)V
 	public fun <init> (Lcom/qualcomm/robotcore/hardware/HardwareMap;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lorg/firstinspires/ftc/robotcore/external/Telemetry;DDDDDLjava/lang/Double;Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDirection;Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDirection;ZLcom/areslib/math/geometry/Vector3;Lcom/areslib/hardware/vision/VisionFilterConfig;Lcom/areslib/state/TuningState;Lkotlin/jvm/functions/Function2;Lcom/areslib/hardware/HardwareRegistry;)V
-	public synthetic fun <init> (Lcom/qualcomm/robotcore/hardware/HardwareMap;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lorg/firstinspires/ftc/robotcore/external/Telemetry;DDDDDLjava/lang/Double;Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDirection;Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDirection;ZLcom/areslib/math/geometry/Vector3;Lcom/areslib/hardware/vision/VisionFilterConfig;Lcom/areslib/state/TuningState;Lkotlin/jvm/functions/Function2;Lcom/areslib/hardware/HardwareRegistry;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lcom/qualcomm/robotcore/hardware/HardwareMap;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lorg/firstinspires/ftc/robotcore/external/Telemetry;DDDDDLjava/lang/Double;Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDirection;Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDirection;ZLcom/areslib/math/geometry/Vector3;Lcom/areslib/hardware/vision/VisionFilterConfig;Lcom/areslib/state/TuningState;Lkotlin/jvm/functions/Function2;Lcom/areslib/hardware/HardwareRegistry;Lcom/qualcomm/hardware/rev/RevHubOrientationOnRobot$LogoFacingDirection;)V
+	public fun <init> (Lcom/qualcomm/robotcore/hardware/HardwareMap;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lorg/firstinspires/ftc/robotcore/external/Telemetry;DDDDDLjava/lang/Double;Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDirection;Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDirection;ZLcom/areslib/math/geometry/Vector3;Lcom/areslib/hardware/vision/VisionFilterConfig;Lcom/areslib/state/TuningState;Lkotlin/jvm/functions/Function2;Lcom/areslib/hardware/HardwareRegistry;Lcom/qualcomm/hardware/rev/RevHubOrientationOnRobot$LogoFacingDirection;Lcom/qualcomm/hardware/rev/RevHubOrientationOnRobot$UsbFacingDirection;)V
+	public synthetic fun <init> (Lcom/qualcomm/robotcore/hardware/HardwareMap;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lorg/firstinspires/ftc/robotcore/external/Telemetry;DDDDDLjava/lang/Double;Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDirection;Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDirection;ZLcom/areslib/math/geometry/Vector3;Lcom/areslib/hardware/vision/VisionFilterConfig;Lcom/areslib/state/TuningState;Lkotlin/jvm/functions/Function2;Lcom/areslib/hardware/HardwareRegistry;Lcom/qualcomm/hardware/rev/RevHubOrientationOnRobot$LogoFacingDirection;Lcom/qualcomm/hardware/rev/RevHubOrientationOnRobot$UsbFacingDirection;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun close ()V
 	public static final fun getActiveInstance ()Lcom/areslib/ftc/FtcBaseRobot;
 	public final fun getActiveOdometrySource ()Lcom/areslib/ftc/drivetrain/FtcOdometrySource;
@@ -28,7 +30,9 @@ public abstract class com/areslib/ftc/FtcBaseRobot : com/areslib/subsystem/AresR
 	public final fun getFatalUpdateFailure ()Ljava/lang/Throwable;
 	public final fun getHardwareMap ()Lcom/qualcomm/robotcore/hardware/HardwareMap;
 	public final fun getImuIO ()Lcom/areslib/hardware/sensor/ImuIO;
+	public final fun getImuLogoFacingDirection ()Lcom/qualcomm/hardware/rev/RevHubOrientationOnRobot$LogoFacingDirection;
 	public final fun getImuName ()Ljava/lang/String;
+	public final fun getImuUsbFacingDirection ()Lcom/qualcomm/hardware/rev/RevHubOrientationOnRobot$UsbFacingDirection;
 	protected final fun getLastUpdateTime ()J
 	public final fun getLimelightIO ()Lcom/areslib/hardware/vision/VisionIO;
 	public final fun getLimelightName ()Ljava/lang/String;
@@ -125,7 +129,9 @@ public class com/areslib/ftc/FtcMecanumRobot : com/areslib/ftc/FtcBaseRobot {
 	public fun <init> (Lcom/qualcomm/robotcore/hardware/HardwareMap;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/qualcomm/robotcore/hardware/DcMotorSimple$Direction;Lcom/qualcomm/robotcore/hardware/DcMotorSimple$Direction;Lcom/qualcomm/robotcore/hardware/DcMotorSimple$Direction;Lcom/qualcomm/robotcore/hardware/DcMotorSimple$Direction;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lorg/firstinspires/ftc/robotcore/external/Telemetry;DDLcom/areslib/control/tuning/PIDFCoefficients;DLcom/areslib/control/tuning/SimpleFeedforwardCoeffs;ZLjava/lang/Double;Lcom/areslib/control/tuning/PIDFCoefficients;Lcom/areslib/control/tuning/PIDFCoefficients;DDDDDLjava/lang/Double;Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDirection;Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDirection;ZLcom/areslib/control/tuning/PIDFCoefficients;DLcom/areslib/math/geometry/Vector3;Lcom/areslib/hardware/vision/VisionFilterConfig;Lcom/areslib/state/TuningState;Lkotlin/jvm/functions/Function2;D)V
 	public fun <init> (Lcom/qualcomm/robotcore/hardware/HardwareMap;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/qualcomm/robotcore/hardware/DcMotorSimple$Direction;Lcom/qualcomm/robotcore/hardware/DcMotorSimple$Direction;Lcom/qualcomm/robotcore/hardware/DcMotorSimple$Direction;Lcom/qualcomm/robotcore/hardware/DcMotorSimple$Direction;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lorg/firstinspires/ftc/robotcore/external/Telemetry;DDLcom/areslib/control/tuning/PIDFCoefficients;DLcom/areslib/control/tuning/SimpleFeedforwardCoeffs;ZLjava/lang/Double;Lcom/areslib/control/tuning/PIDFCoefficients;Lcom/areslib/control/tuning/PIDFCoefficients;DDDDDLjava/lang/Double;Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDirection;Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDirection;ZLcom/areslib/control/tuning/PIDFCoefficients;DLcom/areslib/math/geometry/Vector3;Lcom/areslib/hardware/vision/VisionFilterConfig;Lcom/areslib/state/TuningState;Lkotlin/jvm/functions/Function2;DLcom/qualcomm/robotcore/hardware/DcMotor$ZeroPowerBehavior;)V
 	public fun <init> (Lcom/qualcomm/robotcore/hardware/HardwareMap;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/qualcomm/robotcore/hardware/DcMotorSimple$Direction;Lcom/qualcomm/robotcore/hardware/DcMotorSimple$Direction;Lcom/qualcomm/robotcore/hardware/DcMotorSimple$Direction;Lcom/qualcomm/robotcore/hardware/DcMotorSimple$Direction;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lorg/firstinspires/ftc/robotcore/external/Telemetry;DDLcom/areslib/control/tuning/PIDFCoefficients;DLcom/areslib/control/tuning/SimpleFeedforwardCoeffs;ZLjava/lang/Double;Lcom/areslib/control/tuning/PIDFCoefficients;Lcom/areslib/control/tuning/PIDFCoefficients;DDDDDLjava/lang/Double;Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDirection;Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDirection;ZLcom/areslib/control/tuning/PIDFCoefficients;DLcom/areslib/math/geometry/Vector3;Lcom/areslib/hardware/vision/VisionFilterConfig;Lcom/areslib/state/TuningState;Lkotlin/jvm/functions/Function2;DLcom/qualcomm/robotcore/hardware/DcMotor$ZeroPowerBehavior;Z)V
-	public synthetic fun <init> (Lcom/qualcomm/robotcore/hardware/HardwareMap;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/qualcomm/robotcore/hardware/DcMotorSimple$Direction;Lcom/qualcomm/robotcore/hardware/DcMotorSimple$Direction;Lcom/qualcomm/robotcore/hardware/DcMotorSimple$Direction;Lcom/qualcomm/robotcore/hardware/DcMotorSimple$Direction;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lorg/firstinspires/ftc/robotcore/external/Telemetry;DDLcom/areslib/control/tuning/PIDFCoefficients;DLcom/areslib/control/tuning/SimpleFeedforwardCoeffs;ZLjava/lang/Double;Lcom/areslib/control/tuning/PIDFCoefficients;Lcom/areslib/control/tuning/PIDFCoefficients;DDDDDLjava/lang/Double;Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDirection;Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDirection;ZLcom/areslib/control/tuning/PIDFCoefficients;DLcom/areslib/math/geometry/Vector3;Lcom/areslib/hardware/vision/VisionFilterConfig;Lcom/areslib/state/TuningState;Lkotlin/jvm/functions/Function2;DLcom/qualcomm/robotcore/hardware/DcMotor$ZeroPowerBehavior;ZIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lcom/qualcomm/robotcore/hardware/HardwareMap;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/qualcomm/robotcore/hardware/DcMotorSimple$Direction;Lcom/qualcomm/robotcore/hardware/DcMotorSimple$Direction;Lcom/qualcomm/robotcore/hardware/DcMotorSimple$Direction;Lcom/qualcomm/robotcore/hardware/DcMotorSimple$Direction;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lorg/firstinspires/ftc/robotcore/external/Telemetry;DDLcom/areslib/control/tuning/PIDFCoefficients;DLcom/areslib/control/tuning/SimpleFeedforwardCoeffs;ZLjava/lang/Double;Lcom/areslib/control/tuning/PIDFCoefficients;Lcom/areslib/control/tuning/PIDFCoefficients;DDDDDLjava/lang/Double;Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDirection;Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDirection;ZLcom/areslib/control/tuning/PIDFCoefficients;DLcom/areslib/math/geometry/Vector3;Lcom/areslib/hardware/vision/VisionFilterConfig;Lcom/areslib/state/TuningState;Lkotlin/jvm/functions/Function2;DLcom/qualcomm/robotcore/hardware/DcMotor$ZeroPowerBehavior;ZLcom/qualcomm/hardware/rev/RevHubOrientationOnRobot$LogoFacingDirection;)V
+	public fun <init> (Lcom/qualcomm/robotcore/hardware/HardwareMap;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/qualcomm/robotcore/hardware/DcMotorSimple$Direction;Lcom/qualcomm/robotcore/hardware/DcMotorSimple$Direction;Lcom/qualcomm/robotcore/hardware/DcMotorSimple$Direction;Lcom/qualcomm/robotcore/hardware/DcMotorSimple$Direction;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lorg/firstinspires/ftc/robotcore/external/Telemetry;DDLcom/areslib/control/tuning/PIDFCoefficients;DLcom/areslib/control/tuning/SimpleFeedforwardCoeffs;ZLjava/lang/Double;Lcom/areslib/control/tuning/PIDFCoefficients;Lcom/areslib/control/tuning/PIDFCoefficients;DDDDDLjava/lang/Double;Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDirection;Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDirection;ZLcom/areslib/control/tuning/PIDFCoefficients;DLcom/areslib/math/geometry/Vector3;Lcom/areslib/hardware/vision/VisionFilterConfig;Lcom/areslib/state/TuningState;Lkotlin/jvm/functions/Function2;DLcom/qualcomm/robotcore/hardware/DcMotor$ZeroPowerBehavior;ZLcom/qualcomm/hardware/rev/RevHubOrientationOnRobot$LogoFacingDirection;Lcom/qualcomm/hardware/rev/RevHubOrientationOnRobot$UsbFacingDirection;)V
+	public synthetic fun <init> (Lcom/qualcomm/robotcore/hardware/HardwareMap;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/qualcomm/robotcore/hardware/DcMotorSimple$Direction;Lcom/qualcomm/robotcore/hardware/DcMotorSimple$Direction;Lcom/qualcomm/robotcore/hardware/DcMotorSimple$Direction;Lcom/qualcomm/robotcore/hardware/DcMotorSimple$Direction;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lorg/firstinspires/ftc/robotcore/external/Telemetry;DDLcom/areslib/control/tuning/PIDFCoefficients;DLcom/areslib/control/tuning/SimpleFeedforwardCoeffs;ZLjava/lang/Double;Lcom/areslib/control/tuning/PIDFCoefficients;Lcom/areslib/control/tuning/PIDFCoefficients;DDDDDLjava/lang/Double;Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDirection;Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDirection;ZLcom/areslib/control/tuning/PIDFCoefficients;DLcom/areslib/math/geometry/Vector3;Lcom/areslib/hardware/vision/VisionFilterConfig;Lcom/areslib/state/TuningState;Lkotlin/jvm/functions/Function2;DLcom/qualcomm/robotcore/hardware/DcMotor$ZeroPowerBehavior;ZLcom/qualcomm/hardware/rev/RevHubOrientationOnRobot$LogoFacingDirection;Lcom/qualcomm/hardware/rev/RevHubOrientationOnRobot$UsbFacingDirection;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun alignToTag (I)V
 	public fun close ()V
 	public final fun disableCalibrationMode ()V
@@ -216,6 +222,19 @@ public final class com/areslib/ftc/FtcMecanumRobotBuilderKt {
 	public static synthetic fun ftcMecanumRobot$default (Lcom/qualcomm/robotcore/hardware/HardwareMap;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/areslib/ftc/FtcMecanumRobot;
 }
 
+public final class com/areslib/ftc/FtcMotorDragMonitor {
+	public fun <init> ()V
+	public fun <init> (DDDDJ)V
+	public synthetic fun <init> (DDDDJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun formatStatus ()Ljava/lang/String;
+	public final fun getFlaggedAmps ()D
+	public final fun getFlaggedMotorName ()Ljava/lang/String;
+	public final fun getFlaggedPeerMedianTicksPerSec ()D
+	public final fun getFlaggedVelTicksPerSec ()D
+	public final fun getPeakObservedAmps ()D
+	public final fun update (JDDDDDDDDDDDD)Z
+}
+
 public final class com/areslib/ftc/FtcTeleopDriveFrame : java/lang/Enum {
 	public static final field FIELD_RELATIVE Lcom/areslib/ftc/FtcTeleopDriveFrame;
 	public static final field ROBOT_RELATIVE Lcom/areslib/ftc/FtcTeleopDriveFrame;
@@ -275,8 +294,19 @@ public final class com/areslib/ftc/config/RobotConfig {
 }
 
 public final class com/areslib/ftc/core/FtcHardwareInitializer {
+	public fun <init> (Lcom/qualcomm/robotcore/hardware/HardwareMap;)V
+	public fun <init> (Lcom/qualcomm/robotcore/hardware/HardwareMap;Ljava/lang/String;)V
+	public fun <init> (Lcom/qualcomm/robotcore/hardware/HardwareMap;Ljava/lang/String;Ljava/lang/String;)V
+	public fun <init> (Lcom/qualcomm/robotcore/hardware/HardwareMap;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public fun <init> (Lcom/qualcomm/robotcore/hardware/HardwareMap;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;D)V
+	public fun <init> (Lcom/qualcomm/robotcore/hardware/HardwareMap;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;DD)V
+	public fun <init> (Lcom/qualcomm/robotcore/hardware/HardwareMap;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;DDLjava/lang/Double;)V
+	public fun <init> (Lcom/qualcomm/robotcore/hardware/HardwareMap;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;DDLjava/lang/Double;Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDirection;)V
+	public fun <init> (Lcom/qualcomm/robotcore/hardware/HardwareMap;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;DDLjava/lang/Double;Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDirection;Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDirection;)V
 	public fun <init> (Lcom/qualcomm/robotcore/hardware/HardwareMap;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;DDLjava/lang/Double;Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDirection;Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDirection;Z)V
-	public synthetic fun <init> (Lcom/qualcomm/robotcore/hardware/HardwareMap;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;DDLjava/lang/Double;Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDirection;Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDirection;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lcom/qualcomm/robotcore/hardware/HardwareMap;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;DDLjava/lang/Double;Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDirection;Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDirection;ZLcom/qualcomm/hardware/rev/RevHubOrientationOnRobot$LogoFacingDirection;)V
+	public fun <init> (Lcom/qualcomm/robotcore/hardware/HardwareMap;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;DDLjava/lang/Double;Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDirection;Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDirection;ZLcom/qualcomm/hardware/rev/RevHubOrientationOnRobot$LogoFacingDirection;Lcom/qualcomm/hardware/rev/RevHubOrientationOnRobot$UsbFacingDirection;)V
+	public synthetic fun <init> (Lcom/qualcomm/robotcore/hardware/HardwareMap;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;DDLjava/lang/Double;Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDirection;Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDirection;ZLcom/qualcomm/hardware/rev/RevHubOrientationOnRobot$LogoFacingDirection;Lcom/qualcomm/hardware/rev/RevHubOrientationOnRobot$UsbFacingDirection;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun close ()V
 	public final fun getImuIO ()Lcom/areslib/hardware/sensor/ImuIO;
 	public final fun getLimelightIO ()Lcom/areslib/hardware/vision/VisionIO;
@@ -536,9 +566,12 @@ public final class com/areslib/ftc/drivetrain/PinpointIO : java/lang/AutoCloseab
 	public synthetic fun <init> (Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver;DDLjava/lang/Double;Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDirection;Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDirection;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun close ()V
 	public final fun getConsecutiveReadFailures ()I
+	public final fun getHasEverBeenReady ()Z
 	public final fun getHealthStatus ()Lcom/areslib/ftc/drivetrain/PinpointIO$HealthStatus;
 	public final fun getLastInitializeSucceeded ()Z
+	public final fun getLastRejectedDeviceStatus ()Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$DeviceStatus;
 	public final fun getPoseUpdate ()Lcom/areslib/action/RobotAction$PoseUpdate;
+	public final fun getSawHardwareResetOrCalibration ()Z
 	public final fun initialize ()V
 	public final fun initialize (Lcom/areslib/math/geometry/Pose2d;)V
 	public final fun initialize (Lcom/areslib/math/geometry/Pose2d;Z)V
@@ -547,6 +580,7 @@ public final class com/areslib/ftc/drivetrain/PinpointIO : java/lang/AutoCloseab
 	public final fun isHealthy (J)Z
 	public final fun isHealthy (JJ)Z
 	public static synthetic fun isHealthy$default (Lcom/areslib/ftc/drivetrain/PinpointIO;JJILjava/lang/Object;)Z
+	public final fun isInitialCalibrating ()Z
 	public final fun recalibrateIMU ()V
 	public final fun setEncoderResolution (D)V
 	public final fun setOffsets (DD)V
@@ -853,12 +887,18 @@ public final class com/areslib/ftc/hardware/FtcGamepadAdapter {
 public final class com/areslib/ftc/hardware/FtcHardwareMapInitializer {
 	public static final field INSTANCE Lcom/areslib/ftc/hardware/FtcHardwareMapInitializer;
 	public final fun initImu (Lcom/qualcomm/robotcore/hardware/HardwareMap;Ljava/lang/String;)Lcom/areslib/hardware/sensor/ImuIO;
+	public final fun initImu (Lcom/qualcomm/robotcore/hardware/HardwareMap;Ljava/lang/String;Lcom/qualcomm/hardware/rev/RevHubOrientationOnRobot$LogoFacingDirection;)Lcom/areslib/hardware/sensor/ImuIO;
+	public final fun initImu (Lcom/qualcomm/robotcore/hardware/HardwareMap;Ljava/lang/String;Lcom/qualcomm/hardware/rev/RevHubOrientationOnRobot$LogoFacingDirection;Lcom/qualcomm/hardware/rev/RevHubOrientationOnRobot$UsbFacingDirection;)Lcom/areslib/hardware/sensor/ImuIO;
+	public static synthetic fun initImu$default (Lcom/areslib/ftc/hardware/FtcHardwareMapInitializer;Lcom/qualcomm/robotcore/hardware/HardwareMap;Ljava/lang/String;Lcom/qualcomm/hardware/rev/RevHubOrientationOnRobot$LogoFacingDirection;Lcom/qualcomm/hardware/rev/RevHubOrientationOnRobot$UsbFacingDirection;ILjava/lang/Object;)Lcom/areslib/hardware/sensor/ImuIO;
 	public final fun initLimelight (Lcom/qualcomm/robotcore/hardware/HardwareMap;Ljava/lang/String;)Lcom/areslib/hardware/vision/VisionIO;
 	public final fun initPinpoint (Lcom/qualcomm/robotcore/hardware/HardwareMap;Ljava/lang/String;DDLjava/lang/Double;Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDirection;Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDirection;Z)Lcom/areslib/ftc/drivetrain/PinpointIO;
 }
 
 public final class com/areslib/ftc/hardware/FtcImu : com/areslib/hardware/sensor/ImuIO, java/lang/AutoCloseable {
 	public fun <init> (Lcom/qualcomm/robotcore/hardware/IMU;)V
+	public fun <init> (Lcom/qualcomm/robotcore/hardware/IMU;Lcom/qualcomm/hardware/rev/RevHubOrientationOnRobot$LogoFacingDirection;)V
+	public fun <init> (Lcom/qualcomm/robotcore/hardware/IMU;Lcom/qualcomm/hardware/rev/RevHubOrientationOnRobot$LogoFacingDirection;Lcom/qualcomm/hardware/rev/RevHubOrientationOnRobot$UsbFacingDirection;)V
+	public synthetic fun <init> (Lcom/qualcomm/robotcore/hardware/IMU;Lcom/qualcomm/hardware/rev/RevHubOrientationOnRobot$LogoFacingDirection;Lcom/qualcomm/hardware/rev/RevHubOrientationOnRobot$UsbFacingDirection;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun close ()V
 	public fun logTelemetry (Lcom/areslib/telemetry/ITelemetry;Ljava/lang/String;)V
 	public fun refresh ()V
@@ -1376,6 +1416,9 @@ public final class com/areslib/ftc/hardware/rev/RevEncoderController : com/aresl
 
 public final class com/areslib/ftc/hardware/rev/RevImuController : com/areslib/hardware/sensor/ImuIO, java/lang/AutoCloseable {
 	public fun <init> (Lcom/qualcomm/robotcore/hardware/IMU;)V
+	public fun <init> (Lcom/qualcomm/robotcore/hardware/IMU;Lcom/qualcomm/hardware/rev/RevHubOrientationOnRobot$LogoFacingDirection;)V
+	public fun <init> (Lcom/qualcomm/robotcore/hardware/IMU;Lcom/qualcomm/hardware/rev/RevHubOrientationOnRobot$LogoFacingDirection;Lcom/qualcomm/hardware/rev/RevHubOrientationOnRobot$UsbFacingDirection;)V
+	public synthetic fun <init> (Lcom/qualcomm/robotcore/hardware/IMU;Lcom/qualcomm/hardware/rev/RevHubOrientationOnRobot$LogoFacingDirection;Lcom/qualcomm/hardware/rev/RevHubOrientationOnRobot$UsbFacingDirection;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun close ()V
 	public fun logTelemetry (Lcom/areslib/telemetry/ITelemetry;Ljava/lang/String;)V
 	public fun refresh ()V
@@ -1605,12 +1648,26 @@ public final class com/areslib/ftc/runtime/FtcAutonomousSelector {
 }
 
 public final class com/areslib/ftc/runtime/FtcDriveAssistModes {
+	public static final field Companion Lcom/areslib/ftc/runtime/FtcDriveAssistModes$Companion;
+	public static final field DEFAULT_SLOW_MODE_SCALE D
+	public static final field MIN_DRIVE_SPEED_SCALE D
 	public fun <init> ()V
+	public final fun effectiveDriveSpeedScale ()D
+	public final fun getDriveSpeedScale ()D
 	public final fun getHeadingLockEnabled ()Z
 	public final fun getPositionHoldEnabled ()Z
+	public final fun getSlowModeScale ()D
+	public final fun isSlowModeEnabled ()Z
 	public final fun positionHoldAllowed (Lcom/areslib/state/RobotState;JJ)Z
+	public final fun setDriveSpeedScale (D)V
 	public final fun setHeadingLockEnabled (Z)V
 	public final fun setPositionHoldEnabled (Z)V
+	public final fun setSlowMode (Z)V
+	public final fun setSlowModeScale (D)V
+	public final fun toggleSlowMode ()V
+}
+
+public final class com/areslib/ftc/runtime/FtcDriveAssistModes$Companion {
 }
 
 public abstract class com/areslib/ftc/runtime/FtcGeneratedAutonomousOpMode : com/qualcomm/robotcore/eventloop/opmode/OpMode, com/areslib/ftc/photon/AresFtcRuntimeOptionsProvider {

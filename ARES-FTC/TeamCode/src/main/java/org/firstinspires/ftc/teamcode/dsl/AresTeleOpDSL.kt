@@ -45,6 +45,16 @@ abstract class AresTeleOpBase : FtcTeleOpBase<AresRobot>(), AresFtcRuntimeOption
             generatedRuntime?.let { it.headingLockEnabled = value }
         }
 
+    /** Speed scale used by scheme-authored drive in `[0.1, 1.0]`; default `1.0`. */
+    protected var generatedDriveSpeedScale: Double
+        get() = generatedRuntime?.driveSpeedScale ?: 1.0
+        set(value) {
+            generatedRuntime?.let { it.driveSpeedScale = value }
+        }
+
+    /** Optional hook invoked immediately before generated project controls run on each active frame. */
+    protected open fun onBeforeProjectControls(robot: AresRobot, g1: GamepadState, g2: GamepadState) = Unit
+
     /**
      * OpModes that want scheme-authored drivetrain control opt in. Default false keeps tuning,
      * calibration, and diagnostic OpModes on their hand-written gamepad drive even when a scheme
@@ -73,6 +83,7 @@ abstract class AresTeleOpBase : FtcTeleOpBase<AresRobot>(), AresFtcRuntimeOption
     override fun updateRobot(robot: AresRobot, g1: GamepadState, g2: GamepadState) = robot.update(g1, g2)
 
     override fun updateProjectControls(robot: AresRobot, g1: GamepadState, g2: GamepadState) {
+        onBeforeProjectControls(robot, g1, g2)
         val driver = driverAdapter ?: FtcInputFrameAdapter(gamepad1, g1).also { driverAdapter = it }
         val operator = operatorAdapter ?: FtcInputFrameAdapter(gamepad2, g2).also { operatorAdapter = it }
         val nowNanos = com.areslib.util.RobotClock.nanoTime()

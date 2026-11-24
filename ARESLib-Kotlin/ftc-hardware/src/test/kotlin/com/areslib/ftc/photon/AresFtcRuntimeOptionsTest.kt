@@ -1,9 +1,12 @@
 package com.areslib.ftc.photon
 
+import com.qualcomm.hardware.lynx.commands.core.LynxSetMotorConstantPowerCommand
+import com.qualcomm.hardware.lynx.commands.core.LynxSetMotorTargetVelocityCommand
 import com.qualcomm.robotcore.eventloop.opmode.OpMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class AresFtcRuntimeOptionsTest {
     @Test
@@ -20,6 +23,12 @@ class AresFtcRuntimeOptionsTest {
 
         assertEquals(FtcHubCommandTransport.ARES_PHOTON, options.hubCommandTransport)
         assertEquals(true, options.limelightProxyEnabled)
+    }
+
+    @Test
+    fun `photon parallelizes both open-loop power and closed-loop target velocity motor writes`() {
+        assertTrue(AresPhotonCore.shouldParallelize(LynxSetMotorConstantPowerCommand()))
+        assertTrue(AresPhotonCore.shouldParallelize(LynxSetMotorTargetVelocityCommand()))
     }
 
     private class PlainOpMode : OpMode() {
