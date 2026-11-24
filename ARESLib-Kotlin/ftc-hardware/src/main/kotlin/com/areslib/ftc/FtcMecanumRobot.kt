@@ -221,6 +221,13 @@ open class FtcMecanumRobot @kotlin.jvm.JvmOverloads constructor(
     private var lastTuning: TuningState? = null
     private val calibrationController = FtcMecanumCalibrationController()
     private val fallbackOdometry = MecanumFallbackOdometry()
+    private var wheelFallbackHeadingRadians: Double = 0.0
+    private var lastFallbackFlTicks: Double = 0.0
+    private var lastFallbackFrTicks: Double = 0.0
+    private var lastFallbackRlTicks: Double = 0.0
+    private var lastFallbackRrTicks: Double = 0.0
+    private var lastFallbackHeadingTimestampMs: Long = 0L
+    private var hasWheelFallbackHeadingBaseline: Boolean = false
 
     // Delegated Controllers
     private val kinematicsController = MecanumKinematicsController(mecanumIO, drive, mecanumDrive, calibrationController)
@@ -464,9 +471,9 @@ open class FtcMecanumRobot @kotlin.jvm.JvmOverloads constructor(
         val frPos = mecanumIO.frIO.position
         val rlPos = mecanumIO.rlIO.position
         val rrPos = mecanumIO.rrIO.position
-        val rawHeading = cachedImuInputs.headingRadians
+        val hasValidImu = cachedImuInputs.timestampMs > 0L
         if (!flPos.isFinite() || !frPos.isFinite() || !rlPos.isFinite() || !rrPos.isFinite() ||
-            !rawHeading.isFinite()
+            (hasValidImu && !cachedImuInputs.headingRadians.isFinite())
         ) {
             val pose = store.state.drive.poseEstimator.estimatedPose
             return RobotAction.PoseUpdate(
@@ -477,11 +484,47 @@ open class FtcMecanumRobot @kotlin.jvm.JvmOverloads constructor(
                 motionMeasurementsValid = false,
             )
         }
+        val configuredTpm = store.state.tuning.drive.ftc.ticksPerMeter
+        val effectiveTpm = if (configuredTpm.isFinite() && configuredTpm > 0.0) configuredTpm else ticksPerMeter
+        val rawHeading: Double
+        val angularVelocity: Double
+        if (hasValidImu) {
+            rawHeading = cachedImuInputs.headingRadians
+            angularVelocity = cachedImuInputs.yawVelocityRadPerSec
+        } else {
+            if (hasWheelFallbackHeadingBaseline && timestampMs > lastFallbackHeadingTimestampMs) {
+                val effectiveRadius = (trackWidthMeters + wheelBaseMeters) * 0.5
+                if (effectiveTpm.isFinite() && effectiveTpm > 0.0 && effectiveRadius.isFinite() && effectiveRadius > 1e-6) {
+                    val dFl = (flPos - lastFallbackFlTicks) / effectiveTpm
+                    val dFr = (frPos - lastFallbackFrTicks) / effectiveTpm
+                    val dRl = (rlPos - lastFallbackRlTicks) / effectiveTpm
+                    val dRr = (rrPos - lastFallbackRrTicks) / effectiveTpm
+                    val deltaTheta = (-dFl + dFr - dRl + dRr) / (4.0 * effectiveRadius)
+                    val dtSeconds = (timestampMs - lastFallbackHeadingTimestampMs) / 1000.0
+                    if (deltaTheta.isFinite()) {
+                        wheelFallbackHeadingRadians = com.areslib.math.wrapAngle(wheelFallbackHeadingRadians + deltaTheta)
+                        cachedImuInputs.headingRadians = wheelFallbackHeadingRadians
+                        cachedImuInputs.yawVelocityRadPerSec = if (dtSeconds > 0.0) deltaTheta / dtSeconds else 0.0
+                    }
+                }
+            } else {
+                cachedImuInputs.headingRadians = wheelFallbackHeadingRadians
+                cachedImuInputs.yawVelocityRadPerSec = 0.0
+            }
+            lastFallbackFlTicks = flPos
+            lastFallbackFrTicks = frPos
+            lastFallbackRlTicks = rlPos
+            lastFallbackRrTicks = rrPos
+            lastFallbackHeadingTimestampMs = timestampMs
+            hasWheelFallbackHeadingBaseline = true
+            rawHeading = wheelFallbackHeadingRadians
+            angularVelocity = cachedImuInputs.yawVelocityRadPerSec
+        }
         return fallbackOdometry.getFallbackPoseUpdate(
             timestampMs, flPos, frPos, rlPos, rrPos,
-            store.state.tuning.drive.ftc.ticksPerMeter, ticksPerMeter,
+            configuredTpm, ticksPerMeter,
             rawHeading,
-            cachedImuInputs.yawVelocityRadPerSec
+            angularVelocity
         )
     }
 
@@ -492,7 +535,15 @@ open class FtcMecanumRobot @kotlin.jvm.JvmOverloads constructor(
             mecanumIO.rrIO.position.isFinite()
 
     override fun prepareFallbackOdometry(pose: Pose2d, rawImuHeadingRadians: Double) {
-        fallbackOdometry.reset(pose, rawImuHeadingRadians)
+        if (cachedImuInputs.timestampMs <= 0L) {
+            wheelFallbackHeadingRadians = pose.heading.radians
+            hasWheelFallbackHeadingBaseline = false
+            cachedImuInputs.headingRadians = wheelFallbackHeadingRadians
+            cachedImuInputs.yawVelocityRadPerSec = 0.0
+            fallbackOdometry.reset(pose, wheelFallbackHeadingRadians)
+        } else {
+            fallbackOdometry.reset(pose, rawImuHeadingRadians)
+        }
     }
 
     /**

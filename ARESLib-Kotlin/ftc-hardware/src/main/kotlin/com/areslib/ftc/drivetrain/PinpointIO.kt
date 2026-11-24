@@ -131,6 +131,15 @@ class PinpointIO @kotlin.jvm.JvmOverloads constructor(
         try {
             driver.update()
             val now = com.areslib.util.RobotClock.currentTimeMillis()
+            // FTC SDK LynxI2cDeviceSynch catches I2C NACKs (e.g. I2C_TIMEOUT_SDA_STUCK) and returns
+            // an all-zero placeholder buffer instead of throwing. Reject any packet whose hardware
+            // status is not READY or whose loopTime is zero before decoding coordinates or updating
+            // the plausibility baseline.
+            val deviceStatus = driver.deviceStatus
+            val loopTime = driver.loopTime
+            if (deviceStatus != GoBildaPinpointDriver.DeviceStatus.READY || loopTime <= 0) {
+                markReadFailure(HealthStatus.COMMUNICATION_FAILURE)
+            } else {
             val rawX = driver.getPosX(DistanceUnit.METER)
             val rawY = driver.getPosY(DistanceUnit.METER)
             val headingMult = if (isHeadingCcwPositive) 1.0 else -1.0
@@ -192,6 +201,7 @@ class PinpointIO @kotlin.jvm.JvmOverloads constructor(
                     consecutiveReadFailures = 0
                     healthStatus = HealthStatus.HEALTHY
                 }
+            }
             }
         } catch (e: Exception) {
             markReadFailure(HealthStatus.COMMUNICATION_FAILURE)
@@ -269,10 +279,20 @@ class PinpointIO @kotlin.jvm.JvmOverloads constructor(
                 lastTimestampMs = com.areslib.util.RobotClock.currentTimeMillis()
             } else {
                 driver.update()
+                if (driver.deviceStatus != GoBildaPinpointDriver.DeviceStatus.READY || driver.loopTime <= 0) {
+                    lastInitializeSucceeded = false
+                    markReadFailure(HealthStatus.COMMUNICATION_FAILURE)
+                    return
+                }
                 val rawX = driver.getPosX(DistanceUnit.METER)
                 val rawY = driver.getPosY(DistanceUnit.METER)
                 val headingMult = if (isHeadingCcwPositive) 1.0 else -1.0
                 val rawHeading = headingMult * driver.getHeading(AngleUnit.RADIANS)
+                if (!rawX.isFinite() || !rawY.isFinite() || !rawHeading.isFinite()) {
+                    lastInitializeSucceeded = false
+                    markReadFailure(HealthStatus.NONFINITE)
+                    return
+                }
 
                 offsetHeading = wrapAngle(pose.heading.radians - rawHeading)
                 val cosH = kotlin.math.cos(offsetHeading)
