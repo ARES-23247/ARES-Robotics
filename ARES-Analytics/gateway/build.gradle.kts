@@ -27,7 +27,7 @@ dependencies {
 
     // Ktor HTTP client (for GitHub API, Vertex AI)
     implementation("io.ktor:ktor-client-cio:3.6.1")
-    implementation("io.ktor:ktor-client-content-negotiation:3.6.1")
+    implementation("io.ktor:ktor-client-content-negotiation:3.6.2")
 
     // Serialization
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
