@@ -37,8 +37,8 @@ object FlywheelTestConfig {
     /** HardwareMap name for the back (follower) flywheel motor. */
     const val BACK_MOTOR_NAME = "flywheelBack"
 
-    val FRONT_DIRECTION = DcMotorSimple.Direction.FORWARD
-    val BACK_DIRECTION = DcMotorSimple.Direction.FORWARD
+    val FRONT_DIRECTION = DcMotorSimple.Direction.REVERSE
+    val BACK_DIRECTION = DcMotorSimple.Direction.REVERSE
 
     /**
      * Encoder ticks per flywheel shaft revolution.
@@ -81,8 +81,8 @@ object FlywheelTestConfig {
 
 /**
  * Closed-loop software master-follower link for a dual-motor FTC flywheel:
- * - **Front motor** (`FORWARD`) acts as the master.
- * - **Back motor** (`FORWARD`) follows every closed-loop velocity command issued to the master.
+ * - **Front motor** (`REVERSE`) acts as the master.
+ * - **Back motor** (`REVERSE`) follows every closed-loop velocity command issued to the master.
  *
  * Both motors run in [DcMotor.RunMode.RUN_USING_ENCODER] with [DcMotor.ZeroPowerBehavior.FLOAT].
  * All encoder/current reads are cached once per loop in [refresh]; all writes route exclusively
@@ -425,8 +425,8 @@ internal fun publishFlywheelDashboardValues(
 /**
  * Closed-loop dual-flywheel FTC bench and robot test OpMode.
  *
- * Links a front master motor (`flywheelFront`, `FORWARD`) to a back follower motor
- * (`flywheelBack`, `FORWARD`) in `RUN_USING_ENCODER` velocity control, provides preset + fine/coarse
+ * Links a front master motor (`flywheelFront`, `REVERSE`) to a back follower motor
+ * (`flywheelBack`, `REVERSE`) in `RUN_USING_ENCODER` velocity control, provides preset + fine/coarse
  * RPM speed settings on `gamepad1`, and streams both **set speed** and **current real speed** to
  * the ARES Robotics Studio NT4 dashboard (`FlywheelTest/...`) as well as the FTC Driver Station.
  *

@@ -79,7 +79,7 @@ class ARESFlywheelTestOpModeTest {
         return OpModeFixture(mode, front, back, dashboard)
     }
 
-    @Test fun `master follower link configures front and back forward in closed loop float mode`() {
+    @Test fun `master follower link configures front and back reversed in closed loop float mode`() {
         val front = mock(DcMotorEx::class.java)
         val back = mock(DcMotorEx::class.java)
         val link = DualFlywheelMasterFollower(front, back)
@@ -87,8 +87,8 @@ class ARESFlywheelTestOpModeTest {
         assertTrue(link.configure())
         assertTrue(link.configurationValid)
 
-        verify(front).direction = DcMotorSimple.Direction.FORWARD
-        verify(back).direction = DcMotorSimple.Direction.FORWARD
+        verify(front).direction = DcMotorSimple.Direction.REVERSE
+        verify(back).direction = DcMotorSimple.Direction.REVERSE
         verify(front).zeroPowerBehavior = DcMotor.ZeroPowerBehavior.FLOAT
         verify(back).zeroPowerBehavior = DcMotor.ZeroPowerBehavior.FLOAT
         verify(front).mode = DcMotor.RunMode.RUN_USING_ENCODER
