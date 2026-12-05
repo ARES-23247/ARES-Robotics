@@ -34,11 +34,11 @@ object FlywheelTestConfig {
     /** HardwareMap name for the front (master) flywheel motor. */
     const val FRONT_MOTOR_NAME = "flywheelFront"
 
-    /** HardwareMap name for the back (reversed follower) flywheel motor. */
+    /** HardwareMap name for the back (follower) flywheel motor. */
     const val BACK_MOTOR_NAME = "flywheelBack"
 
     val FRONT_DIRECTION = DcMotorSimple.Direction.FORWARD
-    val BACK_DIRECTION = DcMotorSimple.Direction.REVERSE
+    val BACK_DIRECTION = DcMotorSimple.Direction.FORWARD
 
     /**
      * Encoder ticks per flywheel shaft revolution.
@@ -82,11 +82,11 @@ object FlywheelTestConfig {
 /**
  * Closed-loop software master-follower link for a dual-motor FTC flywheel:
  * - **Front motor** (`FORWARD`) acts as the master.
- * - **Back motor** (`REVERSE`) follows every closed-loop velocity command issued to the master in reverse.
+ * - **Back motor** (`FORWARD`) follows every closed-loop velocity command issued to the master.
  *
  * Both motors run in [DcMotor.RunMode.RUN_USING_ENCODER] with [DcMotor.ZeroPowerBehavior.FLOAT].
  * All encoder/current reads are cached once per loop in [refresh]; all writes route exclusively
- * through this link so master and reversed follower stay paired and coast safely on stop.
+ * through this link so master and follower stay paired and coast safely on stop.
  */
 class DualFlywheelMasterFollower(
     private val frontMaster: DcMotorEx,
@@ -147,7 +147,7 @@ class DualFlywheelMasterFollower(
 
     /**
      * Initializes both motors for closed-loop velocity (`RUN_USING_ENCODER`) in coast (`FLOAT`)
-     * mode with the front master `FORWARD` and the back follower `REVERSE`.
+     * mode with the configured front master and back follower directions.
      */
     fun configure(): Boolean {
         val ok = runCatching {
@@ -425,8 +425,8 @@ internal fun publishFlywheelDashboardValues(
 /**
  * Closed-loop dual-flywheel FTC bench and robot test OpMode.
  *
- * Links a front master motor (`flywheelFront`, `FORWARD`) to a reversed back follower motor
- * (`flywheelBack`, `REVERSE`) in `RUN_USING_ENCODER` velocity control, provides preset + fine/coarse
+ * Links a front master motor (`flywheelFront`, `FORWARD`) to a back follower motor
+ * (`flywheelBack`, `FORWARD`) in `RUN_USING_ENCODER` velocity control, provides preset + fine/coarse
  * RPM speed settings on `gamepad1`, and streams both **set speed** and **current real speed** to
  * the ARES Robotics Studio NT4 dashboard (`FlywheelTest/...`) as well as the FTC Driver Station.
  *
@@ -449,7 +449,7 @@ class ARESFlywheelTestOpMode : LinearOpMode(), AresFtcRuntimeOptionsProvider {
         var flywheelLink: DualFlywheelMasterFollower? = null
 
         try {
-            addTelemetryLine("Status", "Initializing closed-loop dual flywheel (front master + reversed back follower)...")
+            addTelemetryLine("Status", "Initializing closed-loop dual flywheel (front master + back follower)...")
             frontMotor = runCatching {
                 hardwareMap.get(DcMotorEx::class.java, FlywheelTestConfig.FRONT_MOTOR_NAME)
             }.getOrNull()
@@ -582,7 +582,10 @@ class ARESFlywheelTestOpMode : LinearOpMode(), AresFtcRuntimeOptionsProvider {
         link: DualFlywheelMasterFollower,
     ) {
         addTelemetryLine("Status", "$status | Closed-Loop Velocity (RUN_USING_ENCODER)")
-        addTelemetryLine("Master -> Follower", "${FlywheelTestConfig.FRONT_MOTOR_NAME} (FWD) -> ${FlywheelTestConfig.BACK_MOTOR_NAME} (REV)")
+        addTelemetryLine(
+            "Master -> Follower",
+            "${FlywheelTestConfig.FRONT_MOTOR_NAME} (${FlywheelTestConfig.FRONT_DIRECTION}) -> ${FlywheelTestConfig.BACK_MOTOR_NAME} (${FlywheelTestConfig.BACK_DIRECTION})",
+        )
         addTelemetryLine("Preset / Selected", "${settings.presetLabel} (${formatOneDecimal(settings.selectedRpm)} RPM)")
         addTelemetryLine("Set Speed (RPM)", formatOneDecimal(link.commandedRpm))
         addTelemetryLine("Current Real Speed (RPM)", formatOneDecimal(link.currentSpeedRpm))
