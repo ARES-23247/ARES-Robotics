@@ -49,7 +49,7 @@ class SimulatedFlywheelIO(
         val error = target - measuredRpm
         val voltageLimit = 12.0 * effortScale
         sim.simFlywheelVoltage = (feedforwardVolts + error * VELOCITY_KP_VOLTS_PER_RPM)
-            .coerceIn(-voltageLimit, voltageLimit)
+            .coerceIn(0.0, voltageLimit)
     }
     override fun setAppliedVoltage(volts: Double) {
         if (!beginWrite()) return
@@ -59,7 +59,7 @@ class SimulatedFlywheelIO(
             12.0
         }
         sim.simFlywheelVoltage = volts.takeIf { it.isFinite() }
-            ?.coerceIn(-maximumVoltage, maximumVoltage) ?: 0.0
+            ?.coerceIn(0.0, maximumVoltage) ?: 0.0
     }
     override val velocityRpm: Double
         get() {

@@ -153,7 +153,7 @@ Pinpoint pod offsets and encoder resolution are configured in millimeters/ticks-
 Target-space axes are different from the field frame:
 
 - X+: right of the tag when facing it.
-- Y+: vertically upward.
+- Y+: vertically downward (standard Limelight target-space frame).
 - Z+: outward from the tag face.
 - Robot yaw for target alignment: `-robotPoseTargetSpace.rotation.y`.
 

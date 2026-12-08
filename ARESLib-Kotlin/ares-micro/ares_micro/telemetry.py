@@ -56,6 +56,7 @@ class XrpTelemetryServer:
         self.last_drive_ms = None
         self.last_command = ""
         self.selected_opmode = ""
+        self._command_queue = []
         self.active_session_id = None
         self.last_control_sequence = -1
         self.last_request_revision = -1
@@ -235,8 +236,25 @@ class XrpTelemetryServer:
         if age < 0 or age > self.deadman_timeout_ms:
             self.neutralize()
 
+    def has_pending_commands(self):
+        return bool(self._command_queue or self.last_command)
+
+    def drain_commands(self):
+        """Returns and clears all queued (command, selected_opmode) pairs in FIFO order."""
+        if not self._command_queue:
+            return []
+        drained = list(self._command_queue)
+        self._command_queue.clear()
+        self.last_command = ""
+        return drained
+
     def get_command(self):
-        """Returns a pending explicit mode command, or an empty string."""
+        """Returns the next pending explicit mode command in FIFO order, or an empty string."""
+        if self._command_queue:
+            cmd, selected = self._command_queue.pop(0)
+            self.selected_opmode = selected
+            self.last_command = self._command_queue[0][0] if self._command_queue else ""
+            return cmd
         cmd = self.last_command
         self.last_command = ""
         return cmd
@@ -248,6 +266,7 @@ class XrpTelemetryServer:
         else:
             self._recv_buffer = bytearray()
         self.neutralize()
+        self._command_queue.clear()
         self.last_command = ""
         self.selected_opmode = ""
         self.active_session_id = None
@@ -266,8 +285,12 @@ class XrpTelemetryServer:
     def neutralize(self):
         self.armed = False
         self._request_valid = False
+        if self._command_queue:
+            self._command_queue = [
+                item for item in self._command_queue if item[0] not in ("START_TELEOP", "START_AUTO")
+            ]
         if self.last_command in ("START_TELEOP", "START_AUTO"):
-            self.last_command = ""
+            self.last_command = self._command_queue[0][0] if self._command_queue else ""
         self.last_drive_frame = None
         self.last_drive_ms = None
 
@@ -336,6 +359,7 @@ class XrpTelemetryServer:
                     self.last_request_revision = -1
                     self.active_request_command = ""
                     self.active_selected_opmode = ""
+                    self._command_queue.clear()
                     self.last_command = ""
                     self.selected_opmode = ""
                 if sequence <= self.last_control_sequence:
@@ -359,6 +383,9 @@ class XrpTelemetryServer:
                     self.active_selected_opmode = selected_opmode
                     self.last_command = command
                     self.selected_opmode = selected_opmode
+                    if len(self._command_queue) >= 8:
+                        self._command_queue.pop(0)
+                    self._command_queue.append((command, selected_opmode))
                     self._request_valid = True
                 elif (
                     request_revision < self.last_request_revision

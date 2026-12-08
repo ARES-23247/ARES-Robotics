@@ -1,3 +1,4 @@
+#Requires -Version 7.0
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)]
@@ -28,7 +29,7 @@ try {
 } finally {
     $sha256.Dispose()
 }
-$outputRootPath = [System.IO.Path]::GetFullPath($OutputRoot)
+$outputRootPath = [System.IO.Path]::GetFullPath($ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputRoot))
 $workspacePath = [System.IO.Path]::GetFullPath($workspaceRoot)
 $workspacePrefix = $workspacePath.TrimEnd([char[]]'\/') + [System.IO.Path]::DirectorySeparatorChar
 if ($outputRootPath.TrimEnd([char[]]'\/').Equals($workspacePath.TrimEnd([char[]]'\/'), [System.StringComparison]::OrdinalIgnoreCase) -or

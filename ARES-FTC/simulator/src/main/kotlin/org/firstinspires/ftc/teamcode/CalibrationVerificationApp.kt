@@ -99,7 +99,7 @@ fun main(@Suppress("UNUSED_PARAMETER") args: Array<String>) {
             }
             val calibrationArmed = armedSub.get()
 
-            // Calibration command/status/data contract shared with ARES Analytics.
+            // Calibration command/status/data contract shared with ARES Robotics Studio.
             // WPILib's client-facing topic namespace includes the root slash used in server announcements.
             // Robot and dashboard code still normalize stored/published keys to no leading slash.
             val calStatusSub = resources.own(ntInst.getStringTopic(

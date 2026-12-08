@@ -24,18 +24,16 @@ internal object ProjectLifecycleTools {
         ) { request ->
             guardedTool {
                 val args = request.arguments
-                val result = kotlinx.coroutines.runBlocking {
-                    engine.initProject(
-                        targetDir = File(args.reqStr("targetDir")),
-                        leagueRaw = args.reqStr("league"),
-                        projectIdHint = args.optStr("projectId"),
-                        displayName = args.reqStr("displayName"),
-                        teamId = args.optStr("teamId") ?: "00000",
-                        seasonId = args.optStr("seasonId") ?: "2026",
-                        robotId = args.optStr("robotId") ?: "AresRobot",
-                        initGit = args.optBool("initGit", default = true),
-                    )
-                }
+                val result = engine.initProject(
+                    targetDir = File(args.reqStr("targetDir")),
+                    leagueRaw = args.reqStr("league"),
+                    projectIdHint = args.optStr("projectId"),
+                    displayName = args.reqStr("displayName"),
+                    teamId = args.optStr("teamId") ?: "00000",
+                    seasonId = args.optStr("seasonId") ?: "2026",
+                    robotId = args.optStr("robotId") ?: "AresRobot",
+                    initGit = args.optBool("initGit", default = true),
+                )
                 okJsonResult(result)
             }
         }
@@ -51,14 +49,12 @@ internal object ProjectLifecycleTools {
         ) { request ->
             guardedTool {
                 val args = request.arguments
-                val result = kotlinx.coroutines.runBlocking {
-                    val root = engine.resolveTargetRoot(args.optStr("projectPath"))
-                    engine.inspectProject(
-                        projectRoot = root,
-                        includeFiles = args.optBool("includeFiles", default = true),
-                        includeCatalog = args.optBool("includeCatalog", default = true),
-                    )
-                }
+                val root = engine.resolveTargetRoot(args.optStr("projectPath"))
+                val result = engine.inspectProject(
+                    projectRoot = root,
+                    includeFiles = args.optBool("includeFiles", default = true),
+                    includeCatalog = args.optBool("includeCatalog", default = true),
+                )
                 okJsonResult(result)
             }
         }
@@ -72,10 +68,8 @@ internal object ProjectLifecycleTools {
         ) { request ->
             guardedTool {
                 val args = request.arguments
-                val result = kotlinx.coroutines.runBlocking {
-                    val root = engine.resolveTargetRoot(args.optStr("projectPath"))
-                    engine.validateProject(root)
-                }
+                val root = engine.resolveTargetRoot(args.optStr("projectPath"))
+                val result = engine.validateProject(root)
                 okJsonResult(result)
             }
         }

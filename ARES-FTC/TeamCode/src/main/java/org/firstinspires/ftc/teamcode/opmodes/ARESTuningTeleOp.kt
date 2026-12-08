@@ -12,7 +12,6 @@ import org.firstinspires.ftc.teamcode.dsl.AresTeleOpBase
  */
 @TeleOp(name = "ARES Live Tuning TeleOp", group = "Tuning")
 class ARESTuningTeleOp : AresTeleOpBase() {
-
     override fun define() = teleOp {
         
         controls {

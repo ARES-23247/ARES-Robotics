@@ -115,7 +115,7 @@ def main():
         previous_start = None
         while True:
             start_time = time.ticks_us()
-            period_us = loop_period_us if previous_start is None else max(0, time.ticks_diff(start_time, previous_start))
+            period_us = loop_period_us if previous_start is None else max(1, time.ticks_diff(start_time, previous_start))
             previous_start = start_time
             robot.step(dt=period_us / 1000000.0)
             remaining_us = loop_period_us - time.ticks_diff(time.ticks_us(), start_time)

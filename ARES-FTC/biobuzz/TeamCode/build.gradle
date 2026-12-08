@@ -61,6 +61,23 @@ android {
     testOptions {
         unitTests.returnDefaultValues = true
     }
+
+    lint {
+        abortOnError = true
+        warningsAsErrors = false
+        disable += [
+            'ExpiredTargetSdkVersion',
+            'OldTargetApi',
+            'GradleDependency',
+            'AndroidGradlePluginVersion',
+            'NewerVersionAvailable',
+            'ObsoleteSdkInt',
+            'AllowBackup',
+            'DataExtractionRules',
+            'UsesCleartextTraffic',
+            'ProtectedPermissions',
+        ]
+    }
 }
 
 configurations {
@@ -130,11 +147,11 @@ android.applicationVariants.all { variant ->
             dependsOn ':simulator:classes'
             workingDir rootProject.projectDir
             javaLauncher = javaToolchains.launcherFor {
-                languageVersion = JavaLanguageVersion.of(21)
+                languageVersion = JavaLanguageVersion.of(17)
             }
             mainClass = 'org.ares.biobuzz.BiobuzzSimLauncher'
 
-            // Use getCompileClasspath for Android libs, and simRun for transitive JVM dependencies
+            // Reuse :simulator's resolved runtime classpath (snapshotted into an isolated temp dir below)
             classpath = runSimRuntimeClasspath
 
             // Convert the split array to a List before concatenation. Otherwise Groovy appends the
@@ -338,6 +355,9 @@ tasks.register("verifyAresProject", JavaExec) {
 }
 
 tasks.matching { task -> task.name.startsWith("compile") && task.name.endsWith("Kotlin") }.configureEach {
+    dependsOn tasks.named("verifyAresProject")
+}
+tasks.matching { task -> task.name.toLowerCase(java.util.Locale.ROOT).contains("lint") }.configureEach {
     dependsOn tasks.named("verifyAresProject")
 }
 

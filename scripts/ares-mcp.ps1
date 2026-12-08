@@ -25,11 +25,13 @@ $GradleArgs = @(
     "--no-daemon"
 )
 
-if ($env:ARES_VERSION) {
+if ($env:ARES_VERSION -and $env:ARES_REPOSITORY) {
     $GradleArgs += "-ParesVersion=$($env:ARES_VERSION)"
-}
-if ($env:ARES_REPOSITORY) {
     $GradleArgs += "-ParesRepository=$($env:ARES_REPOSITORY)"
+} elseif ($env:ARES_REPOSITORY) {
+    $GradleArgs += "-ParesRepository=$($env:ARES_REPOSITORY)"
+} elseif ($env:ARES_VERSION) {
+    $GradleArgs += "-ParesVersion=$($env:ARES_VERSION)"
 } elseif (Test-Path (Join-Path $RepoRoot "ARESLib-Kotlin\settings.gradle.kts")) {
     $LocalCandidateRepo = Join-Path $RepoRoot "ARESLib-Kotlin\build\release-repository"
     $Manifest = Join-Path $LocalCandidateRepo "ares-candidate.properties"

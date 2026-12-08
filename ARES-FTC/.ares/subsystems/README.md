@@ -5,7 +5,7 @@ documents describe capability, hardware connections, typed immutable state, cont
 telemetry, and autonomous resources. Kotlin is a derived artifact; do not express safety policy as
 raw Kotlin embedded in a document.
 
-Prefer creating a definition through the ARES Analytics subsystem authoring screen because it
+Prefer creating a definition through the ARES Robotics Studio subsystem authoring screen because it
 validates references and presents missing safety configuration before save. A hand-authored document
 must still pass:
 

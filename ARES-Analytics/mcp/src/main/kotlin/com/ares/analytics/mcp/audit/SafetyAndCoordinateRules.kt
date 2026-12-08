@@ -103,9 +103,37 @@ internal object SafetyAndCoordinateRules {
         val firstActuatorLine = file.codeLines.indexOfFirst { actuatorWriteCall.containsMatchIn(it) }
         if (firstActuatorLine < 0) return emptyList()
 
-        val hasNeutralMethod = file.codeLines.any { neutralMethodDecl.containsMatchIn(it) }
-        val hasNeutralReset = file.codeLines.any { neutralResetToken.containsMatchIn(it) }
-        if (hasNeutralMethod && hasNeutralReset) return emptyList()
+        var inNeutralMethod = false
+        var sawOpeningBrace = false
+        var braceDepth = 0
+        var hasNeutralResetInsideMethod = false
+        for (codeLine in file.codeLines) {
+            var lineToCheckForReset = codeLine
+            if (!inNeutralMethod && neutralMethodDecl.containsMatchIn(codeLine)) {
+                inNeutralMethod = true
+                sawOpeningBrace = false
+                braceDepth = 0
+                // Exclude the declaration signature itself (e.g. `fun disable()` must not match `disable()`).
+                val bodyStart = codeLine.indexOf('{').takeIf { it >= 0 }
+                    ?: codeLine.indexOf('=').takeIf { it >= 0 }
+                lineToCheckForReset = if (bodyStart != null) codeLine.substring(bodyStart + 1) else ""
+            }
+            if (inNeutralMethod) {
+                if (lineToCheckForReset.isNotBlank() && neutralResetToken.containsMatchIn(lineToCheckForReset)) {
+                    hasNeutralResetInsideMethod = true
+                    break
+                }
+                val opens = codeLine.count { it == '{' }
+                val closes = codeLine.count { it == '}' }
+                if (opens > 0) sawOpeningBrace = true
+                braceDepth += opens - closes
+                val isExpressionBody = !sawOpeningBrace && codeLine.contains('=')
+                if ((sawOpeningBrace && braceDepth <= 0) || isExpressionBody) {
+                    inNeutralMethod = false
+                }
+            }
+        }
+        if (hasNeutralResetInsideMethod) return emptyList()
 
         return listOf(
             AuditFinding(

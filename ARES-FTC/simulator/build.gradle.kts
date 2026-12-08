@@ -22,7 +22,6 @@ dependencies {
     
     val wpiVersion = "2024.3.2"
     implementation("edu.wpi.first.ntcore:ntcore-java:$wpiVersion")
-    implementation("edu.wpi.first.wpilibj:wpilibj-java:$wpiVersion")
     implementation("edu.wpi.first.wpiutil:wpiutil-java:$wpiVersion")
 
     testImplementation(kotlin("test"))
@@ -44,7 +43,7 @@ sourceSets {
 }
 
 kotlin {
-    jvmToolchain(21)
+    jvmToolchain(17)
 }
 
 val javaToolchains = project.extensions.getByType<JavaToolchainService>()
@@ -60,7 +59,7 @@ tasks.named<JavaExec>("run") {
     mainClass.set("com.areslib.sim.DesktopSimLauncher")
     classpath = sourceSets.main.get().runtimeClasspath
     javaLauncher.set(javaToolchains.launcherFor {
-        languageVersion.set(JavaLanguageVersion.of(21))
+        languageVersion.set(JavaLanguageVersion.of(17))
     })
     
     val argsList = mutableListOf<String>()
@@ -75,6 +74,6 @@ tasks.register<JavaExec>("runCalibrationVerification") {
     mainClass.set("org.firstinspires.ftc.teamcode.CalibrationVerificationAppKt")
     classpath = sourceSets.main.get().runtimeClasspath
     javaLauncher.set(javaToolchains.launcherFor {
-        languageVersion.set(JavaLanguageVersion.of(21))
+        languageVersion.set(JavaLanguageVersion.of(17))
     })
 }

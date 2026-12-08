@@ -1,6 +1,6 @@
 # ARES FTC Zero-Code Starter
 
-This is the generic, simulation-first FTC project created by ARES Analytics. It is deliberately
+This is the generic, simulation-first FTC project created by ARES Robotics Studio. It is deliberately
 separate from Team 23247's `ARES-FTC` season robot so a new team starts without inherited mechanisms,
 field assets, routines, hardware constants, or calibration values.
 
@@ -12,7 +12,7 @@ The settings script pins Google's D8/R8 9.1.29 override for Kotlin 2.4 metadata 
 
 ## First run
 
-1. Open this folder in ARES Analytics.
+1. Open this folder in ARES Robotics Studio.
 2. Set your team, season, and robot name in **Project Identity**.
    Keep **Standard FTC SDK** for first bring-up. Experimental ARES Photon and the Limelight proxy
    are explicit reviewed project choices, never enabled merely because a dependency is present.

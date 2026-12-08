@@ -61,6 +61,23 @@ android {
     testOptions {
         unitTests.returnDefaultValues = true
     }
+
+    lint {
+        abortOnError = true
+        warningsAsErrors = false
+        disable += [
+            'ExpiredTargetSdkVersion',
+            'OldTargetApi',
+            'GradleDependency',
+            'AndroidGradlePluginVersion',
+            'NewerVersionAvailable',
+            'ObsoleteSdkInt',
+            'AllowBackup',
+            'DataExtractionRules',
+            'UsesCleartextTraffic',
+            'ProtectedPermissions',
+        ]
+    }
 }
 
 configurations {
@@ -337,6 +354,9 @@ tasks.register("verifyAresProject", JavaExec) {
 }
 
 tasks.matching { task -> task.name.startsWith("compile") && task.name.endsWith("Kotlin") }.configureEach {
+    dependsOn tasks.named("verifyAresProject")
+}
+tasks.matching { task -> task.name.toLowerCase(java.util.Locale.ROOT).contains("lint") }.configureEach {
     dependsOn tasks.named("verifyAresProject")
 }
 

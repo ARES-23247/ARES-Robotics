@@ -14,9 +14,9 @@ rules. Each run writes the selected scopes to the GitHub Actions job summary.
 | FRC season robot | FRC tests | Autonomous contracts; no desktop package build |
 | FTC or FRC starter | That starter plus Studio app tests | Template/package and autonomous integration checks |
 | XRP starter | Standalone XRP verification, MicroPython runtime tests, Studio app tests | Template/package and autonomous integration checks |
-| Studio `app/` | `:app:test` | Dashboard, autonomous authoring, and complete package verification |
+| Studio `app/` or `mcp/` | `:app:test :mcp:test` | Dashboard, autonomous authoring, and complete package verification |
 | Studio `gateway/` | `:gateway:test` | JVM CodeQL; no dashboard, autonomous, or package job |
-| Studio `shared/` or root build configuration | `:shared:test :app:test :gateway:test` | Dashboard, autonomous, and package verification |
+| Studio `shared/` or root build configuration | `:shared:test :mcp:test :app:test :gateway:test` | Dashboard, autonomous, and package verification |
 | Root `docs/`, root `*.md` guidance, `.agents/`, Studio `docs/`, root `.gitignore`, Dependabot configuration | Source/release policy checks | No product tests |
 | `release/`, `scripts/`, `.github/workflows/`, root `.gitattributes`, shared build inputs, unknown root files | Full matrix | All integration and package checks |
 

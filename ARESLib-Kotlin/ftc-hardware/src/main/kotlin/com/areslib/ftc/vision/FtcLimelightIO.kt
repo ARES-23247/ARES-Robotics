@@ -240,8 +240,26 @@ class FtcLimelightIO(
                         // The SDK stamps the result when it is parsed on the Control Hub. Unlike
                         // loop poll time, this remains stable when getLatestResult() returns the
                         // same cached camera frame on multiple robot loops.
-                        val totalLatencyMs = (result.captureLatency + result.targetingLatency).toLong()
-                        measurement.timestampMs = result.getControlHubTimeStamp() - totalLatencyMs
+                        val captureLatency = result.captureLatency
+                        val targetingLatency = result.targetingLatency
+                        val combinedLatencyMs = captureLatency + targetingLatency
+                        if (!captureLatency.isFinite() || captureLatency < 0.0 ||
+                            !targetingLatency.isFinite() || targetingLatency < 0.0 ||
+                            combinedLatencyMs > MAX_RESULT_STALENESS_MS
+                        ) {
+                            inputs.measurements = emptyList()
+                            return
+                        }
+                        val totalLatencyMs = kotlin.math.ceil(combinedLatencyMs).toLong()
+                        val frameTimestampMs = result.getControlHubTimeStamp()
+                        // Control Hub timestamps use uptime millis rather than wall-clock epoch
+                        // millis; staleness is checked above via result.getStaleness().
+                        val sampleTimestampMs = frameTimestampMs - totalLatencyMs
+                        if (frameTimestampMs < 0L || sampleTimestampMs < 0L) {
+                            inputs.measurements = emptyList()
+                            return
+                        }
+                        measurement.timestampMs = sampleTimestampMs
                         measurement.captureTimestampMicros = measurement.timestampMs * 1_000L
                         measurement.targetPose = fieldPose
                         measurement.recoveryPose = recoveryFieldPose
@@ -343,10 +361,11 @@ class FtcLimelightIO(
         usingMegaTag2: Boolean
     ) {
         val reported = if (usingMegaTag2) result.getStddevMt2() else result.getStddevMt1()
-        val reportedX = reported.getOrNull(0)
-        val reportedY = reported.getOrNull(1)
-        val reportedHeadingDegrees = reported.getOrNull(5)
-        if (reportedX != null && reportedY != null && reportedHeadingDegrees != null &&
+        val hasReported = reported.size > 5
+        val reportedX = if (hasReported) reported[0] else Double.NaN
+        val reportedY = if (hasReported) reported[1] else Double.NaN
+        val reportedHeadingDegrees = if (hasReported) reported[5] else Double.NaN
+        if (hasReported &&
             reportedX.isFinite() && reportedX > 0.0 &&
             reportedY.isFinite() && reportedY > 0.0 &&
             reportedHeadingDegrees.isFinite() && reportedHeadingDegrees > 0.0) {

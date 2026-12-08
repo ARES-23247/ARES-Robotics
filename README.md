@@ -11,7 +11,7 @@ desktop toolchains while giving them one reviewed source history and one release
 | `ARESLib-Kotlin/` | Shared project schema/model/compiler, Redux and control runtime, hardware contracts, code generation, and deterministic simulation foundations |
 | `ARES-FTC/` | GUI-authored Lightbot reference robot, FTC season lifecycle, Control Hub adapters, and FTC desktop simulator product |
 | `ARES-FRC/` | FRC season lifecycle, roboRIO/vendor adapters, and WPILib/HAL simulator product |
-| `ARES-Analytics/` | ARES Robotics Studio, local analytics database, telemetry/replay, cloud-optional services, and gateway |
+| `ARES-Analytics/` | ARES Robotics Studio, local analytics database, telemetry/replay, ARES Project MCP server, cloud-optional services, and gateway |
 | `ARES-FTC-Starter/` | Canonical source for the generated public FTC starter mirror |
 | `ARES-FRC-Starter/` | Canonical source for the generated public FRC starter mirror |
 | `ARES-XRP-Starter/` | Python-native XRP starter, deterministic `.ares` compiler, simulator, and Pico W deployment tooling |

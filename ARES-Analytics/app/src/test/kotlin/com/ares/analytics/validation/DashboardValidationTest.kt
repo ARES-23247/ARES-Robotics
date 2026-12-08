@@ -96,7 +96,7 @@ class DashboardValidationTest {
             }
             flushBatch()
 
-            val insertionElapsedSeconds = (System.nanoTime() - insertStarted) / 1_000_000_000.0
+            val insertionElapsedSeconds = ((System.nanoTime() - insertStarted) / 1_000_000_000.0)
                 .coerceAtLeast(0.001)
             val persistedCount = db.countTelemetryFrames(sessionId)
             metrics["frames_expected"] = expectedFrames.toDouble()

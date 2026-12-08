@@ -24,10 +24,6 @@ dependencies {
     implementation("org.aresfirst.ares:ftc-mocks")
     runtimeOnly("org.aresfirst.ares:$aresSimulatorRuntime")
 
-    val wpiVersion = "2024.3.2"
-    implementation("edu.wpi.first.ntcore:ntcore-java:$wpiVersion")
-    implementation("edu.wpi.first.wpiutil:wpiutil-java:$wpiVersion")
-
     testImplementation(kotlin("test"))
     testImplementation("junit:junit:4.13.2")
 }
@@ -49,7 +45,7 @@ sourceSets {
 }
 
 kotlin {
-    jvmToolchain(21)
+    jvmToolchain(17)
 }
 
 tasks.test {
@@ -74,7 +70,7 @@ tasks.named<JavaExec>("run") {
     // unrelated developer sibling as a fallback.
     workingDir(rootProject.projectDir)
     javaLauncher.set(javaToolchains.launcherFor {
-        languageVersion.set(JavaLanguageVersion.of(21))
+        languageVersion.set(JavaLanguageVersion.of(17))
     })
 
     val argsList = mutableListOf<String>()
@@ -82,16 +78,6 @@ tasks.named<JavaExec>("run") {
         argsList.addAll(project.property("appArgs").toString().split(" "))
     }
     args(argsList)
-}
-
-tasks.register<JavaExec>("runCalibrationVerification") {
-    group = "application"
-    mainClass.set("org.firstinspires.ftc.teamcode.CalibrationVerificationAppKt")
-    classpath = sourceSets.main.get().runtimeClasspath
-    workingDir(rootProject.projectDir)
-    javaLauncher.set(javaToolchains.launcherFor {
-        languageVersion.set(JavaLanguageVersion.of(21))
-    })
 }
 
 // Optional offline runtime built from this exact example and dependency set.

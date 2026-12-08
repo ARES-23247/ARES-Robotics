@@ -116,33 +116,34 @@ class StudioBridgeClientTest {
                     ),
                 ),
             )
-            val client = StudioBridgeClient(bridgeDir = bridgeDir, isPidAlive = { true })
-            val health = client.health()
-            assertTrue(health.connected)
-            assertEquals("7.0.81", health.studioVersion)
-            assertEquals("rev-abc", health.projectRevision)
+            StudioBridgeClient(bridgeDir = bridgeDir, isPidAlive = { true }).use { client ->
+                val health = client.health()
+                assertTrue(health.connected)
+                assertEquals("7.0.81", health.studioVersion)
+                assertEquals("rev-abc", health.projectRevision)
 
-            val reload = client.notifyReload("C:/robot", expectedRevision = "rev-abc", reason = "test")
-            assertTrue(reload.studioNotified)
-            assertTrue(reload.reloaded)
-            assertEquals("rev-def", reload.currentRevision)
+                val reload = client.notifyReload("C:/robot", expectedRevision = "rev-abc", reason = "test")
+                assertTrue(reload.studioNotified)
+                assertTrue(reload.reloaded)
+                assertEquals("rev-def", reload.currentRevision)
 
-            // Reject mismatched bearer token cleanly
-            File(bridgeDir, MCP_BRIDGE_FILE_NAME).writeText(
-                json.encodeToString(
-                    McpBridgeDescriptor.serializer(),
-                    McpBridgeDescriptor(
-                        pid = currentPid,
-                        port = port,
-                        bearerToken = "wrong-token",
-                        studioVersion = "7.0.81",
-                        startedAtEpochMillis = 1_700_000_000_000L,
+                // Reject mismatched bearer token cleanly
+                File(bridgeDir, MCP_BRIDGE_FILE_NAME).writeText(
+                    json.encodeToString(
+                        McpBridgeDescriptor.serializer(),
+                        McpBridgeDescriptor(
+                            pid = currentPid,
+                            port = port,
+                            bearerToken = "wrong-token",
+                            studioVersion = "7.0.81",
+                            startedAtEpochMillis = 1_700_000_000_000L,
+                        ),
                     ),
-                ),
-            )
-            val unauthorizedHealth = client.health()
-            assertFalse(unauthorizedHealth.connected)
-            assertFalse(client.notifyReload("C:/robot").studioNotified)
+                )
+                val unauthorizedHealth = client.health()
+                assertFalse(unauthorizedHealth.connected)
+                assertFalse(client.notifyReload("C:/robot").studioNotified)
+            }
         } finally {
             server.stop(0)
             bridgeDir.deleteRecursively()

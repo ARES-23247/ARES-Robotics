@@ -243,7 +243,11 @@ internal class ProjectGradleVerifier(
     }
 
     private fun persistLatestResult(canonical: File, result: ProjectVerifyResult) {
-        val target = File(canonical, LATEST_VERIFY_RELATIVE_PATH)
+        val target = JGitSnapshotSafety.safeResolveChild(
+            canonical,
+            LATEST_VERIFY_RELATIVE_PATH,
+            requiredSubdir = ".ares/local",
+        )
         JGitSnapshotSafety.writeBytesAtomically(
             target,
             AppJsonPretty.encodeToString(result).toByteArray(Charsets.UTF_8),
@@ -259,16 +263,21 @@ internal class ProjectGradleVerifier(
             .directory(workingDir)
             .redirectErrorStream(true)
         val process = pb.start()
+        val outputLock = Any()
         val outputBuffer = StringBuilder()
         val readerThread = Thread {
-            process.inputStream.bufferedReader(Charsets.UTF_8).use { reader ->
-                val chunk = CharArray(4096)
-                while (true) {
-                    val read = reader.read(chunk)
-                    if (read < 0) break
-                    if (outputBuffer.length < MAX_CAPTURED_CHARS) {
-                        val remaining = MAX_CAPTURED_CHARS - outputBuffer.length
-                        outputBuffer.append(chunk, 0, minOf(read, remaining))
+            runCatching {
+                process.inputStream.bufferedReader(Charsets.UTF_8).use { reader ->
+                    val chunk = CharArray(4096)
+                    while (true) {
+                        val read = reader.read(chunk)
+                        if (read < 0) break
+                        synchronized(outputLock) {
+                            if (outputBuffer.length < MAX_CAPTURED_CHARS) {
+                                val remaining = MAX_CAPTURED_CHARS - outputBuffer.length
+                                outputBuffer.append(chunk, 0, minOf(read, remaining))
+                            }
+                        }
                     }
                 }
             }
@@ -276,22 +285,38 @@ internal class ProjectGradleVerifier(
             isDaemon = true
             start()
         }
-        val finished = process.waitFor(timeoutSeconds.toLong(), TimeUnit.SECONDS)
-        if (!finished) {
-            process.destroyForcibly()
-            readerThread.join(2_000L)
-            return@withContext ProcessExecutionOutcome(
-                exitCode = 124,
-                output = outputBuffer.toString() + "\n[ares_project_verify] Timed out after ${timeoutSeconds}s.",
-                timedOut = true,
-            )
+        fun destroyProcessTree() {
+            runCatching {
+                process.toHandle().descendants().forEach { descendant ->
+                    runCatching { descendant.destroyForcibly() }
+                }
+            }
+            runCatching { process.destroyForcibly() }
         }
-        readerThread.join(5_000L)
-        ProcessExecutionOutcome(
-            exitCode = process.exitValue(),
-            output = outputBuffer.toString(),
-            timedOut = false,
-        )
+        try {
+            val finished = process.waitFor(timeoutSeconds.toLong(), TimeUnit.SECONDS)
+            if (!finished) {
+                destroyProcessTree()
+                readerThread.join(2_000L)
+                val captured = synchronized(outputLock) { outputBuffer.toString() }
+                return@withContext ProcessExecutionOutcome(
+                    exitCode = 124,
+                    output = captured + "\n[ares_project_verify] Timed out after ${timeoutSeconds}s.",
+                    timedOut = true,
+                )
+            }
+            readerThread.join(5_000L)
+            val captured = synchronized(outputLock) { outputBuffer.toString() }
+            ProcessExecutionOutcome(
+                exitCode = process.exitValue(),
+                output = captured,
+                timedOut = false,
+            )
+        } finally {
+            if (process.isAlive) {
+                destroyProcessTree()
+            }
+        }
     }
 
     private data class ProcessExecutionOutcome(

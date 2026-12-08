@@ -17,6 +17,8 @@ ARES Robotics Studio, and the platform-specific simulators in this monorepo. It 
 - `frc-hardware`: WPILib/vendor adapters and base robot/facade classes.
 - `ftc-mocks`: desktop FTC/Android API mocks.
 - `frc-runtime`: vendor-neutral FRC lifecycle and generated-project host adapters.
+- `xrp-hardware`: JVM XRP hardware/link contracts and desktop test fixtures.
+- `ares-micro`: MicroPython runtime library for SparkFun XRP controllers (`ARESLib-Kotlin/ares-micro`).
 - `simulator`: FTC Dyn4j physics, OpMode runner, virtual Driver Station, FTC device doubles, and NT4 bridge. FRC simulation remains in the FRC product.
 - `simulator-runtime-windows`, `simulator-runtime-linux`, `simulator-runtime-macos`: platform-specific simulator native runtime artifacts.
 - `ares-bom`: published dependency constraints for all ARES artifacts.
@@ -77,7 +79,7 @@ Reducers should receive timestamps through actions rather than reading the clock
 For `VisionMeasurement.robotPoseTargetSpace`:
 
 - X+ is right of the tag.
-- Y+ is vertically upward.
+- Y+ is vertically downward (standard Limelight target-space frame).
 - Z+ is outward from the tag face.
 - Planar robot yaw is `-robotPoseTargetSpace.rotation.y`.
 

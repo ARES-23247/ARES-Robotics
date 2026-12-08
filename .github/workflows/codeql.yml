@@ -39,7 +39,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
 
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
+        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           languages: java-kotlin
           build-mode: manual
@@ -114,12 +114,12 @@ jobs:
             -ParesVersion="$candidate" -ParesRepository="$repository" --no-parallel --no-daemon --console=plain
 
       - name: Analyze
-        uses: github/codeql-action/analyze@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
+        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
 
   analyze-xrp-python:
     needs: changes
-    if: needs.changes.outputs.xrp_starter == 'true'
-    name: CodeQL XRP Python
+    if: needs.changes.outputs.xrp_starter == 'true' || needs.changes.outputs.full == 'true'
+    name: CodeQL XRP and Scripts Python
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -133,13 +133,14 @@ jobs:
         with:
           python-version: '3.11'
       - name: Initialize Python CodeQL
-        uses: github/codeql-action/init@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
+        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           languages: python
           config: |
             paths:
               - ARES-XRP-Starter
               - ARESLib-Kotlin/ares-micro
+              - scripts
             paths-ignore:
               - '**/build/**'
               - '**/__pycache__/**'
@@ -150,7 +151,7 @@ jobs:
           ./ares generate
           ./ares verify
       - name: Analyze Python
-        uses: github/codeql-action/analyze@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
+        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
 
   result:
     name: CodeQL validation result

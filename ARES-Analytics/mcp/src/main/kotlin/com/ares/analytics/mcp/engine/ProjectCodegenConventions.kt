@@ -151,17 +151,28 @@ object ProjectCodegenConventions {
         val canonicalTarget = targetDir.canonicalFile.toPath()
         val rawEntries = mutableListOf<Pair<String, ByteArray>>()
         var totalBytes = 0L
+        val maxTotalBytes = 128L * 1024L * 1024L
+        val maxEntries = 4_096
+        val buffer = ByteArray(8_192)
         ZipInputStream(input).use { zis ->
             while (true) {
                 val entry = zis.nextEntry ?: break
                 val entryName = entry.name.trimStart('/', '\\').replace('\\', '/')
                 if (entryName.isNotEmpty() && !entry.isDirectory) {
-                    val bytes = zis.readBytes()
-                    totalBytes += bytes.size
-                    require(totalBytes <= 128L * 1024L * 1024L) {
-                        "Extracted archive exceeded 128 MiB safety limit."
+                    require(rawEntries.size < maxEntries) {
+                        "Extracted archive exceeded $maxEntries file entry safety limit."
                     }
-                    rawEntries += entryName to bytes
+                    val baos = java.io.ByteArrayOutputStream()
+                    while (true) {
+                        val read = zis.read(buffer)
+                        if (read < 0) break
+                        totalBytes += read
+                        require(totalBytes <= maxTotalBytes) {
+                            "Extracted archive exceeded 128 MiB safety limit."
+                        }
+                        baos.write(buffer, 0, read)
+                    }
+                    rawEntries += entryName to baos.toByteArray()
                 }
                 zis.closeEntry()
             }
@@ -187,8 +198,12 @@ object ProjectCodegenConventions {
             require(outPath.startsWith(canonicalTarget)) {
                 "Archive entry escapes target directory: $rawName"
             }
-            outPath.parent?.toFile()?.mkdirs()
-            outPath.toFile().writeBytes(bytes)
+            val outFile = outPath.toFile()
+            outFile.parentFile?.mkdirs()
+            outFile.writeBytes(bytes)
+            if (relativeName == "gradlew" || relativeName == "ares" || relativeName.endsWith(".sh")) {
+                outFile.setExecutable(true, false)
+            }
         }
     }
 
