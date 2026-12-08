@@ -2,6 +2,7 @@ package com.areslib.ftc.runtime
 
 import com.areslib.state.RobotState
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -27,5 +28,26 @@ class FtcDriveAssistModesTest {
                 staleFeedbackTimeoutMs = 50L,
             ),
         )
+    }
+
+    @Test
+    fun `slow mode toggles speed scale and clamps out-of-range or non-finite values safely`() {
+        val modes = FtcDriveAssistModes()
+        assertEquals(1.0, modes.effectiveDriveSpeedScale(), 1e-9)
+        assertFalse(modes.isSlowModeEnabled())
+
+        modes.setSlowMode(true)
+        assertTrue(modes.isSlowModeEnabled())
+        assertEquals(FtcDriveAssistModes.DEFAULT_SLOW_MODE_SCALE, modes.effectiveDriveSpeedScale(), 1e-9)
+
+        modes.toggleSlowMode()
+        assertFalse(modes.isSlowModeEnabled())
+        assertEquals(1.0, modes.effectiveDriveSpeedScale(), 1e-9)
+
+        modes.driveSpeedScale = 0.01
+        assertEquals(FtcDriveAssistModes.MIN_DRIVE_SPEED_SCALE, modes.effectiveDriveSpeedScale(), 1e-9)
+
+        modes.driveSpeedScale = Double.NaN
+        assertEquals(1.0, modes.effectiveDriveSpeedScale(), 1e-9)
     }
 }

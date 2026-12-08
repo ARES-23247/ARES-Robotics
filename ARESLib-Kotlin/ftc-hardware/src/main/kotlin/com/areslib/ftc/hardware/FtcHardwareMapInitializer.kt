@@ -69,11 +69,19 @@ object FtcHardwareMapInitializer {
      * @param imuName Hardware map name string for the IMU device (or `null` to bypass initialization).
      * @return Initialized [ImuIO] wrapper instance, or `null` if driver lookup fails.
      */
-    fun initImu(hardwareMap: HardwareMap, imuName: String?): ImuIO? {
+    @kotlin.jvm.JvmOverloads
+    fun initImu(
+        hardwareMap: HardwareMap,
+        imuName: String?,
+        logoFacingDirection: com.qualcomm.hardware.rev.RevHubOrientationOnRobot.LogoFacingDirection =
+            com.qualcomm.hardware.rev.RevHubOrientationOnRobot.LogoFacingDirection.UP,
+        usbFacingDirection: com.qualcomm.hardware.rev.RevHubOrientationOnRobot.UsbFacingDirection =
+            com.qualcomm.hardware.rev.RevHubOrientationOnRobot.UsbFacingDirection.FORWARD,
+    ): ImuIO? {
         if (imuName == null) return null
         return try {
             val imuDriver = hardwareMap.get(IMU::class.java, imuName)
-            FtcImu(imuDriver)
+            FtcImu(imuDriver, logoFacingDirection, usbFacingDirection)
         } catch (_: Throwable) {
             null
         }

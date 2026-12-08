@@ -7,7 +7,6 @@ import com.areslib.control.tuning.PIDFCoefficients
 import com.areslib.control.tuning.SimpleFeedforwardCoeffs
 import com.areslib.ftc.calibration.FtcMecanumCalibrationController
 import com.areslib.ftc.core.retainFtcFailure
-import com.areslib.ftc.drivetrain.MecanumFallbackOdometry
 import com.areslib.ftc.drivetrain.MecanumHardwareIO
 import com.areslib.ftc.drivetrain.MecanumKinematicsController
 import com.areslib.ftc.drivetrain.MecanumTrajectoryFollower
@@ -150,6 +149,10 @@ open class FtcMecanumRobot @kotlin.jvm.JvmOverloads constructor(
     val driveZeroPowerBehavior: com.qualcomm.robotcore.hardware.DcMotor.ZeroPowerBehavior =
         com.qualcomm.robotcore.hardware.DcMotor.ZeroPowerBehavior.BRAKE,
     private val limelightProxyEnabled: Boolean = false,
+    imuLogoFacingDirection: com.qualcomm.hardware.rev.RevHubOrientationOnRobot.LogoFacingDirection =
+        com.qualcomm.hardware.rev.RevHubOrientationOnRobot.LogoFacingDirection.UP,
+    imuUsbFacingDirection: com.qualcomm.hardware.rev.RevHubOrientationOnRobot.UsbFacingDirection =
+        com.qualcomm.hardware.rev.RevHubOrientationOnRobot.UsbFacingDirection.FORWARD,
 ) : FtcBaseRobot(
     hardwareMap = hardwareMap,
     pinpointName = pinpointName,
@@ -168,7 +171,9 @@ open class FtcMecanumRobot @kotlin.jvm.JvmOverloads constructor(
     visionStdDevs = visionStdDevs,
     visionFilterConfig = visionFilterConfig,
     initialTuningState = initialTuningState,
-    reducer = reducer
+    reducer = reducer,
+    imuLogoFacingDirection = imuLogoFacingDirection,
+    imuUsbFacingDirection = imuUsbFacingDirection,
 ) {
 
     /**
@@ -220,7 +225,12 @@ open class FtcMecanumRobot @kotlin.jvm.JvmOverloads constructor(
 
     private var lastTuning: TuningState? = null
     private val calibrationController = FtcMecanumCalibrationController()
-    private val fallbackOdometry = MecanumFallbackOdometry()
+    private val fallbackCoordinator = FtcMecanumFallbackCoordinator(
+        mecanumIO = mecanumIO,
+        trackWidthMeters = trackWidthMeters,
+        wheelBaseMeters = wheelBaseMeters,
+        defaultTicksPerMeter = ticksPerMeter,
+    )
 
     // Delegated Controllers
     private val kinematicsController = MecanumKinematicsController(mecanumIO, drive, mecanumDrive, calibrationController)
@@ -360,7 +370,16 @@ open class FtcMecanumRobot @kotlin.jvm.JvmOverloads constructor(
      * @param timestamp System clock timestamp in milliseconds ($ms$).
      */
     override fun publishRobotTelemetry(timestamp: Long) {
-        driveTelemetry.publish(timestamp, telemetryManager, powerManager, mecanumIO)
+        driveTelemetry.publish(
+            timestamp = timestamp,
+            telemetryManager = telemetryManager,
+            powerManager = powerManager,
+            mecanumIO = mecanumIO,
+            pinpointIO = pinpointIO,
+            odometrySource = activeOdometrySource,
+            imuPresent = imuIO != null,
+            imuInputs = cachedImuInputs,
+        )
 
         calibrationController.publishRobotTelemetry(
             timestamp, store, telemetryManager, mecanumIO, visionTracker, ticksPerMeter, 2000.0
@@ -381,95 +400,48 @@ open class FtcMecanumRobot @kotlin.jvm.JvmOverloads constructor(
         firstFailure?.let { throw it }
     }
 
-    /**
-     * Drives the robot field-centrically with joystick normalized inputs.
-     *
-     * @param x Forward translation input $[-1.0, 1.0]$.
-     * @param y Strafe translation input $[-1.0, 1.0]$.
-     * @param rotation Angular rotation input $[-1.0, 1.0]$.
-     */
+    /** Drives field-centrically with normalized inputs in `[-1.0, 1.0]`. */
     fun drive(x: Double, y: Double, rotation: Double) = driveFieldCentric(x, y, rotation)
 
-    /**
-     * Dispatches a field-centric driver command into the Redux store.
-     *
-     * @param x Field X forward velocity intent $[-1.0, 1.0]$.
-     * @param y Field Y leftward velocity intent $[-1.0, 1.0]$.
-     * @param rotation Angular CCW rotation velocity intent $[-1.0, 1.0]$.
-     */
-    fun driveFieldCentric(x: Double, y: Double, rotation: Double) {
+    /** Dispatches a field-centric driver command (`[-1.0, 1.0]`) into the Redux store. */
+    fun driveFieldCentric(x: Double, y: Double, rotation: Double) =
         mecanumDrive.driveFieldRelativeNormalized(x, y, rotation)
-    }
 
-    /**
-     * Dispatches a robot-centric driver command into the Redux store.
-     *
-     * @param x Robot forward velocity intent $[-1.0, 1.0]$.
-     * @param y Robot strafe left velocity intent $[-1.0, 1.0]$.
-     * @param rotation Angular CCW rotation velocity intent $[-1.0, 1.0]$.
-     */
-    fun driveRobotCentric(x: Double, y: Double, rotation: Double) {
+    /** Dispatches a robot-centric driver command (`[-1.0, 1.0]`) into the Redux store. */
+    fun driveRobotCentric(x: Double, y: Double, rotation: Double) =
         mecanumDrive.driveRobotRelativeNormalized(x, y, rotation)
-    }
 
-    /**
-     * Locks drivetrain heading and position relative to an active Limelight AprilTag target ID.
-     *
-     * @param tagId AprilTag identification integer.
-     */
+    /** Locks drivetrain heading and position relative to an active Limelight AprilTag ID. */
     fun alignToTag(tagId: Int) {
         visionAlignController.calculate(store.state, tagId, true)?.let { store.dispatch(it) }
     }
 
-    /**
-     * Commands the path follower to navigate directly to a specified field coordinate target pose.
-     *
-     * @param targetPose Target destination pose $(x, y, \theta)$ ($m, m, rad$).
-     * @param isRequested Enables or disables target tracking task.
-     * @param mirrorForAlliance Applies the active season field's symmetry for the alliance opposite the Red-authored target.
-     */
+    /** Commands the path follower to navigate directly to a field coordinate target pose. */
     @kotlin.jvm.JvmOverloads
-    fun driveToPose(targetPose: Pose2d, isRequested: Boolean, mirrorForAlliance: Boolean = true) {
+    fun driveToPose(targetPose: Pose2d, isRequested: Boolean, mirrorForAlliance: Boolean = true) =
         trajectoryFollower.driveToPose(store, mecanumIO, targetPose, isRequested, mirrorForAlliance)
-    }
 
-    /**
-     * Commands the robot to navigate to a named waypoint loaded from autonomous configuration.
-     *
-     * @param name Named waypoint identifier string.
-     * @param isRequested Enables or disables waypoint tracking task.
-     * @param mirrorForAlliance Applies the active season field's symmetry for the alliance opposite the Red-authored waypoint.
-     */
+    /** Commands the robot to navigate to a named waypoint loaded from autonomous configuration. */
     @kotlin.jvm.JvmOverloads
-    fun driveToWaypoint(name: String, isRequested: Boolean, mirrorForAlliance: Boolean = true) {
+    fun driveToWaypoint(name: String, isRequested: Boolean, mirrorForAlliance: Boolean = true) =
         trajectoryFollower.driveToWaypoint(store, mecanumIO, telemetryManager, name, isRequested, mirrorForAlliance)
-    }
 
     /** Stops all hardware devices registered in [com.areslib.hardware.HardwareRegistry]. */
     fun stopAll() = hardwareRegistry.safeAll()
-    
-    /**
-     * Computes dead-reckoning fallback odometry when Pinpoint hardware is offline.
-     *
-     * @param timestampMs System clock timestamp in milliseconds ($ms$).
-     * @return Formatted pose update structure derived from wheel encoder ticks.
-     */
-    override fun getFallbackPoseUpdate(timestampMs: Long): RobotAction.PoseUpdate {
-        return fallbackOdometry.getFallbackPoseUpdate(
-            timestampMs, mecanumIO.flIO.position, mecanumIO.frIO.position, mecanumIO.rlIO.position, mecanumIO.rrIO.position,
-            store.state.tuning.drive.ftc.ticksPerMeter, ticksPerMeter,
-            cachedImuInputs.headingRadians,
-            cachedImuInputs.yawVelocityRadPerSec
+
+    /** Computes dead-reckoning fallback odometry when Pinpoint hardware is offline. */
+    override fun getFallbackPoseUpdate(timestampMs: Long): RobotAction.PoseUpdate =
+        fallbackCoordinator.getPoseUpdate(
+            timestampMs = timestampMs,
+            estimatedPose = store.state.drive.poseEstimator.estimatedPose,
+            configuredTicksPerMeter = store.state.tuning.drive.ftc.ticksPerMeter,
+            cachedImuInputs = cachedImuInputs,
         )
-    }
 
-    override fun prepareFallbackOdometry(pose: Pose2d, rawImuHeadingRadians: Double) {
-        fallbackOdometry.reset(pose, rawImuHeadingRadians)
-    }
+    override fun prepareFallbackOdometry(pose: Pose2d, rawImuHeadingRadians: Double) =
+        fallbackCoordinator.prepare(pose, cachedImuInputs)
 
-    /**
-     * Shuts down subsystem threads, disables motor hardware, and clears proxy servers.
-     */
+    /** Shuts down subsystem threads, disables motor hardware, and clears proxy servers. */
     @Synchronized
     override fun close() {
         if (tuningClosed) return

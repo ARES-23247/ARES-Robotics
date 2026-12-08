@@ -83,6 +83,7 @@ import com.ares.analytics.ui.theme.AresSurfaceElevated
 import com.ares.analytics.ui.theme.AresTextPrimary
 import com.ares.analytics.ui.theme.AresTextSecondary
 import com.ares.analytics.ui.theme.AresTextTertiary
+import com.ares.analytics.ui.components.runanalysis.FtcHardwareCalibrationSummaryCard
 import com.ares.analytics.ui.components.runanalysis.RunComparisonPanel
 import com.ares.analytics.viewmodel.runanalysis.GuidedRunAnalysisViewModel
 import java.io.File
@@ -120,9 +121,22 @@ fun GuidedRunAnalysisScreen(
                         sessions = state.sessions,
                         selectedSessionId = state.selectedSessionId,
                         loading = state.loadingSessions,
+                        importing = state.importingLog,
                         onSelect = viewModel::selectSession,
                         onRefresh = viewModel::refreshSessions,
+                        onOpenLogFile = {
+                            val chosen = DesktopFileChoosers.chooseOpenFile(
+                                dialogTitle = "Open Robot or Simulator Log (.csv.gz, .wpilog, .jsonl)",
+                                initialDirectory = state.comparisonExportDirectory?.let(::File),
+                                filterDescription = "Robot Logs (.csv.gz, .csv, .wpilog, .jsonl, .dslog, .hoot)",
+                                extensions = listOf("csv.gz", "gz", "csv", "wpilog", "jsonl", "dslog", "hoot", "revlog", "rlog"),
+                            )
+                            if (chosen != null) viewModel.importAndOpenLogFile(chosen)
+                        },
                     )
+                    state.importStatusMessage?.let { statusMsg ->
+                        Text(statusMsg, color = AresCyan, fontSize = 12.sp)
+                    }
                     com.ares.analytics.ui.components.runanalysis.StudentRunComparisonPresetBar(
                         sessions = state.sessions,
                         onApplyPreset = viewModel::applyComparisonPreset,
@@ -171,6 +185,24 @@ fun GuidedRunAnalysisScreen(
                         },
                         onExport = viewModel::exportComparison,
                     )
+                }
+                report.ftcTeleOpHealth?.let { ftcHealth ->
+                    item {
+                        FtcHardwareCalibrationSummaryCard(
+                            snapshot = ftcHealth,
+                            projectPinpointXOffsetMm = report.projectPinpointXOffsetMm,
+                            projectPinpointYOffsetMm = report.projectPinpointYOffsetMm,
+                            proposalMessage = state.calibrationProposalMessage,
+                            onStagePinpointProposal = { xMm, yMm, baselineLabel ->
+                                viewModel.stagePinpointOffsetProposal(
+                                    proposedXOffsetMm = xMm,
+                                    proposedYOffsetMm = yMm,
+                                    baselineDescription = baselineLabel,
+                                    onStaged = onOpenTuning,
+                                )
+                            },
+                        )
+                    }
                 }
                 item {
                     FindingsStep(report.findings, report.missingSignals) { timestampMs ->
@@ -269,14 +301,16 @@ private fun SessionPicker(
     sessions: List<Session>,
     selectedSessionId: String?,
     loading: Boolean,
+    importing: Boolean,
     onSelect: (String) -> Unit,
     onRefresh: () -> Unit,
+    onOpenLogFile: () -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
     val selected = sessions.firstOrNull { it.sessionId == selectedSessionId }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Box {
-            OutlinedButton(onClick = { expanded = true }, enabled = sessions.isNotEmpty() && !loading) {
+            OutlinedButton(onClick = { expanded = true }, enabled = sessions.isNotEmpty() && !loading && !importing) {
                 Text(selected?.displayLabel() ?: if (loading) "Loading runs…" else "Select a run", maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.width(6.dp))
                 Icon(Icons.Default.ExpandMore, contentDescription = null, modifier = Modifier.size(17.dp))
@@ -298,7 +332,16 @@ private fun SessionPicker(
                 }
             }
         }
-        OutlinedButton(onClick = onRefresh, enabled = !loading) {
+        Button(
+            onClick = onOpenLogFile,
+            enabled = !importing,
+            colors = ButtonDefaults.buttonColors(containerColor = AresCyan, contentColor = AresOnAccent),
+        ) {
+            Icon(Icons.Default.FolderOpen, contentDescription = null, modifier = Modifier.size(17.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(if (importing) "Importing log…" else "Open Log File…", fontWeight = FontWeight.Bold)
+        }
+        OutlinedButton(onClick = onRefresh, enabled = !loading && !importing) {
             Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(17.dp))
             Spacer(Modifier.width(6.dp))
             Text("Refresh runs")

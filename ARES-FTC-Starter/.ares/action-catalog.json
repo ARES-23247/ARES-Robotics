@@ -65,6 +65,33 @@
       "parameters": [],
       "resources": [{"resourceKey":"drivetrain","access":"EXCLUSIVE"}],
       "allowedContexts": ["TELEOP", "TEST"]
+    },
+    {
+      "key": "drivetrain.slowMode.enable",
+      "displayName": "Enable precision slow mode",
+      "description": "Scales TeleOp translation and rotation commands to precision slow-mode speed while active.",
+      "category": "Drive assists",
+      "parameters": [],
+      "resources": [{"resourceKey":"drivetrain","access":"EXCLUSIVE"}],
+      "allowedContexts": ["TELEOP", "TEST"]
+    },
+    {
+      "key": "drivetrain.slowMode.disable",
+      "displayName": "Disable precision slow mode",
+      "description": "Restores full TeleOp translation and rotation command scale.",
+      "category": "Drive assists",
+      "parameters": [],
+      "resources": [{"resourceKey":"drivetrain","access":"EXCLUSIVE"}],
+      "allowedContexts": ["TELEOP", "TEST"]
+    },
+    {
+      "key": "drivetrain.slowMode.toggle",
+      "displayName": "Toggle precision slow mode",
+      "description": "Toggles precision slow-mode speed scaling on or off for fine alignment.",
+      "category": "Drive assists",
+      "parameters": [],
+      "resources": [{"resourceKey":"drivetrain","access":"EXCLUSIVE"}],
+      "allowedContexts": ["TELEOP", "TEST"]
     }
   ],
   "conditions": []

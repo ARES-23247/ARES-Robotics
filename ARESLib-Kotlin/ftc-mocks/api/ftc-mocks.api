@@ -110,13 +110,21 @@ public final class com/qualcomm/hardware/bosch/BNO055IMU$Parameters {
 
 public class com/qualcomm/hardware/gobilda/GoBildaPinpointDriver {
 	public fun <init> ()V
+	public final fun getConfiguredBulkReadScope ()Ljava/util/List;
 	public final fun getConfiguredEncoderResolution ()Ljava/lang/Double;
+	public final fun getConfiguredErrorDetectionType ()Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$ErrorDetectionType;
 	public final fun getConfiguredPod ()Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$GoBildaOdometryPods;
+	public final fun getDeviceStatus ()Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$DeviceStatus;
+	public final fun getDeviceStatusValue ()Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$DeviceStatus;
+	public final fun getDeviceVersion ()I
+	public final fun getDeviceVersionValue ()I
 	public final fun getHeading ()D
 	public final fun getHeading (Lorg/firstinspires/ftc/robotcore/external/navigation/AngleUnit;)D
 	public final fun getHeading (Lorg/firstinspires/ftc/robotcore/external/navigation/UnnormalizedAngleUnit;)D
 	public final fun getHeadingVelocity ()D
 	public final fun getHeadingVelocity (Lorg/firstinspires/ftc/robotcore/external/navigation/UnnormalizedAngleUnit;)D
+	public final fun getLoopTime ()I
+	public final fun getLoopTimeMicros ()I
 	public final fun getPosX ()D
 	public final fun getPosX (Lorg/firstinspires/ftc/robotcore/external/navigation/DistanceUnit;)D
 	public final fun getPosY ()D
@@ -131,11 +139,16 @@ public class com/qualcomm/hardware/gobilda/GoBildaPinpointDriver {
 	public final fun getYOffsetMeters ()D
 	public final fun recalibrateIMU ()V
 	public final fun resetPosAndIMU ()V
+	public final fun setBulkReadScope ([Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$Register;)V
+	public final fun setDeviceStatusValue (Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$DeviceStatus;)V
+	public final fun setDeviceVersionValue (I)V
 	public final fun setEncoderDirections (Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDirection;Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDirection;)V
 	public final fun setEncoderResolution (DLorg/firstinspires/ftc/robotcore/external/navigation/DistanceUnit;)V
 	public final fun setEncoderResolution (Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$GoBildaOdometryPods;)V
+	public final fun setErrorDetectionType (Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$ErrorDetectionType;)V
 	public final fun setHeading (D)V
 	public final fun setHeadingVelocity (D)V
+	public final fun setLoopTimeMicros (I)V
 	public final fun setOffsets (DDLorg/firstinspires/ftc/robotcore/external/navigation/DistanceUnit;)V
 	public final fun setPosX (D)V
 	public final fun setPosY (D)V
@@ -147,6 +160,20 @@ public class com/qualcomm/hardware/gobilda/GoBildaPinpointDriver {
 	public final fun update ()V
 }
 
+public final class com/qualcomm/hardware/gobilda/GoBildaPinpointDriver$DeviceStatus : java/lang/Enum {
+	public static final field CALIBRATING Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$DeviceStatus;
+	public static final field FAULT_BAD_READ Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$DeviceStatus;
+	public static final field FAULT_IMU_RUNAWAY Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$DeviceStatus;
+	public static final field FAULT_NO_PODS_DETECTED Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$DeviceStatus;
+	public static final field FAULT_X_POD_NOT_DETECTED Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$DeviceStatus;
+	public static final field FAULT_Y_POD_NOT_DETECTED Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$DeviceStatus;
+	public static final field NOT_READY Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$DeviceStatus;
+	public static final field READY Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$DeviceStatus;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$DeviceStatus;
+	public static fun values ()[Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$DeviceStatus;
+}
+
 public final class com/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDirection : java/lang/Enum {
 	public static final field FORWARD Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDirection;
 	public static final field REVERSE Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDirection;
@@ -155,12 +182,52 @@ public final class com/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDi
 	public static fun values ()[Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$EncoderDirection;
 }
 
+public final class com/qualcomm/hardware/gobilda/GoBildaPinpointDriver$ErrorDetectionType : java/lang/Enum {
+	public static final field CRC Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$ErrorDetectionType;
+	public static final field LOCAL_TEST Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$ErrorDetectionType;
+	public static final field NONE Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$ErrorDetectionType;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$ErrorDetectionType;
+	public static fun values ()[Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$ErrorDetectionType;
+}
+
 public final class com/qualcomm/hardware/gobilda/GoBildaPinpointDriver$GoBildaOdometryPods : java/lang/Enum {
 	public static final field goBILDA_4_BAR_POD Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$GoBildaOdometryPods;
 	public static final field goBILDA_SWINGARM_POD Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$GoBildaOdometryPods;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$GoBildaOdometryPods;
 	public static fun values ()[Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$GoBildaOdometryPods;
+}
+
+public final class com/qualcomm/hardware/gobilda/GoBildaPinpointDriver$Register : java/lang/Enum {
+	public static final field BULK_READ Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$Register;
+	public static final field DEVICE_CONTROL Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$Register;
+	public static final field DEVICE_ID Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$Register;
+	public static final field DEVICE_STATUS Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$Register;
+	public static final field DEVICE_VERSION Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$Register;
+	public static final field H_ORIENTATION Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$Register;
+	public static final field H_VELOCITY Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$Register;
+	public static final field LOOP_TIME Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$Register;
+	public static final field MM_PER_TICK Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$Register;
+	public static final field PITCH Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$Register;
+	public static final field QUATERNION_W Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$Register;
+	public static final field QUATERNION_X Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$Register;
+	public static final field QUATERNION_Y Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$Register;
+	public static final field QUATERNION_Z Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$Register;
+	public static final field ROLL Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$Register;
+	public static final field SET_BULK_READ Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$Register;
+	public static final field X_ENCODER_VALUE Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$Register;
+	public static final field X_POD_OFFSET Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$Register;
+	public static final field X_POSITION Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$Register;
+	public static final field X_VELOCITY Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$Register;
+	public static final field YAW_SCALAR Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$Register;
+	public static final field Y_ENCODER_VALUE Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$Register;
+	public static final field Y_POD_OFFSET Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$Register;
+	public static final field Y_POSITION Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$Register;
+	public static final field Y_VELOCITY Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$Register;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$Register;
+	public static fun values ()[Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$Register;
 }
 
 public class com/qualcomm/hardware/limelightvision/LLResult {
@@ -309,6 +376,10 @@ public class com/qualcomm/hardware/lynx/commands/LynxRespondable : com/qualcomm/
 }
 
 public class com/qualcomm/hardware/lynx/commands/core/LynxSetMotorConstantPowerCommand : com/qualcomm/hardware/lynx/commands/LynxCommand {
+	public fun <init> ()V
+}
+
+public class com/qualcomm/hardware/lynx/commands/core/LynxSetMotorTargetVelocityCommand : com/qualcomm/hardware/lynx/commands/LynxCommand {
 	public fun <init> ()V
 }
 

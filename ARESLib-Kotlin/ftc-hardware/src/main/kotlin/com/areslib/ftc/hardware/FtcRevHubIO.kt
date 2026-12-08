@@ -213,8 +213,14 @@ class FtcServo(servo: Servo) : ServoIO {
  * @see ImuIO
  * @see RevImuController
  */
-class FtcImu(imu: IMU) : ImuIO, AutoCloseable {
-    private val delegate = RevImuController(imu)
+class FtcImu @kotlin.jvm.JvmOverloads constructor(
+    imu: IMU,
+    logoFacingDirection: com.qualcomm.hardware.rev.RevHubOrientationOnRobot.LogoFacingDirection =
+        com.qualcomm.hardware.rev.RevHubOrientationOnRobot.LogoFacingDirection.UP,
+    usbFacingDirection: com.qualcomm.hardware.rev.RevHubOrientationOnRobot.UsbFacingDirection =
+        com.qualcomm.hardware.rev.RevHubOrientationOnRobot.UsbFacingDirection.FORWARD,
+) : ImuIO, AutoCloseable {
+    private val delegate = RevImuController(imu, logoFacingDirection, usbFacingDirection)
 
     override fun logTelemetry(telemetry: com.areslib.telemetry.ITelemetry, prefix: String) =
         delegate.logTelemetry(telemetry, prefix)

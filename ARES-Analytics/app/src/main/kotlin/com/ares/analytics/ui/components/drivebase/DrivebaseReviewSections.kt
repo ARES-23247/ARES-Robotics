@@ -30,6 +30,7 @@ import com.ares.analytics.viewmodel.drivebase.*
 import com.areslib.drivetrain.DisabledDrivePolicy
 import com.areslib.drivetrain.DrivetrainControlKind
 import com.areslib.drivetrain.DrivetrainNeutralMode
+import com.areslib.subsystem.SubsystemHubFacingDirection
 
 @Composable
 fun SafetyAndReviewStep(
@@ -280,6 +281,10 @@ fun HardwareEditor(
             ) { onUpdate(device.copy(zMeters = it)) }
         }
 
+        if (device.role == DriveHardwareRole.GYRO) {
+            ControlHubImuOrientationEditor(device = device, onUpdate = onUpdate)
+        }
+
         if (isVisionCamera || advanced) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("CAMERA ORIENTATION & ANGLES (3D ROTATION)", color = AresCyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
@@ -324,6 +329,93 @@ fun HardwareEditor(
             Text("Remove this device", color = AresError, fontWeight = FontWeight.Bold, fontSize = 11.sp)
         }
     }
+}
+
+@Composable
+private fun ControlHubImuOrientationEditor(
+    device: DriveHardwareDeclaration,
+    onUpdate: (DriveHardwareDeclaration) -> Unit,
+) {
+    val selectedLogo = device.imuLogoFacingDirection ?: SubsystemHubFacingDirection.UP
+    val perpendicularUsbOptions = SubsystemHubFacingDirection.entries.filter {
+        drivebaseHubAxisGroup(it) != drivebaseHubAxisGroup(selectedLogo)
+    }
+    val selectedUsb = device.imuUsbFacingDirection
+        ?.takeIf { drivebaseHubAxisGroup(it) != drivebaseHubAxisGroup(selectedLogo) }
+        ?: perpendicularUsbOptions.firstOrNull { it == SubsystemHubFacingDirection.FORWARD }
+        ?: perpendicularUsbOptions.first()
+
+    var logoMenu by remember(device.id) { mutableStateOf(false) }
+    var usbMenu by remember(device.id) { mutableStateOf(false) }
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("CONTROL HUB IMU MOUNTING ORIENTATION", color = AresCyan, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Box {
+            OutlinedButton(
+                onClick = { logoMenu = true },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text("Logo facing · ${selectedLogo.name}", fontSize = 11.sp)
+            }
+            DropdownMenu(logoMenu, { logoMenu = false }) {
+                SubsystemHubFacingDirection.entries.forEach { dir ->
+                    DropdownMenuItem(
+                        text = { Text(dir.name, fontSize = 11.sp) },
+                        onClick = {
+                            logoMenu = false
+                            val nextUsb = if (drivebaseHubAxisGroup(selectedUsb) == drivebaseHubAxisGroup(dir)) {
+                                SubsystemHubFacingDirection.entries.first { drivebaseHubAxisGroup(it) != drivebaseHubAxisGroup(dir) }
+                            } else {
+                                selectedUsb
+                            }
+                            onUpdate(
+                                device.copy(
+                                    imuLogoFacingDirection = dir,
+                                    imuUsbFacingDirection = nextUsb,
+                                )
+                            )
+                        },
+                    )
+                }
+            }
+        }
+        Box {
+            OutlinedButton(
+                onClick = { usbMenu = true },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text("USB ports facing · ${selectedUsb.name}", fontSize = 11.sp)
+            }
+            DropdownMenu(usbMenu, { usbMenu = false }) {
+                perpendicularUsbOptions.forEach { dir ->
+                    DropdownMenuItem(
+                        text = { Text(dir.name, fontSize = 11.sp) },
+                        onClick = {
+                            usbMenu = false
+                            onUpdate(
+                                device.copy(
+                                    imuLogoFacingDirection = selectedLogo,
+                                    imuUsbFacingDirection = dir,
+                                )
+                            )
+                        },
+                    )
+                }
+            }
+        }
+        Text(
+            "Match your physical REV Control Hub mounting (e.g. Logo RIGHT, USB UP when mounted upright on the inner left wall). ARES configures RevHubOrientationOnRobot so yaw stays CCW-positive.",
+            color = AresTextSecondary,
+            fontSize = 10.sp,
+            lineHeight = 14.sp,
+        )
+    }
+}
+
+private fun drivebaseHubAxisGroup(direction: SubsystemHubFacingDirection): Int = when (direction) {
+    SubsystemHubFacingDirection.UP, SubsystemHubFacingDirection.DOWN -> 0
+    SubsystemHubFacingDirection.FORWARD, SubsystemHubFacingDirection.BACKWARD -> 1
+    SubsystemHubFacingDirection.LEFT, SubsystemHubFacingDirection.RIGHT -> 2
 }
 
 @Composable
