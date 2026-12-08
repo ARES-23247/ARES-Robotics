@@ -1,3 +1,4 @@
+#Requires -Version 7.0
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)]
@@ -25,7 +26,7 @@ if ($versions.Values | Where-Object { -not $_ -or $_ -notmatch '^\d+\.\d+\.\d+$'
     throw 'Project-template archive versions must be explicit MAJOR.MINOR.PATCH values.'
 }
 
-$outputPath = [System.IO.Path]::GetFullPath($OutputDirectory)
+$outputPath = [System.IO.Path]::GetFullPath($ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDirectory))
 New-Item -ItemType Directory -Force -Path $outputPath | Out-Null
 $temporaryRoot = Join-Path ([System.IO.Path]::GetTempPath()) "ares-starter-archives-$([guid]::NewGuid())"
 $mirrorRoot = Join-Path $temporaryRoot 'mirrors'
@@ -65,6 +66,39 @@ function Write-CanonicalEntryContent([string]$Path, [System.IO.Stream]$Output) {
     } finally {
         $canonical.Dispose()
     }
+}
+
+function Set-ZipUnixCreatorSystem([string]$ArchivePath) {
+    # .NET ZipArchive on Windows stamps version_made_by host OS = 0 (MS-DOS), causing
+    # macOS/Linux unzip to ignore Unix mode bits in ExternalAttributes (+x on gradlew/ares).
+    # Patch the upper byte of version_made_by in every Central Directory File Header to 3 (Unix).
+    $bytes = [System.IO.File]::ReadAllBytes($ArchivePath)
+    if ($bytes.Length -lt 22) { throw "Invalid ZIP archive (too short): $ArchivePath" }
+    $eocd = -1
+    $minOffset = [Math]::Max(0, $bytes.Length - 65557)
+    for ($i = $bytes.Length - 22; $i -ge $minOffset; $i--) {
+        if ($bytes[$i] -eq 0x50 -and $bytes[$i + 1] -eq 0x4B -and $bytes[$i + 2] -eq 0x05 -and $bytes[$i + 3] -eq 0x06) {
+            $eocd = $i
+            break
+        }
+    }
+    if ($eocd -lt 0) { throw "ZIP End-Of-Central-Directory record not found: $ArchivePath" }
+    $entryCount = [BitConverter]::ToUInt16($bytes, $eocd + 10)
+    $cdOffset = [int][BitConverter]::ToUInt32($bytes, $eocd + 16)
+    $pos = $cdOffset
+    for ($entryIndex = 0; $entryIndex -lt $entryCount; $entryIndex++) {
+        if ($pos + 46 -gt $eocd -or
+            $bytes[$pos] -ne 0x50 -or $bytes[$pos + 1] -ne 0x4B -or
+            $bytes[$pos + 2] -ne 0x01 -or $bytes[$pos + 3] -ne 0x02) {
+            throw "Corrupt ZIP Central Directory header at offset $pos in $ArchivePath"
+        }
+        $bytes[$pos + 5] = 3 # Unix (POSIX) creator system
+        $nameLen = [BitConverter]::ToUInt16($bytes, $pos + 28)
+        $extraLen = [BitConverter]::ToUInt16($bytes, $pos + 30)
+        $commentLen = [BitConverter]::ToUInt16($bytes, $pos + 32)
+        $pos += 46 + $nameLen + $extraLen + $commentLen
+    }
+    [System.IO.File]::WriteAllBytes($ArchivePath, $bytes)
 }
 
 try {
@@ -121,6 +155,7 @@ try {
         } finally {
             $fileStream.Dispose()
         }
+        Set-ZipUnixCreatorSystem -ArchivePath $archive
         $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash.ToLowerInvariant()
         Write-Host "$templateName $version $hash" -ForegroundColor Green
     }

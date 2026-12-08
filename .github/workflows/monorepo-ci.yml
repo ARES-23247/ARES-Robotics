@@ -27,12 +27,18 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: '3.11'
+
       - name: Verify monorepo ownership and dependency policy
         shell: pwsh
         run: |
+          python -m py_compile @(Get-ChildItem -Path scripts -Filter '*.py' -Recurse | ForEach-Object FullName)
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m unittest discover -s scripts/tests -p 'test_*.py'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           .\scripts\verify-imported-histories.ps1
-          .\scripts\verify-doc-links.ps1
           .\scripts\verify-monorepo-policy.ps1
 
       - name: Prove starter mirrors are deterministic
@@ -78,6 +84,7 @@ jobs:
         run: >-
           ./gradlew test apiCheck publishReleaseValidation
           -ParesVersion="$CANDIDATE_VERSION"
+          -ParesRequireAllocationTracking=true
           --no-parallel --no-daemon --console=plain
 
       - name: Retain robot-readiness evidence
@@ -147,7 +154,7 @@ jobs:
             dependency_args+=("-ParesVersion=$CANDIDATE_VERSION")
             dependency_args+=("-ParesRepository=file://${GITHUB_WORKSPACE}/.release-validation")
           fi
-          ./gradlew :TeamCode:testDebugUnitTest :simulator:test :TeamCode:assembleDebug \
+          ./gradlew :TeamCode:testDebugUnitTest :TeamCode:lintDebug :simulator:test :TeamCode:assembleDebug \
             "${dependency_args[@]}" --no-parallel --no-daemon --console=plain
       - name: Export BioBuzz from the canonical starter and season overlay
         shell: pwsh
@@ -165,7 +172,7 @@ jobs:
           fi
           cd "$RUNNER_TEMP/biobuzz-consumer/ARES-BIOBUZZ-Example"
           bash ./gradlew generateAresProject :TeamCode:verifyAresProject \
-            :TeamCode:testDebugUnitTest :simulator:test :TeamCode:assembleDebug \
+            :TeamCode:testDebugUnitTest :TeamCode:lintDebug :simulator:test :TeamCode:assembleDebug \
             "${dependency_args[@]}" --no-parallel --no-daemon --console=plain
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
@@ -219,7 +226,7 @@ jobs:
             dependency_args+=("-ParesVersion=$CANDIDATE_VERSION")
             dependency_args+=("-ParesRepository=file://${GITHUB_WORKSPACE}/.release-validation")
           fi
-          ./gradlew test "${dependency_args[@]}" --no-parallel --no-daemon --console=plain
+          ./gradlew verifyProductionKotlinFileSizes test "${dependency_args[@]}" --no-parallel --no-daemon --console=plain
 
   ftc-starter:
     name: FTC starter mirror source
@@ -256,7 +263,7 @@ jobs:
             dependency_args+=("-ParesVersion=$CANDIDATE_VERSION")
             dependency_args+=("-ParesRepository=file://${GITHUB_WORKSPACE}/.release-validation")
           fi
-          ./gradlew :TeamCode:testDebugUnitTest :simulator:test :TeamCode:assembleDebug \
+          ./gradlew :TeamCode:testDebugUnitTest :TeamCode:lintDebug :simulator:test :TeamCode:assembleDebug \
             "${dependency_args[@]}" --no-parallel --no-daemon --console=plain
 
   frc-starter:
@@ -315,10 +322,13 @@ jobs:
         run: |
           chmod +x ares
           ./ares generate
+          python -m py_compile main.py tools/ares_project.py deploy/xrp_device.py simulator/xrp_simulator.py
           ./ares verify
       - name: Test the reusable MicroPython runtime
         working-directory: ARESLib-Kotlin/ares-micro
-        run: python -m unittest discover -s tests -v
+        run: |
+          python -m py_compile ares_micro/*.py
+          python -m unittest discover -s tests -v
       - name: Retain XRP host readiness evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

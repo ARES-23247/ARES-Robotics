@@ -72,7 +72,7 @@ class FrcSwerveRobot(
                 else -> "Disabled"
             }
         } catch (_: Throwable) {
-            "Active"
+            "Disabled"
         }
     },
     telemetryManagerFactory: (com.areslib.Store, ITelemetry, SwerveHardwareIO?) -> FrcTelemetryManager =
@@ -98,7 +98,7 @@ class FrcSwerveRobot(
     /** Direct access to the swerve drivetrain IO layer. */
     val swerveDrivetrainIO: SwerveHardwareIO? get() = swerveIO
 
-    override val powerManager = FrcPowerManager(hardwareRegistry)
+    override val powerManager: FrcPowerManager get() = super.powerManager
     private var tuningClosed = false
     /** Owned tuning transport. Replace only with updates stopped; replacement drains the old writer. */
     var tuningManager: TuningManager? = null

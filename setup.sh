@@ -39,9 +39,13 @@ fi
 "$PYTHON_BIN" "$ROOT/scripts/verify_kotlin_toolchain.py"
 "$PYTHON_BIN" "$ROOT/scripts/generate_codebase_ledger.py" --verify
 
-if grep -R --include='*.gradle' --include='*.gradle.kts' -nE '\bmavenLocal[[:space:]]*\(' \
-  "$ROOT/ARESLib-Kotlin" "$ROOT/ARES-FTC" "$ROOT/ARES-FRC" \
-  "$ROOT/ARES-FTC-Starter" "$ROOT/ARES-FRC-Starter" "$ROOT/ARES-Analytics"; then
+if git -C "$ROOT" grep -n -E '(^|[^[:alnum:]_])mavenLocal[[:space:]]*\(' -- \
+  'ARESLib-Kotlin/*.gradle' 'ARESLib-Kotlin/*.gradle.kts' 'ARESLib-Kotlin/**/*.gradle' 'ARESLib-Kotlin/**/*.gradle.kts' \
+  'ARES-FTC/*.gradle' 'ARES-FTC/*.gradle.kts' 'ARES-FTC/**/*.gradle' 'ARES-FTC/**/*.gradle.kts' \
+  'ARES-FRC/*.gradle' 'ARES-FRC/*.gradle.kts' 'ARES-FRC/**/*.gradle' 'ARES-FRC/**/*.gradle.kts' \
+  'ARES-FTC-Starter/*.gradle' 'ARES-FTC-Starter/*.gradle.kts' 'ARES-FTC-Starter/**/*.gradle' 'ARES-FTC-Starter/**/*.gradle.kts' \
+  'ARES-FRC-Starter/*.gradle' 'ARES-FRC-Starter/*.gradle.kts' 'ARES-FRC-Starter/**/*.gradle' 'ARES-FRC-Starter/**/*.gradle.kts' \
+  'ARES-Analytics/*.gradle' 'ARES-Analytics/*.gradle.kts' 'ARES-Analytics/**/*.gradle' 'ARES-Analytics/**/*.gradle.kts'; then
   echo 'Ambient mavenLocal() is forbidden.' >&2
   exit 1
 fi

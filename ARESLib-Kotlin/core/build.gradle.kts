@@ -14,8 +14,6 @@ description = "Platform-neutral math, control, state, pathing, telemetry, loggin
 
 repositories {
     mavenCentral()
-    maven("https://frcmaven.wpi.edu/artifactory/release/")
-    maven("https://maven.ctr-electronics.com/release/")
 }
 
 dependencies {

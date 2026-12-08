@@ -34,8 +34,26 @@ internal object SubsystemFrcIoRenderer {
         if (document.hardware.any { it.kind == SubsystemHardwareKind.SOLENOID }) {
             imports += "edu.wpi.first.wpilibj.PneumaticsModuleType"
         }
+        val motorSignals = document.hardware
+            .filter { it.kind == SubsystemHardwareKind.MOTOR }
+            .flatMap { device ->
+                device.measurements.mapNotNull { measurement ->
+                    val (suffix, prop) = when (measurement.source) {
+                        SubsystemMeasurementSource.MOTOR_POSITION_NATIVE -> "PositionSignal" to "position"
+                        SubsystemMeasurementSource.MOTOR_VELOCITY_NATIVE_PER_SECOND -> "VelocitySignal" to "velocity"
+                        SubsystemMeasurementSource.MOTOR_CURRENT_AMPS -> "StatorCurrentSignal" to "statorCurrent"
+                        else -> return@mapNotNull null
+                    }
+                    Triple(device.hardwareId, measurement.source, Pair("${device.hardwareId}$suffix", prop))
+                }
+            }
+            .distinctBy { it.first to it.second }
+        val motorSignalByKey = motorSignals.associate { (it.first to it.second) to it.third.first }
         if (document.hardware.any { it.kind == SubsystemHardwareKind.MOTOR }) {
             imports += "com.ctre.phoenix6.configs.TalonFXConfiguration"
+            if (motorSignals.isNotEmpty()) {
+                imports += "com.ctre.phoenix6.BaseStatusSignal"
+            }
         }
         val fields = buildString {
             if (document.hardware.isNotEmpty()) {
@@ -81,6 +99,17 @@ internal object SubsystemFrcIoRenderer {
                     "    private val ${device.hardwareId} = ownDevice { $constructor }"
                 }
             )
+            if (motorSignals.isNotEmpty()) {
+                append("\n")
+                append(
+                    motorSignals.joinToString("\n") { (hardwareId, _, signalInfo) ->
+                        "    private val ${signalInfo.first} = $hardwareId.${signalInfo.second}"
+                    }
+                )
+                append("\n    private val motorStatusSignals = listOf<BaseStatusSignal>(")
+                append(motorSignals.joinToString(", ") { it.third.first })
+                append(")")
+            }
         }
         val cached = document.hardware.flatMap { it.measurements }.mapNotNull { measurement ->
             val field = document.field(measurement.fieldId) ?: return@mapNotNull null
@@ -124,16 +153,25 @@ internal object SubsystemFrcIoRenderer {
                         append("        $configName.CurrentLimits.SupplyCurrentLimit = ${limit.kotlinDouble()}\n")
                     }
                     append("            check(${device.hardwareId}.configurator.apply($configName).isOK) { ${("Failed to configure ${device.displayName}").quoted()} }\n")
+                    motorSignals.filter { it.first == device.hardwareId }.forEach { (_, _, signalInfo) ->
+                        append("            check(${signalInfo.first}.setUpdateFrequency(50.0).isOK) { ${("Failed to configure ${device.displayName} status signal update frequency").quoted()} }\n")
+                    }
                     append("            ${device.hardwareId}.optimizeBusUtilization()")
                 }
             }
             .ifBlank { "            // No TalonFX configuration is required." }
-        val readings = document.hardware.flatMap { device -> device.measurements.map { device to it } }.mapNotNull { (device, measurement) ->
+        val refreshMotorSignals = if (motorSignals.isNotEmpty()) {
+            "            check(BaseStatusSignal.refreshAll(motorStatusSignals).isOK) { \"Failed to refresh TalonFX status signals\" }\n"
+        } else ""
+        val readings = refreshMotorSignals + document.hardware.flatMap { device -> device.measurements.map { device to it } }.mapNotNull { (device, measurement) ->
             val field = document.field(measurement.fieldId) ?: return@mapNotNull null
+            val signalGuard = motorSignalByKey[device.hardwareId to measurement.source]?.let { signalVar ->
+                "            require($signalVar.status.isOK && $signalVar.timestamp.isValid) { ${("Stale or invalid ${field.displayName} TalonFX signal").quoted()} }\n"
+            } ?: ""
             val read = when (measurement.source) {
-                SubsystemMeasurementSource.MOTOR_POSITION_NATIVE -> "${device.hardwareId}.position.valueAsDouble"
-                SubsystemMeasurementSource.MOTOR_VELOCITY_NATIVE_PER_SECOND -> "${device.hardwareId}.velocity.valueAsDouble"
-                SubsystemMeasurementSource.MOTOR_CURRENT_AMPS -> "${device.hardwareId}.statorCurrent.valueAsDouble"
+                SubsystemMeasurementSource.MOTOR_POSITION_NATIVE -> "${motorSignalByKey.getValue(device.hardwareId to measurement.source)}.valueAsDouble"
+                SubsystemMeasurementSource.MOTOR_VELOCITY_NATIVE_PER_SECOND -> "${motorSignalByKey.getValue(device.hardwareId to measurement.source)}.valueAsDouble"
+                SubsystemMeasurementSource.MOTOR_CURRENT_AMPS -> "${motorSignalByKey.getValue(device.hardwareId to measurement.source)}.valueAsDouble"
                 SubsystemMeasurementSource.ENCODER_POSITION_TURNS -> when (device.kind) {
                     SubsystemHardwareKind.ABSOLUTE_ENCODER -> "${device.hardwareId}.get()"
                     SubsystemHardwareKind.QUADRATURE_ENCODER -> "${device.hardwareId}.distance"
@@ -170,7 +208,7 @@ internal object SubsystemFrcIoRenderer {
                     measurement.validMaximum?.let { append("\n            require($next <= ${it.kotlinDouble()}) { ${("${field.displayName} above its valid maximum").quoted()} }") }
                 }
             } else ""
-            "            val $next = $converted$finiteCheck"
+            "${signalGuard}            val $next = $converted$finiteCheck"
         }.distinct().joinToString("\n").ifBlank { "            // This subsystem has no readable sensors." }
         val commitReadings = document.hardware.flatMap { it.measurements }.mapNotNull { measurement ->
             document.field(measurement.fieldId)?.let { field ->
@@ -364,8 +402,8 @@ $telemetry
 
                 override fun close() {
                     if (closed) return
-                    closed = true
                     safe()
+                    closed = true
             $close
                 }
             }

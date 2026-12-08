@@ -126,7 +126,10 @@ class StarterExportTest(unittest.TestCase):
             prefix = 'ARES-FTC-Starter-1.2.3/'
             self.assertEqual(archive.read(prefix + '.hidden.txt'), b'first\nsecond\n')
             self.assertEqual(archive.read(prefix + 'data.bin'), b'\x00\xff\r\n')
-            self.assertEqual((archive.getinfo(prefix + 'gradlew').external_attr >> 16) & 0o777, 0o755)
+            gradlew_info = archive.getinfo(prefix + 'gradlew')
+            self.assertEqual(gradlew_info.create_system, 3)
+            self.assertEqual((gradlew_info.external_attr >> 16) & 0o777, 0o755)
+            self.assertTrue(all(i.create_system == 3 for i in archive.infolist()))
             self.assertTrue(all(i.date_time == (2000, 1, 1, 0, 0, 0) for i in archive.infolist()))
         with zipfile.ZipFile(self.root / 'archives-one/ARES-XRP-Starter-1.2.3.zip') as archive:
             self.assertFalse(any('private.local' in name for name in archive.namelist()))

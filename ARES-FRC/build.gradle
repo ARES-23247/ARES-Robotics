@@ -287,8 +287,8 @@ task fetchOffsets {
 
 // Canonical `.ares` documents are the source of truth. Offline builds deterministically regenerate
 // all mechanical project composition below build/generated from the pinned ARES code generator.
-def generatedAresSource = file("${generatedAresSubsystemMainDir}/com/areslib/frc/generated/GeneratedAresProject.kt")
-def subsystemStarterSource = file("src/main/kotlin/com/areslib/frc/generated/subsystems")
+def generatedAresSource = file("${generatedAresSubsystemMainDir}/org/aresfirst/marvin/generated/GeneratedAresProject.kt")
+def subsystemStarterSource = file("src/main/kotlin/org/aresfirst/marvin/generated/subsystems")
 def subsystemCodegenArgs = [
     "--subsystems-starter-output", subsystemStarterSource.absolutePath,
     "--subsystems-generated-output", generatedAresSubsystemMainDir.absolutePath,
@@ -420,6 +420,30 @@ tasks.register("verifyNamespaceOwnership") {
     }
 }
 
+tasks.register("verifyProductionKotlinFileSizes") {
+    group = "verification"
+    description = "Enforces the 500-line production Kotlin maintainability ceiling across ARES-FRC."
+    def productionKotlin = fileTree("src/main/kotlin") {
+        include "**/*.kt"
+    }
+    inputs.files(productionKotlin)
+    doLast {
+        def violations = productionKotlin.files.collect { source ->
+            def count = source.readLines("UTF-8").size()
+            count > 500 ? "${project.relativePath(source)} is ${count} lines (limit 500)" : null
+        }.findAll { it != null }.sort()
+        if (!violations.isEmpty()) {
+            throw new GradleException(
+                "ARES-FRC production Kotlin size ratchet failed:\n - " + violations.join("\n - ")
+            )
+        }
+    }
+}
+
 tasks.named("compileKotlin").configure {
     dependsOn tasks.named("verifyNamespaceOwnership")
+    dependsOn tasks.named("verifyProductionKotlinFileSizes")
+}
+tasks.named("check").configure {
+    dependsOn tasks.named("verifyProductionKotlinFileSizes")
 }

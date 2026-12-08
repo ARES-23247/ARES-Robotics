@@ -86,10 +86,13 @@ TeamCode/zulip.properties
 # Logs and generated reports
 *.jsonl
 **/logs/
+/TeamCode/networktables.json
+/simulator/networktables.json
 simulator/ares_run_summary.json
 
-# Local ARES editor undo/revision snapshots. Canonical routines and catalogs remain tracked.
+# Local ARES editor undo/revision snapshots and tuning overlays. Canonical routines and catalogs remain tracked.
 .ares/history/
+.ares/local/
 
 # Reviewed editor tasks are part of the standalone starter.
 !.vscode/

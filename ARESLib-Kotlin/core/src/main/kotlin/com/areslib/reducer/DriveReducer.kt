@@ -38,7 +38,7 @@ object DriveReducer {
                     positionLockX = null,
                     positionLockY = null,
                     isXLock = true,
-                ) else state.copy(driveMode = action.mode)
+                ) else state.copy(driveMode = action.mode, isXLock = false)
             }
             is RobotAction.SetAlliance -> {
                 state.copy(alliance = action.alliance)

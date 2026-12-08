@@ -460,16 +460,37 @@ def deploy() -> str:
         stage = destination
         run_mpremote(["exec", "import os\ntry:\n os.mkdir('/ares_slots')\nexcept OSError:\n pass"])
         run_mpremote(["exec", f"import os\nos.mkdir({remote_slot!r})"])
-        # Copy contents into the reserved directory (mpremote cp uses cp -r semantics).
-        for child in sorted(stage.iterdir()):
-            run_mpremote(["fs", "cp", "-r", str(child), ":" + remote_slot + "/"])
-        result = run_mpremote(["exec", _validation_script(remote_slot, digest)], capture=True)
-        receipts = [line.strip() for line in result.stdout.splitlines() if line.startswith("ARES_SLOT_VALID=")]
-        if receipts != ["ARES_SLOT_VALID=" + digest]:
-            raise DeviceError("The staged ARES slot could not be verified; the previous slot remains active")
+        try:
+            # Copy contents into the reserved directory (mpremote cp uses cp -r semantics).
+            for child in sorted(stage.iterdir()):
+                run_mpremote(["fs", "cp", "-r", str(child), ":" + remote_slot + "/"])
+            result = run_mpremote(["exec", _validation_script(remote_slot, digest)], capture=True)
+            receipts = [line.strip() for line in result.stdout.splitlines() if line.startswith("ARES_SLOT_VALID=")]
+            if receipts != ["ARES_SLOT_VALID=" + digest]:
+                raise DeviceError("The staged ARES slot could not be verified; the previous slot remains active")
+        except Exception:
+            try:
+                cleanup = (
+                    "import os\n"
+                    "def _rm(p):\n"
+                    " try:\n"
+                    "  for n in os.listdir(p):\n"
+                    "   _rm(p + '/' + n)\n"
+                    "  os.rmdir(p)\n"
+                    " except OSError:\n"
+                    "  try: os.remove(p)\n"
+                    "  except OSError: pass\n"
+                    f"_rm({remote_slot!r})\n"
+                )
+                run_mpremote(["exec", cleanup])
+            except Exception:
+                pass
+            raise
+        # Activate the verified slot before installing /main.py so a power loss on first
+        # deploy never leaves /main.py pointing at a missing /ares_active_slot.txt.
+        run_mpremote(["exec", _activation_script(remote_slot)])
         run_mpremote(["fs", "cp", str(ROOT / "deploy" / "ares_boot.py"), ":/ares_boot.next"])
         run_mpremote(["exec", "import os\nwith open('/ares_boot.next') as f: compile(f.read(),'/main.py','exec')\nif hasattr(os,'sync'): os.sync()\nos.rename('/ares_boot.next','/main.py')\nif hasattr(os,'sync'): os.sync()"])
-        run_mpremote(["exec", _activation_script(remote_slot)])
         run_mpremote(["reset"])
     return f"Deployed {slot_name} to {report.get('machine', 'XRP')}"
 

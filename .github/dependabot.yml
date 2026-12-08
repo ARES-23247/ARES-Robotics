@@ -1,10 +1,13 @@
 version: 2
 updates:
   - package-ecosystem: github-actions
-    directory: /
+    directories:
+      - /
+      - /ARES-FTC-Starter
+      - /ARES-FRC-Starter
     schedule:
       interval: monthly
-    open-pull-requests-limit: 2
+    open-pull-requests-limit: 3
     labels: [dependencies]
     groups:
       actions-minor-patch:
@@ -13,11 +16,20 @@ updates:
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
-  # Scan every isolated Gradle root together, but group only by dependency identity.
-  # This keeps Gson, LWJGL, and the Gradle wrapper synchronized across products and
-  # generated starters without combining unrelated libraries into one review.
-  # Major upgrades still require an explicit compatibility milestone and visible-app
-  # or simulator validation.
+
+  - package-ecosystem: docker
+    directory: /ARES-Analytics/gateway
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 2
+    labels: [dependencies]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  # Scan every isolated Gradle root together. Explicit cohort groups take precedence
+  # over same-dependency-across-products (via exclude-patterns) so coupled toolchains
+  # like Ktor, Kotlin, Coroutines, LWJGL, Kover, and MCP SDK are never split across PRs.
   - package-ecosystem: gradle
     directories:
       - /ARESLib-Kotlin
@@ -30,15 +42,45 @@ updates:
     open-pull-requests-limit: 8
     labels: [dependencies]
     groups:
+      kotlin-cohort:
+        patterns:
+          - "org.jetbrains.kotlin*"
+      coroutines-cohort:
+        patterns:
+          - "org.jetbrains.kotlinx:kotlinx-coroutines*"
       ktor-cohort:
         patterns:
           - "io.ktor:*"
-          - "io.ktor.plugin"
+          - "io.ktor.plugin*"
       kover-cohort:
         patterns:
-          - "org.jetbrains.kotlinx.kover"
+          - "org.jetbrains.kotlinx.kover*"
           - "org.jetbrains.kotlinx:kover-gradle-plugin"
+      lwjgl-cohort:
+        patterns:
+          - "org.lwjgl:*"
+      mcp-sdk-cohort:
+        patterns:
+          - "io.modelcontextprotocol:*"
+      ftc-sdk-cohort:
+        patterns:
+          - "org.firstinspires.ftc:*"
+      wpilib-cohort:
+        patterns:
+          - "edu.wpi.first.*"
       same-dependency-across-products:
+        patterns: ["*"]
+        exclude-patterns:
+          - "org.jetbrains.kotlin*"
+          - "org.jetbrains.kotlinx:kotlinx-coroutines*"
+          - "io.ktor:*"
+          - "io.ktor.plugin*"
+          - "org.jetbrains.kotlinx.kover*"
+          - "org.jetbrains.kotlinx:kover-gradle-plugin"
+          - "org.lwjgl:*"
+          - "io.modelcontextprotocol:*"
+          - "org.firstinspires.ftc:*"
+          - "edu.wpi.first.*"
         group-by: dependency-name
     ignore:
       # 0.36+ requires Gradle 9 and Dokka v2. Keep this boundary explicit until

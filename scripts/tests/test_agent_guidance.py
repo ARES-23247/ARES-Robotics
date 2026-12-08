@@ -20,7 +20,8 @@ class AgentGuidanceTest(unittest.TestCase):
         self.git("init", "--quiet")
         self.git("config", "core.excludesFile", str(self.root / "empty-global-ignore"))
         names = ["AGENTS.md", "docs/agents/README.md", "docs/agents/WORKSPACE_GUIDE.md",
-                 "ARESLib-Kotlin/GEMINI.md", "ARES-FTC-Starter/AGENTS.md", "ARES-FRC-Starter/AGENTS.md"]
+                 "ARESLib-Kotlin/GEMINI.md", "ARES-FTC-Starter/AGENTS.md", "ARES-FRC-Starter/AGENTS.md",
+                 "ARES-XRP-Starter/AGENTS.md"]
         names.extend(f".agents/skills/{name}/SKILL.md" for name in guidance.SKILLS)
         for name in names:
             self.write(name, "# Shared guidance\n")
@@ -49,10 +50,12 @@ class AgentGuidanceTest(unittest.TestCase):
         self.assertTrue(any("Ignored guidance: AGENTS.md" in e for e in guidance.check(self.root)))
 
     def test_missing_link_and_missing_skill(self):
-        self.write("AGENTS.md", "[Missing](docs/missing.md)\n")
+        self.write("AGENTS.md", "[Missing](docs/missing.md)\n[Local](file:///tmp/x.md)\nc:\\Users\\someone\\secret.md\n")
         (self.root / ".agents/skills/ares-workspace/SKILL.md").unlink()
         errors = guidance.check(self.root)
         self.assertTrue(any("Missing/outside-repo link" in e for e in errors))
+        self.assertTrue(any("Machine-local file URL" in e for e in errors))
+        self.assertTrue(any("Machine-specific home path" in e for e in errors))
         self.assertTrue(any("Missing guidance" in e for e in errors))
 
     def test_adapter_drift_and_size(self):

@@ -45,17 +45,19 @@ internal class BiobuzzInteractionModel : SimInteractionModel {
             game = if (active.id == "ftc-2026-2027-biobuzz") BiobuzzSimulation(world, robotBody, active, robotConfiguration = outputs.configuration) else null
         }
         val simulation = game ?: run { NT4Server.publishTopic(BiobuzzTelemetry.TOPIC, "{}"); return 0 }
-        outputs.sample(FtcBaseRobot.activeInstance)
+        val activeRobot = FtcBaseRobot.activeInstance
+        outputs.sample(activeRobot)
         val command = SimInputBridge.currentFrame()
-        val enabled = FtcBaseRobot.activeInstance != null && command.sessionNonce != 0L && command.isTeleopMode
+        val enabled = activeRobot != null
+        val humanLoaderAuthorized = enabled && command.sessionNonce != 0L && command.isTeleopMode
         simulation.command(BiobuzzControl(enabled = enabled,
             intake = outputs.intakeActive, shoot = outputs.flywheelActive && outputs.feederActive,
             speed = outputs.shotSpeed, elevation = outputs.elevation))
         // Human loading is a field action, separate from the generated robot's gamepad bindings.
-        if (enabled && command.isIntaking && !redReleaseHeld) simulation.releaseNectar(true)
-        if (enabled && command.isFlywheelOn && !blueReleaseHeld) simulation.releaseNectar(false)
-        redReleaseHeld = enabled && command.isIntaking
-        blueReleaseHeld = enabled && command.isFlywheelOn
+        if (humanLoaderAuthorized && command.isIntaking && !redReleaseHeld) simulation.releaseNectar(true)
+        if (humanLoaderAuthorized && command.isFlywheelOn && !blueReleaseHeld) simulation.releaseNectar(false)
+        redReleaseHeld = humanLoaderAuthorized && command.isIntaking
+        blueReleaseHeld = humanLoaderAuthorized && command.isFlywheelOn
         simulation.step(0.02)
         if (++frame % 5L == 0L) {
             NT4Server.publishTopic(BiobuzzTelemetry.TOPIC, BiobuzzTelemetry.encode(
@@ -88,9 +90,9 @@ internal class BiobuzzRobotOutputs(
         check(!FtcBaseRobot.isAndroid)
         if (robot !== activeRobot) {
             robot = activeRobot
-            intakeMotor = activeRobot?.hardwareMap?.get(DcMotorEx::class.java, intakeMotorName)
-            feederMotor = activeRobot?.hardwareMap?.get(DcMotorEx::class.java, feederMotorName)
-            flywheelMotor = activeRobot?.hardwareMap?.get(DcMotorEx::class.java, flywheelMotorName)
+            intakeMotor = activeRobot?.let { runCatching { it.hardwareMap.get(DcMotorEx::class.java, intakeMotorName) }.getOrNull() }
+            feederMotor = activeRobot?.let { runCatching { it.hardwareMap.get(DcMotorEx::class.java, feederMotorName) }.getOrNull() }
+            flywheelMotor = activeRobot?.let { runCatching { it.hardwareMap.get(DcMotorEx::class.java, flywheelMotorName) }.getOrNull() }
         }
         intakeVoltage = (intakeMotor?.power ?: 0.0) * 12.0
         feederVoltage = (feederMotor?.power ?: 0.0) * 12.0

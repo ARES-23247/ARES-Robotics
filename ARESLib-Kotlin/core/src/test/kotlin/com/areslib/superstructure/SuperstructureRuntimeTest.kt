@@ -11,7 +11,7 @@ import com.areslib.state.SuperstructureState
 import com.areslib.subsystem.InterlockComparison
 import com.areslib.subsystem.SubsystemValueType
 import com.areslib.util.RobotClock
-import com.sun.management.ThreadMXBean
+import com.areslib.test.AllocationTrackingTestSupport
 import java.lang.management.ManagementFactory
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -546,9 +546,7 @@ class SuperstructureRuntimeTest {
     fun `persistent health fault evaluation remains allocation free after warmup`() = assertAllocationFree(unhealthy = true)
 
     private fun assertAllocationFree(unhealthy: Boolean) {
-        val bean = ManagementFactory.getThreadMXBean() as? ThreadMXBean ?: return
-        if (!bean.isThreadAllocatedMemorySupported) return
-        if (!bean.isThreadAllocatedMemoryEnabled) bean.isThreadAllocatedMemoryEnabled = true
+        val bean = AllocationTrackingTestSupport.requireBean()
         val definition = if (unhealthy) document().copy(healthFallbacks = listOf(
             SuperstructureHealthFallbackPolicy("arm-feedback", SuperstructureFieldReference(MECHANISM_ID, "measured"), "FAULT"),
         )) else document()

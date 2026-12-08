@@ -60,7 +60,7 @@ function Invoke-XrpBuild {
 $versionArguments = @("-ParesVersion=$($release.aresVersion)")
 if ($Task -eq 'ReleaseValidation') {
     if ([string]::IsNullOrWhiteSpace($CandidateVersion)) {
-        throw 'ReleaseValidation requires -CandidateVersion, for example 10.2.0-rc.<commit>.'
+        throw 'ReleaseValidation requires -CandidateVersion, for example 20.0.9-rc.<commit>.'
     }
     $versionArguments = @("-ParesVersion=$CandidateVersion")
 }
@@ -86,7 +86,7 @@ if ($Task -eq 'ReleaseValidation') {
 Ensure-AndroidSdkPath 'ARES-FTC'
 Ensure-AndroidSdkPath 'ARES-FTC-Starter'
 Invoke-GradleBuild 'ARES-FTC' (@(':TeamCode:testDebugUnitTest', ':simulator:test', ':TeamCode:assembleDebug', '--no-parallel', '--console=plain') + $versionArguments)
-Invoke-GradleBuild 'ARES-FRC' (@('test', '--no-parallel', '--console=plain') + $versionArguments)
+Invoke-GradleBuild 'ARES-FRC' (@('verifyProductionKotlinFileSizes', 'test', '--no-parallel', '--console=plain') + $versionArguments)
 Invoke-GradleBuild 'ARES-FTC-Starter' (@(':TeamCode:testDebugUnitTest', ':simulator:test', ':TeamCode:assembleDebug', '--no-parallel', '--console=plain') + $versionArguments)
 Invoke-GradleBuild 'ARES-FRC-Starter' (@('test', '--no-parallel', '--console=plain') + $versionArguments)
 Invoke-XrpBuild

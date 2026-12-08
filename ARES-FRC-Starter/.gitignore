@@ -10,5 +10,8 @@ out/
 *.log
 *.wpilog
 *.hprof
+logs/
 networktables.json
+.ares/history/
+.ares/local/
 src/main/deploy/.ares-local/

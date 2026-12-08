@@ -50,7 +50,7 @@ override fun latchOutputFault() {
 
     fun homingMethods(document: SubsystemDocument, isFtc: Boolean): String {
         if (!document.requiresHoming()) return """
-                override fun commandHoming(): Boolean = false
+                override fun commandHoming(scale: Double): Boolean = false
                 override fun establishHome(): Boolean = false
                 override fun failHoming() { homingFaultLatched = false }
                 override fun cancelHoming(): Boolean = recoverWithNeutral()
@@ -58,8 +58,8 @@ override fun latchOutputFault() {
         val homing = document.safety.homing
         val actuator = document.hardware.first { it.hardwareId == homing.actuatorId }
         val searchOutput = requireNotNull(homing.searchOutput).kotlinDouble()
-        val targets = listOf(actuator to searchOutput) + document.followersOf(actuator.hardwareId).map { follower ->
-            follower to follower.following!!.transformedExpression(searchOutput)
+        val targets = listOf(actuator to "scaledSearchOutput") + document.followersOf(actuator.hardwareId).map { follower ->
+            follower to follower.following!!.transformedExpression("scaledSearchOutput")
         }
         val write = targets.joinToString("\n                        ") { (target, expression) ->
             val bounded = "($expression).coerceIn(-12.0, 12.0)"
@@ -84,9 +84,11 @@ override fun latchOutputFault() {
             }
         } else "// This homing strategy does not reset an encoder."
         return """
-                override fun commandHoming(): Boolean {
+                override fun commandHoming(scale: Double): Boolean {
                     if (!configurationHealthy || !feedbackValid || !currentReadingValid ||
-                        outputFaultLatched || homingFaultLatched || closed) return false
+                        outputFaultLatched || homingFaultLatched || closed ||
+                        !scale.isFinite() || scale <= 0.0) return false
+                    val scaledSearchOutput = $searchOutput * scale.coerceIn(0.0, 1.0)
                     return try {
                         $write
                         true
@@ -124,7 +126,7 @@ override fun latchOutputFault() {
 
     fun mockHomingMethods(document: SubsystemDocument): String {
         if (!document.requiresHoming()) return """
-                override fun commandHoming(): Boolean = false
+                override fun commandHoming(scale: Double): Boolean = false
                 override fun establishHome(): Boolean = false
                 override fun failHoming() { homingFaultLatched = false }
                 override fun cancelHoming(): Boolean = recoverWithNeutral()
@@ -132,8 +134,8 @@ override fun latchOutputFault() {
         val homing = document.safety.homing
         val actuator = document.hardware.first { it.hardwareId == homing.actuatorId }
         val output = requireNotNull(homing.searchOutput).kotlinDouble()
-        val targets = listOf(actuator to output) + document.followersOf(actuator.hardwareId).map { follower ->
-            follower to follower.following!!.transformedExpression(output)
+        val targets = listOf(actuator to "scaledSearchOutput") + document.followersOf(actuator.hardwareId).map { follower ->
+            follower to follower.following!!.transformedExpression("scaledSearchOutput")
         }
         val writes = targets.joinToString("\n                    ") { (target, expression) ->
             val applied = "(${target.invertedExpression(expression)}).coerceIn(-12.0, 12.0)"
@@ -148,10 +150,12 @@ override fun latchOutputFault() {
             } else null
         }.joinToString("\n                    ")
         return """
-                override fun commandHoming(): Boolean {
+                override fun commandHoming(scale: Double): Boolean {
                     if (!configurationHealthy || !feedbackValid || !currentReadingValid ||
-                        outputFaultLatched || homingFaultLatched || closed) return false
+                        outputFaultLatched || homingFaultLatched || closed ||
+                        !scale.isFinite() || scale <= 0.0) return false
                     if (failNextWrite) { failNextWrite = false; return false }
+                    val scaledSearchOutput = $output * scale.coerceIn(0.0, 1.0)
                     $writes
                     return true
                 }

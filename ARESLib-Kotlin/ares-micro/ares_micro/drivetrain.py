@@ -114,18 +114,22 @@ class DifferentialDrivetrain:
 
         # Encoder-based odometry integration fallback
         cur_left, cur_right = self._read_encoder_distances()
+        if not (math.isfinite(cur_left) and math.isfinite(cur_right)):
+            raise ValueError("Non-finite differential encoder reading")
+        raw_heading = float(self.heading_supplier()) if self.heading_supplier else None
+        if raw_heading is not None and not math.isfinite(raw_heading):
+            raise ValueError("Non-finite differential heading reading")
         d_left = cur_left - self.last_left_pos
         d_right = cur_right - self.last_right_pos
-        self.last_left_pos = cur_left
-        self.last_right_pos = cur_right
-
         d_center = (d_left + d_right) / 2.0
         wheel_d_theta = (d_right - d_left) / self.track_width
         next_heading = (
-            wrap_angle(float(self.heading_supplier()) + self._heading_offset)
-            if self.heading_supplier
+            wrap_angle(raw_heading + self._heading_offset)
+            if raw_heading is not None
             else wrap_angle(self.heading + wheel_d_theta)
         )
+        self.last_left_pos = cur_left
+        self.last_right_pos = cur_right
         d_theta = wrap_angle(next_heading - self.heading)
 
         # Exact constant-curvature integration of the encoder arc length.
@@ -139,6 +143,20 @@ class DifferentialDrivetrain:
             self.vx = d_center / dt
             self.vy = 0.0
             self.omega = d_theta / dt
+
+    def resync_odometry_baseline(self):
+        if self.otos:
+            return
+        cur_left, cur_right = self._read_encoder_distances()
+        if not (math.isfinite(cur_left) and math.isfinite(cur_right)):
+            raise ValueError("Non-finite differential encoder baseline")
+        self.last_left_pos = cur_left
+        self.last_right_pos = cur_right
+        if self.heading_supplier:
+            raw_heading = float(self.heading_supplier())
+            if not math.isfinite(raw_heading):
+                raise ValueError("Non-finite differential heading baseline")
+            self._heading_offset = wrap_angle(self.heading - raw_heading)
 
     def reset_pose(self, x=0.0, y=0.0, heading_rad=0.0):
         self.x = float(x)
@@ -229,18 +247,23 @@ class MecanumDrivetrain:
         fr = self._get_motor_distance(self.fr)
         bl = self._get_motor_distance(self.bl)
         br = self._get_motor_distance(self.br)
+        if not (math.isfinite(fl) and math.isfinite(fr) and math.isfinite(bl) and math.isfinite(br)):
+            raise ValueError("Non-finite mecanum encoder reading")
+        raw_heading = float(self.heading_supplier()) if self.heading_supplier else None
+        if raw_heading is not None and not math.isfinite(raw_heading):
+            raise ValueError("Non-finite mecanum heading reading")
         previous = self.last_positions
         dx_robot, dy_robot, wheel_d_heading = self.kinematics.to_chassis_speeds(
             fl - previous[0], fr - previous[1], bl - previous[2], br - previous[3])
+        next_heading = (
+            wrap_angle(raw_heading + self._heading_offset)
+            if raw_heading is not None
+            else wrap_angle(self.heading + wheel_d_heading)
+        )
         previous[0] = fl
         previous[1] = fr
         previous[2] = bl
         previous[3] = br
-        next_heading = (
-            wrap_angle(float(self.heading_supplier()) + self._heading_offset)
-            if self.heading_supplier
-            else wrap_angle(self.heading + wheel_d_heading)
-        )
         d_heading = wrap_angle(next_heading - self.heading)
         mid_heading = self.heading + d_heading / 2.0
         chord_scale = arc_chord_scale(d_heading)
@@ -253,6 +276,19 @@ class MecanumDrivetrain:
             self.vx = dx_robot / dt
             self.vy = dy_robot / dt
             self.omega = d_heading / dt
+
+    def resync_odometry_baseline(self):
+        if self.otos:
+            return
+        positions = [self._get_motor_distance(motor) for motor in self._motors]
+        if not all(math.isfinite(pos) for pos in positions):
+            raise ValueError("Non-finite mecanum encoder baseline")
+        self.last_positions = positions
+        if self.heading_supplier:
+            raw_heading = float(self.heading_supplier())
+            if not math.isfinite(raw_heading):
+                raise ValueError("Non-finite mecanum heading baseline")
+            self._heading_offset = wrap_angle(self.heading - raw_heading)
 
     def reset_pose(self, x=0.0, y=0.0, heading_rad=0.0):
         self.x = float(x)

@@ -83,6 +83,10 @@ class FRCTeleOpDriveController(
     var drivetrainAssistActive = false
         private set
 
+    /** True once [latchControllerAllStop] has latched a fault in TeleOp. */
+    val isFaultLatched: Boolean
+        get() = controllerFaultLatched
+
     /** Clears the local controller-fault guard; the robot shell separately validates hardware health. */
     fun teleopInit() {
         if (rumbleActive) {

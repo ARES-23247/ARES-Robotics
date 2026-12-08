@@ -60,7 +60,7 @@ abstract class FrcBaseRobot(
                 else -> "Disabled"
             }
         } catch (_: Throwable) {
-            "Active"
+            "Disabled"
         }
     }
 ) : AresRobot(initialState, reducer, hardwareRegistry) {

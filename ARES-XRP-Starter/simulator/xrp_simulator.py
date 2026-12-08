@@ -58,15 +58,16 @@ def main():
         if hasattr(signal, "SIGTERM"):
             signal.signal(signal.SIGTERM, stop)
         print("ARES XRP simulator ready on port", PROJECT["link_port"], flush=True)
-        last = time.monotonic()
+        period_seconds = 0.02
+        last = time.perf_counter() - period_seconds
         while running:
-            now = time.monotonic()
-            dt = min(max(now - last, 0.0), 0.1)
+            now = time.perf_counter()
+            dt = min(max(now - last, 1e-4), 0.1)
             last = now
             for motor in motors:
                 motor.advance(dt)
             robot.step(dt=dt)
-            time.sleep(max(0.0, 0.02 - (time.monotonic() - now)))
+            time.sleep(max(0.0, period_seconds - (time.perf_counter() - now)))
     finally:
         robot.shutdown()
 

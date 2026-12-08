@@ -70,19 +70,26 @@ class AresStarterRobot internal constructor(
 
     private fun initialize() {
         val fieldPath = Filesystem.getDeployDirectory().toPath().resolve("paths/field.json")
-        val field = runCatching { loadStarterFieldContract(fieldPath.readBytes()) }.getOrNull()
+        val fieldReadResult = runCatching { fieldPath.readBytes() }
+        val field = fieldReadResult.getOrNull()?.let(::loadStarterFieldContract)
         if (field != null) {
             applyStarterSimulationField(simulation, field)
         } else {
+            val readFailure = fieldReadResult.exceptionOrNull()
+            val errorDetail = if (readFailure != null) {
+                readFailure.message ?: readFailure::class.java.simpleName
+            } else {
+                StarterFieldContractLoader.error ?: "field file missing"
+            }
             RobotFieldManager.setActiveConfig(unavailableFrcField())
             DriverStation.reportError(
-                "ARES: canonical field unavailable; AprilTag localization disabled: " +
-                    (StarterFieldContractLoader.error ?: "field file missing"),
+                "ARES: canonical field unavailable; AprilTag localization disabled: $errorDetail",
                 false,
             )
         }
 
         robot = runtimeFactory()
+        robot.physicalHardwareReady = physicalAdapterInstalled
         installGeneratedSubsystems(
             usePhysicalAdapters = physicalOutputsPermitted(RobotBase.isReal(), physicalAdapterInstalled),
             hardwareRegistry = robot.hardwareRegistry,
@@ -295,6 +302,7 @@ internal class StarterRobotRuntime(
     tuningRuntime: TypedTuningRuntime? = null,
 ) {
     val hardwareRegistry = HardwareRegistry()
+    var physicalHardwareReady: Boolean = false
     private val tuningRuntime: TypedTuningRuntime
     private val tuningUids: StarterFrcRuntimeTuningUids
     val store: Store
@@ -404,7 +412,7 @@ internal class StarterRobotRuntime(
             for (index in subsystems.indices) subsystems[index].writeOutputs(store.state, outputScale)
             tuningManager.update(now)
             publisher.publish(store.state, dtSeconds = dt, flush = false)
-            telemetry.putBoolean("ARES/Starter/PhysicalHardwareReady", false)
+            telemetry.putBoolean("ARES/Starter/PhysicalHardwareReady", physicalHardwareReady)
             telemetry.putString("SysId/SupportedMechanisms", "")
             telemetry.update()
         } catch (failure: Throwable) { fail(failure) }

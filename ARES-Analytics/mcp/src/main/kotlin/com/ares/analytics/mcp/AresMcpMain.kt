@@ -161,10 +161,12 @@ object AresMcpMain {
         runCatching {
             val logDir = File(bridgeDir, "logs").apply { mkdirs() }
             val pid = ProcessHandle.current().pid()
+            val currentLogName = "mcp-$pid.log"
+            pruneOldMcpLogs(logDir, currentLogName = currentLogName, maxRetained = MAX_RETAINED_MCP_LOGS)
             val fileAppender = FileAppender<ILoggingEvent>().apply {
                 this.context = context
                 name = "ARES_MCP_FILE"
-                file = File(logDir, "mcp-$pid.log").absolutePath
+                file = File(logDir, currentLogName).absolutePath
                 isAppend = true
                 encoder = PatternLayoutEncoder().apply {
                     this.context = context
@@ -177,17 +179,31 @@ object AresMcpMain {
         }
     }
 
+    internal fun pruneOldMcpLogs(logDir: File, currentLogName: String, maxRetained: Int = MAX_RETAINED_MCP_LOGS) {
+        val candidates = logDir.listFiles { f ->
+            f.isFile && f.name.startsWith("mcp-") && f.name.endsWith(".log") && f.name != currentLogName
+        } ?: return
+        val retainOthers = (maxRetained - 1).coerceAtLeast(0)
+        candidates
+            .sortedByDescending { it.lastModified() }
+            .drop(retainOthers)
+            .forEach { stale -> runCatching { stale.delete() } }
+    }
+
+    private const val MAX_RETAINED_MCP_LOGS = 10
+
     private fun runStdioServer(
         options: McpCliOptions,
         resolvedBridgeDir: File,
         rpcIn: InputStream,
         rpcOut: PrintStream,
     ): Int {
-        val server = AresMcpServerFactory.create(
+        val managed = AresMcpServerFactory.createManaged(
             toolset = options.toolset,
             bridgeDir = resolvedBridgeDir,
             templateDir = options.templateDir,
         )
+        val server = managed.server
         return try {
             runBlocking {
                 val closed = CompletableDeferred<Unit>()
@@ -196,19 +212,27 @@ object AresMcpMain {
                     output = rpcOut.asSink().buffered(),
                 )
                 val session = server.createSession(transport)
-                session.onClose {
-                    closed.complete(Unit)
+                try {
+                    session.onClose {
+                        closed.complete(Unit)
+                    }
+                    transport.onClose {
+                        closed.complete(Unit)
+                    }
+                    closed.await()
+                } finally {
+                    runCatching { session.close() }
+                    runCatching { transport.close() }
                 }
-                transport.onClose {
-                    closed.complete(Unit)
-                }
-                closed.await()
             }
             0
         } catch (error: Throwable) {
             System.err.println("[ares-mcp] Fatal stdio server error: ${error.message}")
             error.printStackTrace(System.err)
             1
+        } finally {
+            runCatching { runBlocking { server.close() } }
+            runCatching { managed.close() }
         }
     }
 
@@ -244,11 +268,12 @@ object AresMcpMain {
         val serverToClientIn = PipedInputStream(1024 * 1024)
         val serverToClientOut = PipedOutputStream(serverToClientIn)
 
-        val server = AresMcpServerFactory.create(
+        val managed = AresMcpServerFactory.createManaged(
             toolset = toolset,
             bridgeDir = bridgeDir,
             templateDir = templateDir,
         )
+        val server = managed.server
         val serverTransport = StdioServerTransport(
             input = clientToServerIn.asSource().buffered(),
             output = serverToClientOut.asSink().buffered(),
@@ -299,6 +324,8 @@ object AresMcpMain {
         } finally {
             runCatching { client.close() }
             runCatching { session.close() }
+            runCatching { server.close() }
+            runCatching { managed.close() }
             runCatching { clientToServerOut.close() }
             runCatching { serverToClientOut.close() }
             runCatching { clientToServerIn.close() }

@@ -39,7 +39,8 @@ internal class FrcDashboardDriveInput(
         .publish()
     private val acknowledgement = DoubleArray(DesktopDriveFrameGate.ACK_VALUE_COUNT)
     private var studioOwnsDriverStation = false
-    private var studioControlRequested = false
+    private var studioTeleopRequested = false
+    private var studioAutonomousRequested = false
     private var closed = false
 
     fun poll(nowMs: Long = RobotController.getFPGATime() / 1_000L): DesktopDriveFrameGate? {
@@ -47,12 +48,16 @@ internal class FrcDashboardDriveInput(
         subscriber.readQueue().forEach { update -> gate.observe(update.value, nowMs) }
         driverStationCommandSubscriber.readQueue().forEach { update ->
             studioOwnsDriverStation = true
-            studioControlRequested = update.value.trim().equals(DRIVER_STATION_ENABLE_TELEOP, ignoreCase = true)
+            val normalized = update.value.trim()
+            studioTeleopRequested = normalized.equals(DRIVER_STATION_ENABLE_TELEOP, ignoreCase = true)
+            studioAutonomousRequested = normalized.equals(DRIVER_STATION_ENABLE_AUTONOMOUS, ignoreCase = true)
         }
         val command = gate.takeIf { it.receiverReady(nowMs) && it.isTeleopMode && it.isFieldCentric }
         if (studioOwnsDriverStation) {
+            val enableTeleop = studioTeleopRequested && command != null
             applyDriverStationState(
-                studioControlRequested && command != null,
+                enabled = enableTeleop || studioAutonomousRequested,
+                autonomous = studioAutonomousRequested,
             )
         }
 
@@ -60,7 +65,9 @@ internal class FrcDashboardDriveInput(
         acknowledgementPublisher.set(acknowledgement)
         driverStationStatePublisher.set(
             when {
-                studioOwnsDriverStation && studioControlRequested && command == null -> DRIVER_STATION_WAITING_FOR_CONTROL
+                studioOwnsDriverStation && studioAutonomousRequested -> DRIVER_STATION_AUTONOMOUS_ENABLED
+                studioOwnsDriverStation && studioTeleopRequested && command == null -> DRIVER_STATION_WAITING_FOR_CONTROL
+                DriverStation.isAutonomousEnabled() -> DRIVER_STATION_AUTONOMOUS_ENABLED
                 DriverStation.isTeleopEnabled() -> DRIVER_STATION_TELEOP_ENABLED
                 else -> DRIVER_STATION_DISABLED
             }
@@ -71,9 +78,10 @@ internal class FrcDashboardDriveInput(
     override fun close() {
         if (closed) return
         closed = true
-        studioControlRequested = false
+        studioTeleopRequested = false
+        studioAutonomousRequested = false
         val failures = FrcCleanupFailures()
-        failures.attempt { if (studioOwnsDriverStation) applyDriverStationState(enabled = false) }
+        failures.attempt { if (studioOwnsDriverStation) applyDriverStationState(enabled = false, autonomous = false) }
         failures.attempt { driverStationStatePublisher.set(DRIVER_STATION_DISABLED) }
         failures.attempt { subscriber.close() }
         failures.attempt { driverStationCommandSubscriber.close() }
@@ -82,9 +90,9 @@ internal class FrcDashboardDriveInput(
         failures.throwIfAny()
     }
 
-    private fun applyDriverStationState(enabled: Boolean) {
+    private fun applyDriverStationState(enabled: Boolean, autonomous: Boolean) {
         DriverStationSim.setDsAttached(true)
-        DriverStationSim.setAutonomous(false)
+        DriverStationSim.setAutonomous(autonomous)
         DriverStationSim.setTest(false)
         DriverStationSim.setEnabled(enabled)
         DriverStationSim.notifyNewData()
@@ -96,8 +104,10 @@ internal class FrcDashboardDriveInput(
         private const val DRIVER_STATION_COMMAND_TOPIC = "ARES/Simulation/FrcDriverStationCommand"
         private const val DRIVER_STATION_STATE_TOPIC = "ARES/Simulation/FrcDriverStationState"
         private const val DRIVER_STATION_ENABLE_TELEOP = "ENABLE_TELEOP"
+        private const val DRIVER_STATION_ENABLE_AUTONOMOUS = "ENABLE_AUTONOMOUS"
         private const val DRIVER_STATION_DISABLE = "DISABLE"
         private const val DRIVER_STATION_TELEOP_ENABLED = "TELEOP_ENABLED"
+        private const val DRIVER_STATION_AUTONOMOUS_ENABLED = "AUTONOMOUS_ENABLED"
         private const val DRIVER_STATION_WAITING_FOR_CONTROL = "WAITING_FOR_CONTROL"
         private const val DRIVER_STATION_DISABLED = "DISABLED"
     }

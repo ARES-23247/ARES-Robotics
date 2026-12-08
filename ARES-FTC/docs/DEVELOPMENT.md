@@ -5,7 +5,7 @@
 - Windows, macOS, or Linux with Git.
 - Android Studio Ladybug (2024.2) or newer and an installed Android SDK.
 - JDK 17 for Android/AGP builds.
-- A JDK 21 toolchain for the standalone `simulator` module.
+- A JDK 17 toolchain for Android builds and the standalone `simulator` module.
 - ADB for Robot Controller deployment.
 - The sibling `ARESLib-Kotlin` checkout only when modifying the library itself.
 
@@ -67,7 +67,7 @@ $repository = ([Uri](Resolve-Path ..\ARESLib-Kotlin\build\release-repository)).A
 
 ## Desktop simulation
 
-The standalone simulator module compiles the real `TeamCode/src/main/java` sources against ARESLib's FTC mocks. Its Gradle toolchain is JDK 21.
+The standalone simulator module compiles the real `TeamCode/src/main/java` sources against ARESLib's FTC mocks. Its Gradle toolchain is JDK 17.
 
 ```powershell
 # Launch DesktopSimLauncher

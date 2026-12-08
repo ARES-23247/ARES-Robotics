@@ -119,6 +119,7 @@ class XrpLinkService internal constructor(
         previous?.cancel()
         runCatching { socket?.close() }
         clearConnectionState()
+        telemetrySink.clearLiveTargetState()
         serverHost = cleanHost
         job = scope.launch {
             // A replaced owner must finish all telemetry delivery and cleanup before
@@ -148,6 +149,12 @@ class XrpLinkService internal constructor(
     }
 
     suspend fun stop() {
+        val shutdownStop = disarmLivePeerAndPrepareStopLocked()
+        if (shutdownStop != null) {
+            withTimeoutOrNull(SHUTDOWN_STOP_FLUSH_TIMEOUT_MS) {
+                sendDisarmStop(shutdownStop, "studio-shutdown-${shutdownStop.revision}")
+            }
+        }
         val stopping = synchronized(lifecycleLock) {
             generation.incrementAndGet()
             runCatching { socket?.close() }
@@ -193,44 +200,14 @@ class XrpLinkService internal constructor(
     suspend fun revokeLiveControl(sessionId: String? = null) {
         val disarmDispatch = disarmLivePeerAndPrepareStopLocked() ?: return
         val effectiveSessionId = sessionId?.takeIf(String::isNotBlank) ?: "studio-disarm-${disarmDispatch.revision}"
-        sendControlJson(
-            targetSocket = disarmDispatch.socket,
-            targetWriter = disarmDispatch.writer,
-            expectedRevision = disarmDispatch.revision,
-            message = buildControlJson(
-                sessionId = effectiveSessionId,
-                sequence = 0L,
-                requestRevision = disarmDispatch.revision,
-                armed = false,
-                vx = 0.0,
-                vy = 0.0,
-                omega = 0.0,
-                command = "STOP",
-                selectedOpMode = null,
-            ),
-        )
+        sendDisarmStop(disarmDispatch, effectiveSessionId)
     }
 
     /** Non-suspending synchronous disarm for UI and lifecycle callbacks. */
     fun disarmLiveControl() {
         val disarmDispatch = disarmLivePeerAndPrepareStopLocked() ?: return
         scope.launch {
-            sendControlJson(
-                targetSocket = disarmDispatch.socket,
-                targetWriter = disarmDispatch.writer,
-                expectedRevision = disarmDispatch.revision,
-                message = buildControlJson(
-                    sessionId = "studio-disarm-${disarmDispatch.revision}",
-                    sequence = 0L,
-                    requestRevision = disarmDispatch.revision,
-                    armed = false,
-                    vx = 0.0,
-                    vy = 0.0,
-                    omega = 0.0,
-                    command = "STOP",
-                    selectedOpMode = null,
-                ),
-            )
+            sendDisarmStop(disarmDispatch, "studio-disarm-${disarmDispatch.revision}")
         }
     }
 
@@ -357,7 +334,7 @@ class XrpLinkService internal constructor(
             )
             connected.soTimeout = if (isLoopback) HANDSHAKE_TIMEOUT_MS else LIVE_HANDSHAKE_TIMEOUT_MS
             connected.getInputStream().bufferedReader(StandardCharsets.UTF_8).use { reader ->
-                val hello = reader.readLine()?.takeIf { it.length <= MAX_LINE_LENGTH }
+                val hello = readBoundedLine(reader, MAX_LINE_LENGTH)
                     ?: error("XRP link closed before protocol handshake")
                 val peer = parseHello(hello) ?: error("XRP link protocol handshake was invalid")
                 require(peer.projectId == expectedProjectId) {
@@ -380,10 +357,10 @@ class XrpLinkService internal constructor(
                     _isConnected.value = true
                 }
                 while (currentCoroutineContext().isActive && generation.get() == requestedGeneration) {
-                    val line = reader.readLine() ?: break
+                    val line = readBoundedLine(reader, MAX_LINE_LENGTH) ?: break
                     currentCoroutineContext().ensureActive()
                     if (generation.get() != requestedGeneration) break
-                    if (line.length > MAX_LINE_LENGTH) continue
+                    if (line.isEmpty()) continue
                     acceptLine(line)
                 }
             }
@@ -499,9 +476,14 @@ class XrpLinkService internal constructor(
 
     private fun disconnectSocket(ownedSocket: Socket) {
         runCatching { ownedSocket.close() }
+        var cleared = false
         synchronized(lifecycleLock) {
-            if (socket === ownedSocket) clearConnectionState()
+            if (socket === ownedSocket) {
+                clearConnectionState()
+                cleared = true
+            }
         }
+        if (cleared) telemetrySink.clearLiveTargetState()
     }
 
     /** Called only while holding lifecycleLock. */
@@ -567,6 +549,50 @@ class XrpLinkService internal constructor(
         })
     }
 
+    private suspend fun sendDisarmStop(dispatch: LiveStopDispatch, sessionId: String): Boolean = writerMutex.withLock {
+        val effectiveRevision = synchronized(lifecycleLock) {
+            if (socket !== dispatch.socket || _controlRequest.value.mode != XrpRequestedMode.STOPPED) {
+                null
+            } else {
+                maxOf(dispatch.revision, controlRevision.get())
+            }
+        } ?: return@withLock false
+        writeAndFlushOrDisconnect(
+            targetSocket = dispatch.socket,
+            targetWriter = dispatch.writer,
+            message = buildControlJson(
+                sessionId = sessionId,
+                sequence = 0L,
+                requestRevision = effectiveRevision,
+                armed = false,
+                vx = 0.0,
+                vy = 0.0,
+                omega = 0.0,
+                command = "STOP",
+                selectedOpMode = null,
+            ),
+        )
+    }
+
+    private fun readBoundedLine(reader: java.io.BufferedReader, maxLength: Int): String? {
+        val sb = StringBuilder(256)
+        var overflow = false
+        while (true) {
+            val ch = reader.read()
+            if (ch == -1) {
+                return if (sb.isEmpty() && !overflow) null else if (overflow) "" else sb.toString()
+            }
+            if (ch == '\n'.code) {
+                if (overflow) return ""
+                if (sb.isNotEmpty() && sb[sb.length - 1] == '\r') sb.setLength(sb.length - 1)
+                return sb.toString()
+            }
+            if (!overflow) {
+                if (sb.length < maxLength) sb.append(ch.toChar()) else overflow = true
+            }
+        }
+    }
+
     private suspend fun sendControlJson(
         targetSocket: Socket,
         targetWriter: BufferedWriter,
@@ -628,6 +654,7 @@ class XrpLinkService internal constructor(
         private const val LIVE_READ_TIMEOUT_MS = 1_500
         private const val RECONNECT_DELAY_MS = 500L
         private const val FIELD_APPLY_TIMEOUT_MS = 2_000L
+        private const val SHUTDOWN_STOP_FLUSH_TIMEOUT_MS = 250L
         private const val MAX_LINE_LENGTH = 16_384
     }
 }

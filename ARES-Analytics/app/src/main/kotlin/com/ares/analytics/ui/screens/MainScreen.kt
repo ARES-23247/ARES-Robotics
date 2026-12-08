@@ -419,7 +419,7 @@ fun MainScreen(services: ServiceRegistry) {
                     requestSimulatorLaunch = requestSimulatorLaunch,
                     onStopAll = {
                         pendingSimulatorLaunch = false
-                        services.keyboardDriveState.disarm()
+                        services.keyboardDriveState.disarm(preserveInputSource = true)
                         services.xrpLinkService.disarmLiveControl()
                         services.projectBuildService.killActiveBuild()
                         services.robotDeploymentService.cancel()
@@ -438,7 +438,7 @@ fun MainScreen(services: ServiceRegistry) {
                             (services.xrpLinkService.liveControlAuthorized.value || services.keyboardDriveState.enabled ||
                                 services.xrpLinkService.controlRequest.value.mode != com.ares.analytics.service.XrpRequestedMode.STOPPED)
                         ) {
-                            services.keyboardDriveState.disarm()
+                            services.keyboardDriveState.disarm(preserveInputSource = true)
                             services.xrpLinkService.requestStop()
                             services.xrpLinkService.disarmLiveControl()
                             true
@@ -554,7 +554,7 @@ fun MainScreen(services: ServiceRegistry) {
                         onRunSim = requestSimulatorLaunch,
                         onStopAll = {
                             pendingSimulatorLaunch = false
-                            services.keyboardDriveState.disarm()
+                            services.keyboardDriveState.disarm(preserveInputSource = true)
                             services.xrpLinkService.disarmLiveControl()
                             services.projectBuildService.killActiveBuild()
                             services.robotDeploymentService.cancel()

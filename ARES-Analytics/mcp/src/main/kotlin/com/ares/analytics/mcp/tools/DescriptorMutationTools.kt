@@ -4,7 +4,6 @@ import com.ares.analytics.mcp.engine.HeadlessProjectEngine
 import com.ares.analytics.mcp.engine.HeadlessProjectMutators
 import com.ares.analytics.mcp.engine.TuningAssignmentInput
 import io.modelcontextprotocol.kotlin.sdk.server.Server
-import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.putJsonObject
 
@@ -33,23 +32,21 @@ internal object DescriptorMutationTools {
         ) { request ->
             guardedTool {
                 val args = request.arguments
+                val root = engine.resolveTargetRoot(args.optStr("projectPath"))
                 okJsonResult(
-                    runBlocking {
-                        val root = engine.resolveTargetRoot(args.optStr("projectPath"))
-                        mutators.mutateSubsystem(
-                            projectRoot = root,
-                            operationRaw = args.reqStr("operation"),
-                            documentIdHint = args.optStr("documentId"),
-                            documentJson = args.optStr("documentJson"),
-                            expectedRevision = args.optStr("expectedRevision"),
-                            confirmationToken = args.optStr("confirmationToken"),
-                            templateName = args.optStr("templateName"),
-                            kotlinTypeName = args.optStr("kotlinTypeName"),
-                            displayName = args.optStr("displayName"),
-                            implementationKind = args.optStr("implementationKind"),
-                            patchJson = args.optStr("patchJson"),
-                        )
-                    },
+                    mutators.mutateSubsystem(
+                        projectRoot = root,
+                        operationRaw = args.reqStr("operation"),
+                        documentIdHint = args.optStr("documentId"),
+                        documentJson = args.optStr("documentJson"),
+                        expectedRevision = args.optStr("expectedRevision"),
+                        confirmationToken = args.optStr("confirmationToken"),
+                        templateName = args.optStr("templateName"),
+                        kotlinTypeName = args.optStr("kotlinTypeName"),
+                        displayName = args.optStr("displayName"),
+                        implementationKind = args.optStr("implementationKind"),
+                        patchJson = args.optStr("patchJson"),
+                    ),
                 )
             }
         }
@@ -71,21 +68,19 @@ internal object DescriptorMutationTools {
         ) { request ->
             guardedTool {
                 val args = request.arguments
+                val root = engine.resolveTargetRoot(args.optStr("projectPath"))
                 okJsonResult(
-                    runBlocking {
-                        val root = engine.resolveTargetRoot(args.optStr("projectPath"))
-                        mutators.mutateDrivetrain(
-                            projectRoot = root,
-                            documentJson = args.optStr("documentJson"),
-                            maxLinearSpeedMps = args.optDouble("maxLinearSpeedMps"),
-                            maxAngularSpeedRadPerSec = args.optDouble("maxAngularSpeedRadPerSec"),
-                            expectedRevision = args.optStr("expectedRevision"),
-                            operationRaw = args.optStr("operation") ?: "UPSERT",
-                            presetName = args.optStr("presetName"),
-                            drivebaseIdHint = args.optStr("drivebaseId"),
-                            patchJson = args.optStr("patchJson"),
-                        )
-                    },
+                    mutators.mutateDrivetrain(
+                        projectRoot = root,
+                        documentJson = args.optStr("documentJson"),
+                        maxLinearSpeedMps = args.optDouble("maxLinearSpeedMps"),
+                        maxAngularSpeedRadPerSec = args.optDouble("maxAngularSpeedRadPerSec"),
+                        expectedRevision = args.optStr("expectedRevision"),
+                        operationRaw = args.optStr("operation") ?: "UPSERT",
+                        presetName = args.optStr("presetName"),
+                        drivebaseIdHint = args.optStr("drivebaseId"),
+                        patchJson = args.optStr("patchJson"),
+                    ),
                 )
             }
         }
@@ -105,19 +100,17 @@ internal object DescriptorMutationTools {
         ) { request ->
             guardedTool {
                 val args = request.arguments
+                val root = engine.resolveTargetRoot(args.optStr("projectPath"))
                 okJsonResult(
-                    runBlocking {
-                        val root = engine.resolveTargetRoot(args.optStr("projectPath"))
-                        mutators.mutateSuperstructure(
-                            projectRoot = root,
-                            operationRaw = args.reqStr("operation"),
-                            superstructureIdHint = args.optStr("superstructureId") ?: args.optStr("documentId"),
-                            documentJson = args.optStr("documentJson"),
-                            expectedRevision = args.optStr("expectedRevision"),
-                            confirmationToken = args.optStr("confirmationToken"),
-                            patchJson = args.optStr("patchJson"),
-                        )
-                    },
+                    mutators.mutateSuperstructure(
+                        projectRoot = root,
+                        operationRaw = args.reqStr("operation"),
+                        superstructureIdHint = args.optStr("superstructureId") ?: args.optStr("documentId"),
+                        documentJson = args.optStr("documentJson"),
+                        expectedRevision = args.optStr("expectedRevision"),
+                        confirmationToken = args.optStr("confirmationToken"),
+                        patchJson = args.optStr("patchJson"),
+                    ),
                 )
             }
         }
@@ -138,20 +131,18 @@ internal object DescriptorMutationTools {
         ) { request ->
             guardedTool {
                 val args = request.arguments
+                val root = engine.resolveTargetRoot(args.optStr("projectPath"))
                 okJsonResult(
-                    runBlocking {
-                        val root = engine.resolveTargetRoot(args.optStr("projectPath"))
-                        mutators.mutateRoutine(
-                            projectRoot = root,
-                            operationRaw = args.reqStr("operation"),
-                            documentIdHint = args.optStr("documentId"),
-                            documentJson = args.optStr("documentJson"),
-                            registerAutonomousDisplayName = args.optStr("registerAutonomousDisplayName"),
-                            expectedRevision = args.optStr("expectedRevision"),
-                            confirmationToken = args.optStr("confirmationToken"),
-                            patchJson = args.optStr("patchJson"),
-                        )
-                    },
+                    mutators.mutateRoutine(
+                        projectRoot = root,
+                        operationRaw = args.reqStr("operation"),
+                        documentIdHint = args.optStr("documentId"),
+                        documentJson = args.optStr("documentJson"),
+                        registerAutonomousDisplayName = args.optStr("registerAutonomousDisplayName"),
+                        expectedRevision = args.optStr("expectedRevision"),
+                        confirmationToken = args.optStr("confirmationToken"),
+                        patchJson = args.optStr("patchJson"),
+                    ),
                 )
             }
         }
@@ -172,20 +163,18 @@ internal object DescriptorMutationTools {
         ) { request ->
             guardedTool {
                 val args = request.arguments
+                val root = engine.resolveTargetRoot(args.optStr("projectPath"))
                 okJsonResult(
-                    runBlocking {
-                        val root = engine.resolveTargetRoot(args.optStr("projectPath"))
-                        mutators.mutateControls(
-                            projectRoot = root,
-                            operationRaw = args.reqStr("operation"),
-                            targetKindRaw = args.optStr("targetKind") ?: "CONTROL_SCHEME",
-                            documentIdHint = args.optStr("documentId"),
-                            documentJson = args.optStr("documentJson"),
-                            expectedRevision = args.optStr("expectedRevision"),
-                            confirmationToken = args.optStr("confirmationToken"),
-                            patchJson = args.optStr("patchJson"),
-                        )
-                    },
+                    mutators.mutateControls(
+                        projectRoot = root,
+                        operationRaw = args.reqStr("operation"),
+                        targetKindRaw = args.optStr("targetKind") ?: "CONTROL_SCHEME",
+                        documentIdHint = args.optStr("documentId"),
+                        documentJson = args.optStr("documentJson"),
+                        expectedRevision = args.optStr("expectedRevision"),
+                        confirmationToken = args.optStr("confirmationToken"),
+                        patchJson = args.optStr("patchJson"),
+                    ),
                 )
             }
         }
@@ -205,18 +194,16 @@ internal object DescriptorMutationTools {
             guardedTool {
                 val args = request.arguments
                 val assignments = parseAssignments(args)
+                val root = engine.resolveTargetRoot(args.optStr("projectPath"))
                 okJsonResult(
-                    runBlocking {
-                        val root = engine.resolveTargetRoot(args.optStr("projectPath"))
-                        mutators.mutateTuning(
-                            projectRoot = root,
-                            targetRaw = args.reqStr("target"),
-                            profileId = args.reqStr("profileId"),
-                            assignments = assignments,
-                            confirmationToken = args.optStr("confirmationToken"),
-                            expectedRevision = args.optStr("expectedRevision"),
-                        )
-                    },
+                    mutators.mutateTuning(
+                        projectRoot = root,
+                        targetRaw = args.reqStr("target"),
+                        profileId = args.reqStr("profileId"),
+                        assignments = assignments,
+                        confirmationToken = args.optStr("confirmationToken"),
+                        expectedRevision = args.optStr("expectedRevision"),
+                    ),
                 )
             }
         }
@@ -275,73 +262,71 @@ internal object DescriptorMutationTools {
                 val args = request.arguments
                 val kind = args.reqStr("descriptorKind").trim().uppercase()
                 val op = args.optStr("operation") ?: "UPSERT"
-                runBlocking {
-                    val root = engine.resolveTargetRoot(args.optStr("projectPath"))
-                    when (kind) {
-                        "SUBSYSTEM" -> okJsonResult(
-                            mutators.mutateSubsystem(
-                                root, op, args.optStr("documentId"), args.optStr("documentJson"),
-                                args.optStr("expectedRevision"), args.optStr("confirmationToken"),
-                                args.optStr("templateName"), args.optStr("kotlinTypeName"),
-                                args.optStr("displayName"), args.optStr("implementationKind"), args.optStr("patchJson"),
-                            ),
-                        )
-                        "DRIVETRAIN" -> okJsonResult(
-                            mutators.mutateDrivetrain(
-                                root, args.optStr("documentJson"), args.optDouble("maxLinearSpeedMps"),
-                                args.optDouble("maxAngularSpeedRadPerSec"), args.optStr("expectedRevision"),
-                                op, args.optStr("presetName"), args.optStr("documentId"), args.optStr("patchJson"),
-                            ),
-                        )
-                        "SUPERSTRUCTURE" -> okJsonResult(
-                            mutators.mutateSuperstructure(
-                                root, op, args.optStr("documentId"), args.optStr("documentJson"),
-                                args.optStr("expectedRevision"), args.optStr("confirmationToken"), args.optStr("patchJson"),
-                            ),
-                        )
-                        "ROUTINE" -> okJsonResult(
-                            mutators.mutateRoutine(
-                                root, op, args.optStr("documentId"), args.optStr("documentJson"),
-                                args.optStr("registerAutonomousDisplayName"),
-                                args.optStr("expectedRevision"), args.optStr("confirmationToken"), args.optStr("patchJson"),
-                            ),
-                        )
-                        "CONTROLS" -> okJsonResult(
-                            mutators.mutateControls(
-                                root, op, args.optStr("targetKind") ?: "CONTROL_SCHEME",
-                                args.optStr("documentId"), args.optStr("documentJson"),
-                                args.optStr("expectedRevision"), args.optStr("confirmationToken"), args.optStr("patchJson"),
-                            ),
-                        )
-                        "TUNING" -> okJsonResult(
-                            mutators.mutateTuning(
-                                root, args.optStr("target") ?: "LOCAL_OVERLAY",
-                                args.reqStr("documentId"), parseAssignments(args),
-                                args.optStr("confirmationToken"), args.optStr("expectedRevision"),
-                            ),
-                        )
-                        "PROJECT_CONFIG" -> okJsonResult(
-                            mutators.configAndField.mutateProjectConfig(
-                                root, "PROJECT_METADATA", op, args.optStr("documentJson"), args.optStr("patchJson"),
-                                args.optStr("targetKeyOrEntryId"), args.optStr("confirmationToken"), args.optStr("expectedRevision"),
-                            ),
-                        )
-                        "ACTION_CATALOG", "AUTONOMOUS_CATALOG" -> okJsonResult(
-                            mutators.configAndField.mutateProjectConfig(
-                                root, kind, op, args.optStr("documentJson"), args.optStr("patchJson"),
-                                args.optStr("targetKeyOrEntryId"), args.optStr("confirmationToken"), args.optStr("expectedRevision"),
-                            ),
-                        )
-                        "FIELD" -> okJsonResult(
-                            mutators.configAndField.mutateField(
-                                root, op, args.optStr("presetName"), args.optStr("aprilTagSourceJson"),
-                                args.optStr("aprilTagSourcePath"), args.optStr("defaultFamily"),
-                                args.optDouble("defaultTagSizeMeters"), args.optStr("documentJson"),
-                                args.optStr("patchJson"), args.optStr("expectedRevision"),
-                            ),
-                        )
-                        else -> throw IllegalArgumentException("Unsupported descriptorKind '$kind'")
-                    }
+                val root = engine.resolveTargetRoot(args.optStr("projectPath"))
+                when (kind) {
+                    "SUBSYSTEM" -> okJsonResult(
+                        mutators.mutateSubsystem(
+                            root, op, args.optStr("documentId"), args.optStr("documentJson"),
+                            args.optStr("expectedRevision"), args.optStr("confirmationToken"),
+                            args.optStr("templateName"), args.optStr("kotlinTypeName"),
+                            args.optStr("displayName"), args.optStr("implementationKind"), args.optStr("patchJson"),
+                        ),
+                    )
+                    "DRIVETRAIN" -> okJsonResult(
+                        mutators.mutateDrivetrain(
+                            root, args.optStr("documentJson"), args.optDouble("maxLinearSpeedMps"),
+                            args.optDouble("maxAngularSpeedRadPerSec"), args.optStr("expectedRevision"),
+                            op, args.optStr("presetName"), args.optStr("documentId"), args.optStr("patchJson"),
+                        ),
+                    )
+                    "SUPERSTRUCTURE" -> okJsonResult(
+                        mutators.mutateSuperstructure(
+                            root, op, args.optStr("documentId"), args.optStr("documentJson"),
+                            args.optStr("expectedRevision"), args.optStr("confirmationToken"), args.optStr("patchJson"),
+                        ),
+                    )
+                    "ROUTINE" -> okJsonResult(
+                        mutators.mutateRoutine(
+                            root, op, args.optStr("documentId"), args.optStr("documentJson"),
+                            args.optStr("registerAutonomousDisplayName"),
+                            args.optStr("expectedRevision"), args.optStr("confirmationToken"), args.optStr("patchJson"),
+                        ),
+                    )
+                    "CONTROLS" -> okJsonResult(
+                        mutators.mutateControls(
+                            root, op, args.optStr("targetKind") ?: "CONTROL_SCHEME",
+                            args.optStr("documentId"), args.optStr("documentJson"),
+                            args.optStr("expectedRevision"), args.optStr("confirmationToken"), args.optStr("patchJson"),
+                        ),
+                    )
+                    "TUNING" -> okJsonResult(
+                        mutators.mutateTuning(
+                            root, args.optStr("target") ?: "LOCAL_OVERLAY",
+                            args.reqStr("documentId"), parseAssignments(args),
+                            args.optStr("confirmationToken"), args.optStr("expectedRevision"),
+                        ),
+                    )
+                    "PROJECT_CONFIG" -> okJsonResult(
+                        mutators.configAndField.mutateProjectConfig(
+                            root, "PROJECT_METADATA", op, args.optStr("documentJson"), args.optStr("patchJson"),
+                            args.optStr("targetKeyOrEntryId"), args.optStr("confirmationToken"), args.optStr("expectedRevision"),
+                        ),
+                    )
+                    "ACTION_CATALOG", "AUTONOMOUS_CATALOG" -> okJsonResult(
+                        mutators.configAndField.mutateProjectConfig(
+                            root, kind, op, args.optStr("documentJson"), args.optStr("patchJson"),
+                            args.optStr("targetKeyOrEntryId"), args.optStr("confirmationToken"), args.optStr("expectedRevision"),
+                        ),
+                    )
+                    "FIELD" -> okJsonResult(
+                        mutators.configAndField.mutateField(
+                            root, op, args.optStr("presetName"), args.optStr("aprilTagSourceJson"),
+                            args.optStr("aprilTagSourcePath"), args.optStr("defaultFamily"),
+                            args.optDouble("defaultTagSizeMeters"), args.optStr("documentJson"),
+                            args.optStr("patchJson"), args.optStr("expectedRevision"),
+                        ),
+                    )
+                    else -> throw IllegalArgumentException("Unsupported descriptorKind '$kind'")
                 }
             }
         }

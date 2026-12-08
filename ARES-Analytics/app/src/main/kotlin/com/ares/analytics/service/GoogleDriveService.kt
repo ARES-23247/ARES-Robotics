@@ -8,6 +8,7 @@ import com.ares.analytics.util.Sha256
 import io.ktor.client.*
 import io.ktor.client.call.*
 import io.ktor.client.engine.cio.*
+import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.*
 import io.ktor.client.request.*
 import io.ktor.client.statement.*
@@ -44,6 +45,11 @@ private fun createGoogleDriveHttpClient(): HttpClient = HttpClient(CIO) {
     install(ContentNegotiation) {
         json(AppJson)
     }
+    install(HttpTimeout) {
+        connectTimeoutMillis = 15_000L
+        requestTimeoutMillis = 60_000L
+        socketTimeoutMillis = 60_000L
+    }
 }
 
 /**
@@ -61,7 +67,6 @@ private fun createGoogleDriveHttpClient(): HttpClient = HttpClient(CIO) {
  *
  * @param oauthService OAuth authentication provider service.
  * @param environmentService Workspace settings service.
- * @param firebaseClientService Firebase auth service.
  *
  * @see OAuthService
  * @see SyncEngineService

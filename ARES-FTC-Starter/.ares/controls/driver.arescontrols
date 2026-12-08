@@ -37,7 +37,7 @@
       "event": "VALUE",
       "target": {
         "kind": "DRIVE",
-        "key": "vx",
+        "key": "vy",
         "arguments": {},
         "routinePolicy": "IGNORE_IF_RUNNING"
       },
@@ -71,7 +71,7 @@
           "outputMaximum": 1.0,
           "deadband": 0.05,
           "exponent": 1.0,
-          "inverted": true
+          "inverted": false
         },
         "thresholdDirection": "ABOVE",
         "zoneHysteresis": 0.0,
@@ -80,7 +80,7 @@
       "event": "VALUE",
       "target": {
         "kind": "DRIVE",
-        "key": "vy",
+        "key": "vx",
         "arguments": {},
         "routinePolicy": "IGNORE_IF_RUNNING"
       },

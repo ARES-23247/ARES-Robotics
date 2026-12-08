@@ -109,6 +109,14 @@ class McpBridgeServerTest {
                 assertTrue(reloadPayload.reloaded)
                 assertNotNull(reloadPayload.currentRevision)
                 assertNotEquals(initialHash, reloadPayload.currentRevision)
+
+                // Reject oversized reload payload (> 16 KiB) with 413 Payload Too Large
+                val oversizedResp = client.post("http://127.0.0.1:${descriptor.port}/v1/mcp/session/reload") {
+                    header(HttpHeaders.Authorization, "Bearer ${descriptor.bearerToken}")
+                    contentType(ContentType.Application.Json)
+                    setBody("{" + "\"pad\":\"" + "x".repeat(20_000) + "\"}")
+                }
+                assertEquals(HttpStatusCode.PayloadTooLarge, oversizedResp.status)
             } finally {
                 client.close()
                 bridgeServer.close()
