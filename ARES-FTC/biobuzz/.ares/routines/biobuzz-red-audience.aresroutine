@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 2,
+  "documentId": "biobuzz-red-audience",
+  "revision": 1,
+  "name": "Red Audience - Preload + Wall Sweep",
+  "description": "Starts in the Red +X/+Y quadrant at Hive descending-arc range (1.64 m), shoots preloads, sweeps Red wall pollen (y = +1.75 m), shoots again, and parks clear of the Hive foot.",
+  "steps": [
+    {
+      "kind": "ACTION",
+      "stepId": "step-shoot-preload",
+      "actionKey": "biobuzz.shoot.hive",
+      "arguments": {},
+      "children": [],
+      "elseChildren": []
+    },
+    {
+      "kind": "DRIVE_TO",
+      "stepId": "step-align-wall-pollen",
+      "arguments": {},
+      "drive": {
+        "target": { "xMeters": 1.2, "yMeters": 1.48, "headingRadians": 1.5707963267948966 },
+        "motionPresetKey": "balanced",
+        "markers": [],
+        "duringActionKeys": [],
+        "arrivalActionKeys": []
+      },
+      "children": [],
+      "elseChildren": []
+    },
+    {
+      "kind": "ACTION",
+      "stepId": "step-intake-start",
+      "actionKey": "biobuzz.intake.start",
+      "arguments": {},
+      "children": [],
+      "elseChildren": []
+    },
+    {
+      "kind": "DRIVE_TO",
+      "stepId": "step-sweep-wall-pollen",
+      "arguments": {},
+      "drive": {
+        "target": { "xMeters": 0.75, "yMeters": 1.48, "headingRadians": 1.5707963267948966 },
+        "motionPresetKey": "safe",
+        "markers": [],
+        "duringActionKeys": [],
+        "arrivalActionKeys": []
+      },
+      "children": [],
+      "elseChildren": []
+    },
+    {
+      "kind": "ACTION",
+      "stepId": "step-intake-stop",
+      "actionKey": "biobuzz.intake.stop",
+      "arguments": {},
+      "children": [],
+      "elseChildren": []
+    },
+    {
+      "kind": "DRIVE_TO",
+      "stepId": "step-return-shoot",
+      "arguments": {},
+      "drive": {
+        "target": { "xMeters": 1.49, "yMeters": 1.49, "headingRadians": 3.141592653589793 },
+        "motionPresetKey": "balanced",
+        "markers": [],
+        "duringActionKeys": [],
+        "arrivalActionKeys": []
+      },
+      "children": [],
+      "elseChildren": []
+    },
+    {
+      "kind": "ACTION",
+      "stepId": "step-shoot-collected",
+      "actionKey": "biobuzz.shoot.hive",
+      "arguments": {},
+      "children": [],
+      "elseChildren": []
+    },
+    {
+      "kind": "DRIVE_TO",
+      "stepId": "step-park-ready",
+      "arguments": {},
+      "drive": {
+        "target": { "xMeters": 1.2, "yMeters": 1.1, "headingRadians": 3.141592653589793 },
+        "motionPresetKey": "balanced",
+        "markers": [],
+        "duringActionKeys": [],
+        "arrivalActionKeys": []
+      },
+      "children": [],
+      "elseChildren": []
+    }
+  ]
+}

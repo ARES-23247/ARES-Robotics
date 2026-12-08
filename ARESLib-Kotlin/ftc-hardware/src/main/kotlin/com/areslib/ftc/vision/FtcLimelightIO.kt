@@ -1,6 +1,7 @@
 package com.areslib.ftc.vision
 
 import com.areslib.hardware.vision.AprilTagCluster
+import com.areslib.hardware.vision.AprilTagClusterPipeline
 import com.areslib.hardware.vision.AprilTagClusterTracker
 import com.areslib.hardware.vision.ClusterTargetMeasurement
 import com.areslib.hardware.vision.VisionIO
@@ -41,8 +42,13 @@ class FtcLimelightIO(
     private var closed = false
     private var clusterTrackers = emptyArray<AprilTagClusterTracker>()
     private var clusterOutputs = emptyArray<ClusterTargetMeasurement>()
+    private val megaTagClusters = FtcLimelightMegaTagClusterEngine(limelight, sourceId)
     private val clusterResults = ArrayList<ClusterTargetMeasurement>()
     private var lastInputs: VisionIOInputs? = null
+
+    /** Returns the currently requested Limelight pipeline index for MegaTag cluster mode, or `-1` when inactive. */
+    val activeClusterPipelineIndex: Int
+        get() = megaTagClusters.activePipelineIndex
 
     override fun configureTargetClusters(clusters: List<AprilTagCluster>) {
         check(!closed) { "Limelight is closed" }
@@ -51,12 +57,46 @@ class FtcLimelightIO(
         for (cluster in clusters) for (member in cluster.members) {
             require(ids.add(member.tagId)) { "Tag ${member.tagId} belongs to multiple clusters" }
         }
+        megaTagClusters.clear()
         clusterTrackers = Array(clusters.size) { AprilTagClusterTracker(clusters[it]) }
         clusterOutputs = Array(clusters.size) { ClusterTargetMeasurement() }
         clusterResults.clear()
         lastInputs?.measurements = emptyList()
         lastInputs?.clusterTargets = emptyList()
     }
+
+    override fun configureMegaTagClusterPipelines(
+        pipelines: List<AprilTagClusterPipeline>,
+        uploadMaps: Boolean,
+        autoSwitch: Boolean,
+        cameraPitchUpRadians: Double,
+        minUprightAlignment: Double,
+        blindToggleAfterEmptyMs: Long,
+    ) {
+        check(!closed) { "Limelight is closed" }
+        clusterTrackers = emptyArray()
+        clusterOutputs = emptyArray()
+        clusterResults.clear()
+        lastInputs?.measurements = emptyList()
+        lastInputs?.clusterTargets = emptyList()
+        megaTagClusters.configure(
+            pipelines,
+            uploadMaps,
+            autoSwitch,
+            cameraPitchUpRadians,
+            minUprightAlignment,
+            blindToggleAfterEmptyMs,
+        )
+    }
+
+    /**
+     * Uploads all configured MegaTag cluster `.fmap`s to their Limelight pipeline slots (`0..9`).
+     * Returns `true` only if every configured pipeline map uploaded cleanly.
+     */
+    fun uploadClusterFieldmaps(): Boolean = if (closed) false else megaTagClusters.uploadFieldmaps()
+
+    override fun selectTargetCluster(clusterId: String): Boolean =
+        if (closed) false else megaTagClusters.selectCluster(clusterId)
 
     private var lastWarningTime = 0L
     
@@ -138,6 +178,13 @@ class FtcLimelightIO(
                 currentMeasurementList.clear()
 
                 val fiducials = result.getFiducialResults()
+                if (megaTagClusters.isConfigured) {
+                    megaTagClusters.update(result, fiducials, inputs, clusterResults, MAX_RESULT_STALENESS_MS)
+                    // Moving tags cannot establish robot field position; MegaTag cluster pipelines
+                    // solve pose in a local cluster frame, never the field frame.
+                    inputs.measurements = emptyList()
+                    return
+                }
                 if (clusterTrackers.isNotEmpty()) {
                     updateClusters(result, fiducials, inputs)
                     // Moving tags cannot establish robot field position. Even a mixed frame's
@@ -313,6 +360,7 @@ class FtcLimelightIO(
     override fun close() {
         if (closed) return
         closed = true
+        megaTagClusters.resetSession()
         clusterResults.clear()
         lastInputs?.isConnected = false
         lastInputs?.measurements = emptyList()

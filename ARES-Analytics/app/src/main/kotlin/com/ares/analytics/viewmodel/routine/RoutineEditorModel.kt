@@ -296,6 +296,7 @@ fun routineEditorValidation(
         )
         validateSweptFootprintWarnings(routine, league, dimensions, autonomousEntry, this)
         if (league == League.FTC) {
+            addAll(com.ares.analytics.ui.components.routine.BiobuzzRoutineInventoryValidator.simulateRoutineInventory(routine).issues)
         }
         autonomousEntry?.let { entry ->
             if (entry.routineId != routine.documentId) {

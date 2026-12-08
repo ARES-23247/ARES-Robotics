@@ -230,6 +230,25 @@ public final class com/qualcomm/hardware/gobilda/GoBildaPinpointDriver$Register 
 	public static fun values ()[Lcom/qualcomm/hardware/gobilda/GoBildaPinpointDriver$Register;
 }
 
+public class com/qualcomm/hardware/limelightvision/LLFieldMap {
+	public fun <init> ()V
+	public fun <init> (Ljava/util/List;Ljava/lang/String;)V
+	public fun getFiducials ()Ljava/util/List;
+	public fun getNumberOfTags ()I
+	public fun getType ()Ljava/lang/String;
+	public fun isValid ()Z
+}
+
+public class com/qualcomm/hardware/limelightvision/LLFieldMap$Fiducial {
+	public fun <init> ()V
+	public fun <init> (IDLjava/lang/String;Ljava/util/List;Z)V
+	public fun getFamily ()Ljava/lang/String;
+	public fun getId ()I
+	public fun getSize ()D
+	public fun getTransform ()Ljava/util/List;
+	public fun isUnique ()Z
+}
+
 public class com/qualcomm/hardware/limelightvision/LLResult {
 	public fun <init> ()V
 	public fun <init> (JDDDDD)V
@@ -243,6 +262,7 @@ public class com/qualcomm/hardware/limelightvision/LLResult {
 	public fun getCaptureLatency ()D
 	public fun getControlHubTimeStamp ()J
 	public fun getFiducialResults ()Ljava/util/List;
+	public fun getPipelineIndex ()I
 	public fun getStaleness ()J
 	public fun getStddevMt1 ()[D
 	public fun getStddevMt2 ()[D
@@ -271,10 +291,14 @@ public class com/qualcomm/hardware/limelightvision/LLResultTypes$FiducialResult 
 
 public class com/qualcomm/hardware/limelightvision/Limelight3A {
 	public fun <init> ()V
+	public final fun getActivePipelineIndex ()I
 	public fun getLatestResult ()Lcom/qualcomm/hardware/limelightvision/LLResult;
 	public final fun getSimulatedResult ()Lcom/qualcomm/hardware/limelightvision/LLResult;
 	public fun getTimeSinceLastUpdate ()J
+	public final fun getUploadedFieldmaps ()Ljava/util/Map;
 	public fun isConnected ()Z
+	public fun pipelineSwitch (I)Z
+	public final fun setActivePipelineIndex (I)V
 	public fun setLatestResult (Lcom/qualcomm/hardware/limelightvision/LLResult;)V
 	public final fun setSimulatedPose (DDDI)V
 	public static synthetic fun setSimulatedPose$default (Lcom/qualcomm/hardware/limelightvision/Limelight3A;DDDIILjava/lang/Object;)V
@@ -282,6 +306,7 @@ public class com/qualcomm/hardware/limelightvision/Limelight3A {
 	public fun start ()V
 	public fun stop ()V
 	public fun updateRobotOrientation (D)Z
+	public fun uploadFieldmap (Lcom/qualcomm/hardware/limelightvision/LLFieldMap;Ljava/lang/Integer;)Z
 }
 
 public class com/qualcomm/hardware/lynx/LynxI2cDeviceSynch {

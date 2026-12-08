@@ -52,6 +52,30 @@ interface VisionIO : LoggableDevice {
     }
 
     /**
+     * Configures multi-pipeline Limelight MegaTag 1 joint-PnP cluster targeting outside the loop.
+     *
+     * When [autoSwitch] is `true` and [blindToggleAfterEmptyMs] `> 0`, the camera also cycles to
+     * the next configured pipeline if the active cell reports an upside-down orientation or sees
+     * zero matching tags for at least [blindToggleAfterEmptyMs] milliseconds. Pass `0L` to disable.
+     */
+    fun configureMegaTagClusterPipelines(
+        pipelines: List<AprilTagClusterPipeline>,
+        uploadMaps: Boolean = true,
+        autoSwitch: Boolean = true,
+        cameraPitchUpRadians: Double = 0.0,
+        minUprightAlignment: Double = 0.0,
+        blindToggleAfterEmptyMs: Long = 200L,
+    ) {
+        require(pipelines.isEmpty()) { "This vision source does not support MegaTag cluster pipelines" }
+    }
+
+    /**
+     * Requests an explicit active cluster pipeline switch by [AprilTagCluster.id].
+     * Returns `true` if a configured pipeline matched and the switch request was accepted.
+     */
+    fun selectTargetCluster(clusterId: String): Boolean = false
+
+    /**
      * Supplies robot orientation and motion hints used by gyro-assisted estimators such as MegaTag2.
      * Angles are degrees, angular rates are degrees per second, and linear speed is meters per second.
      * The default implementation is a no-op for cameras that do not require orientation hints.

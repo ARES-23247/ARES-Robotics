@@ -1814,12 +1814,16 @@ public final class com/areslib/ftc/vision/FtcLimelightIO : com/areslib/hardware/
 	public fun <init> (Lcom/qualcomm/hardware/limelightvision/Limelight3A;Ljava/util/List;Ljava/lang/String;)V
 	public synthetic fun <init> (Lcom/qualcomm/hardware/limelightvision/Limelight3A;Ljava/util/List;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun close ()V
+	public fun configureMegaTagClusterPipelines (Ljava/util/List;ZZDDJ)V
 	public fun configureTargetClusters (Ljava/util/List;)V
+	public final fun getActiveClusterPipelineIndex ()I
 	public fun getCameraPoses ()Ljava/util/List;
 	public fun logTelemetry (Lcom/areslib/telemetry/ITelemetry;Ljava/lang/String;)V
+	public fun selectTargetCluster (Ljava/lang/String;)Z
 	public fun setImuMode (I)V
 	public fun setOrientation (DDDDDDD)V
 	public fun updateInputs (Lcom/areslib/hardware/vision/VisionIOInputs;)V
+	public final fun uploadClusterFieldmaps ()Z
 }
 
 public final class com/areslib/ftc/vision/FtcTagPoseConvention : java/lang/Enum {
@@ -1834,9 +1838,11 @@ public final class com/areslib/ftc/vision/FtcVisionPortalIO : com/areslib/hardwa
 	public static final field CAPACITY I
 	public fun <init> (Lorg/firstinspires/ftc/vision/apriltag/AprilTagProcessor;Ljava/util/List;Ljava/util/Set;Lorg/firstinspires/ftc/robotcore/external/navigation/AngleUnit;Ljava/lang/String;Lcom/areslib/ftc/vision/FtcTagPoseConvention;)V
 	public synthetic fun <init> (Lorg/firstinspires/ftc/vision/apriltag/AprilTagProcessor;Ljava/util/List;Ljava/util/Set;Lorg/firstinspires/ftc/robotcore/external/navigation/AngleUnit;Ljava/lang/String;Lcom/areslib/ftc/vision/FtcTagPoseConvention;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun configureMegaTagClusterPipelines (Ljava/util/List;ZZDDJ)V
 	public fun configureTargetClusters (Ljava/util/List;)V
 	public fun getCameraPoses ()Ljava/util/List;
 	public fun logTelemetry (Lcom/areslib/telemetry/ITelemetry;Ljava/lang/String;)V
+	public fun selectTargetCluster (Ljava/lang/String;)Z
 	public fun setImuMode (I)V
 	public fun setOrientation (DDDDDDD)V
 	public fun updateInputs (Lcom/areslib/hardware/vision/VisionIOInputs;)V
