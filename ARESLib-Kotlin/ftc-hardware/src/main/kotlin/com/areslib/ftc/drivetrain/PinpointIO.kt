@@ -157,7 +157,7 @@ class PinpointIO @kotlin.jvm.JvmOverloads constructor(
             if (finite && hasObservationBaseline) {
                 if (now < observationTimestampMs) {
                     deltaPlausible = false
-                } else if (now > observationTimestampMs) {
+                } else {
                     val dtSeconds = (now - observationTimestampMs) / 1000.0
                     val maxDistance = MAX_LINEAR_SPEED_METERS_PER_SECOND * dtSeconds + POSITION_JUMP_TOLERANCE_METERS
                     val maxHeading = MAX_ANGULAR_SPEED_RADIANS_PER_SECOND * dtSeconds + HEADING_JUMP_TOLERANCE_RADIANS
@@ -256,6 +256,11 @@ class PinpointIO @kotlin.jvm.JvmOverloads constructor(
      */
     @kotlin.jvm.JvmOverloads
     fun initialize(pose: com.areslib.math.geometry.Pose2d = com.areslib.math.geometry.Pose2d(), resetHardware: Boolean = false) {
+        if (!pose.x.isFinite() || !pose.y.isFinite() || !pose.heading.radians.isFinite()) {
+            lastInitializeSucceeded = false
+            markReadFailure(HealthStatus.NONFINITE)
+            return
+        }
         try {
             if (resetHardware) {
                 driver.resetPosAndIMU()
@@ -273,6 +278,11 @@ class PinpointIO @kotlin.jvm.JvmOverloads constructor(
                 val rawY = driver.getPosY(DistanceUnit.METER)
                 val headingMult = if (isHeadingCcwPositive) 1.0 else -1.0
                 val rawHeading = headingMult * driver.getHeading(AngleUnit.RADIANS)
+                if (!rawX.isFinite() || !rawY.isFinite() || !rawHeading.isFinite()) {
+                    lastInitializeSucceeded = false
+                    markReadFailure(HealthStatus.NONFINITE)
+                    return
+                }
 
                 offsetHeading = wrapAngle(pose.heading.radians - rawHeading)
                 val cosH = kotlin.math.cos(offsetHeading)

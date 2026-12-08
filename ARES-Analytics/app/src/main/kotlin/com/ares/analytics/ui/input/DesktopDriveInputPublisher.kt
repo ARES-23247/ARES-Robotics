@@ -405,9 +405,10 @@ internal fun XrpDriveInputPublisher(
             try {
                 while (currentCoroutineContext().isActive) {
                     val keyboard = keyboardSnapshot.value
+                    val keyboardEnabled = keyboardState.enabledAtomic
                     var request = xrpLinkService.controlRequest.value
                     val mustLatchStop = when (request.mode) {
-                        XrpRequestedMode.TELEOP -> !latestControlSurfaceActive || !keyboard.enabled
+                        XrpRequestedMode.TELEOP -> !latestControlSurfaceActive || !keyboardEnabled
                         XrpRequestedMode.AUTONOMOUS -> latestRequireActiveSurfaceForAuto && !latestControlSurfaceActive
                         else -> false
                     }
@@ -419,7 +420,7 @@ internal fun XrpDriveInputPublisher(
                         request = xrpLinkService.controlRequest.value
                     }
                     val teleOpArmed = request.mode == XrpRequestedMode.TELEOP &&
-                        latestControlSurfaceActive && keyboard.enabled
+                        latestControlSurfaceActive && keyboardEnabled
                     val autonomousArmed = request.mode == XrpRequestedMode.AUTONOMOUS &&
                         (!latestRequireActiveSurfaceForAuto || latestControlSurfaceActive)
                     val armed = teleOpArmed || autonomousArmed
@@ -451,7 +452,9 @@ internal fun XrpDriveInputPublisher(
                 }
             } finally {
                 withContext(NonCancellable) {
-                    xrpLinkService.requestStop()
+                    if (xrpLinkService.controlRequest.value.mode != XrpRequestedMode.STOPPED) {
+                        xrpLinkService.requestStop()
+                    }
                     val stopRequest = xrpLinkService.controlRequest.value
                     xrpLinkService.publishControl(
                         sessionId = sessionId,

@@ -320,10 +320,10 @@ fun validateSuperstructureDocument(document: SuperstructureDocument): List<Super
     // fails. It therefore has an implicit safety edge and must not require a fabricated student
     // transition merely to satisfy graph reachability.
     val reachable = linkedSetOf(document.initialStateId, document.faultStateId)
-    val queue = ArrayDeque<String>().apply {
-        add(document.initialStateId)
-        if (document.faultStateId != document.initialStateId) add(document.faultStateId)
+    if (document.disabledPolicy == SuperstructureDisabledPolicy.FORCE_SAFE_AND_REJECT_REQUESTS) {
+        reachable.add(document.disabledStateId)
     }
+    val queue = ArrayDeque<String>().apply { addAll(reachable) }
     while (queue.isNotEmpty()) {
         val source = queue.removeFirst()
         document.transitions.filter { it.sourceStateId == source }.forEach { edge ->

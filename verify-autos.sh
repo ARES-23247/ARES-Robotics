@@ -30,14 +30,18 @@ if [[ "$full" == true ]]; then
   run_gradle ARESLib-Kotlin test --console=plain
 else
   run_gradle ARESLib-Kotlin :core:test \
-    --tests com.areslib.routine.RoutineDocumentTest \
     --tests com.areslib.routine.RoutineManagerTest \
-    --tests com.areslib.routine.AutonomousCatalogTest \
-    --tests com.areslib.controls.ControlSchemeValidationTest \
-    --tests com.areslib.controls.ControllerProfileDocumentTest \
     --tests com.areslib.input.DigitalBindingTest \
     --tests com.areslib.input.AnalogBindingTest \
     --tests com.areslib.input.ButtonSuppressionTest \
+    --console=plain
+  run_gradle ARESLib-Kotlin :project-schema:test \
+    --tests com.areslib.routine.RoutineDocumentTest \
+    --tests com.areslib.routine.AutonomousCatalogTest \
+    --tests com.areslib.controls.ControlSchemeValidationTest \
+    --tests com.areslib.controls.ControllerProfileDocumentTest \
+    --console=plain
+  run_gradle ARESLib-Kotlin :codegen:test \
     --tests com.areslib.codegen.AresKotlinProjectGeneratorTest \
     --tests com.areslib.codegen.AresProjectCodegenCliTest \
     --console=plain

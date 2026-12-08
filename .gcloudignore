@@ -1,0 +1,19 @@
+# Exclude everything by default so Google Cloud Build submissions from the
+# monorepo root upload only the files required to build ARES-Analytics:gateway.
+*
+
+# Allowlist required root metadata and Gradle modules
+!build-logic/
+!build-logic/**
+!release/
+!release/**
+!ARES-Analytics/
+!ARES-Analytics/**
+
+# Exclude build artifacts, caches, local properties, and large bundled starter ZIPs
+**/build/
+**/.gradle/
+**/.git/
+**/local.properties
+ARES-Analytics/app/src/main/resources/project-templates/
+ARES-Analytics/gradle.properties

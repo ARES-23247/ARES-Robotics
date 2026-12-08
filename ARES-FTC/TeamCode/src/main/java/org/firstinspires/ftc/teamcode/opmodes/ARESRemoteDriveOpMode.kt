@@ -19,6 +19,7 @@ import org.firstinspires.ftc.teamcode.dsl.AresTeleOpBase
  */
 @TeleOp(name = "ARES Remote Drive (NT4)", group = "ARES")
 class ARESRemoteDriveOpMode : AresTeleOpBase() {
+    override val allowGeneratedControls: Boolean = false
     private val driveFrameGate = DesktopDriveFrameGate(timeoutMs = 200L)
     private val networkFrameBuffer = DoubleArray(DesktopDriveProtocol.VALUE_COUNT)
     private val driveIntent = RobotAction.JoystickDriveIntent(0.0, 0.0, 0.0)

@@ -107,6 +107,11 @@ class FrcLimelightIO(
         linearVelocityMps: Double
     ) {
         if (closed) return
+        if (!yawDegrees.isFinite() || !yawRateDegPerSec.isFinite() ||
+            !pitchDegrees.isFinite() || !pitchRateDegPerSec.isFinite() ||
+            !rollDegrees.isFinite() || !rollRateDegPerSec.isFinite() ||
+            !linearVelocityMps.isFinite()
+        ) return
         scratchOrientation[0] = yawDegrees
         scratchOrientation[1] = yawRateDegPerSec
         scratchOrientation[2] = pitchDegrees
@@ -176,7 +181,9 @@ class FrcLimelightIO(
         val botpose = botposeSample.value
         val observationTimestampMicros = botposeSample.timestamp
 
-        val heartbeatConnected = lastHeartbeatChangeMs != Long.MIN_VALUE && nowMs - lastHeartbeatChangeMs <= 1_000L
+        val heartbeatConnected = lastHeartbeatChangeMs != Long.MIN_VALUE &&
+            nowMs >= lastHeartbeatChangeMs &&
+            nowMs - lastHeartbeatChangeMs <= 1_000L
         inputs.isConnected = if (lastHeartbeatChangeMs != Long.MIN_VALUE) {
             heartbeatConnected
         } else {
@@ -194,7 +201,12 @@ class FrcLimelightIO(
                 return
             }
             // Limelight latency (ms) is typically index 6.
-            val latencyMs = botpose.getOrNull(6)?.takeIf { it.isFinite() && it >= 0.0 } ?: 0.0
+            val rawLatencyMs = if (botpose.size > 6) botpose[6] else Double.NaN
+            if (!rawLatencyMs.isFinite() || rawLatencyMs < 0.0 || rawLatencyMs > MAX_LATENCY_MS) {
+                inputs.measurements = emptyList()
+                return
+            }
+            val latencyMs = rawLatencyMs
             val timestampMs = nowMs - latencyMs.toLong()
 
             populatePoseFromBotpose(botpose, cachedTargetPose)
@@ -327,11 +339,12 @@ class FrcLimelightIO(
             EMPTY_DOUBLE_ARRAY
         }
         val offset = if (usingMegaTag2) 6 else 0
-        val reportedX = reported.getOrNull(offset)
-        val reportedY = reported.getOrNull(offset + 1)
-        val reportedHeadingDegrees = reported.getOrNull(offset + 5)
+        val hasReported = reported.size > offset + 5
+        val reportedX = if (hasReported) reported[offset] else Double.NaN
+        val reportedY = if (hasReported) reported[offset + 1] else Double.NaN
+        val reportedHeadingDegrees = if (hasReported) reported[offset + 5] else Double.NaN
 
-        if (reportedX != null && reportedY != null && reportedHeadingDegrees != null &&
+        if (hasReported &&
             reportedX.isFinite() && reportedX > 0.0 && reportedY.isFinite() && reportedY > 0.0 &&
             reportedHeadingDegrees.isFinite() && reportedHeadingDegrees > 0.0) {
             measurement.stdDevXMeters = reportedX
@@ -340,7 +353,8 @@ class FrcLimelightIO(
             return
         }
 
-        val averageTagDistance = botpose.getOrNull(9)?.takeIf { it.isFinite() && it >= 0.0 } ?: 2.0
+        val rawAvgDist = if (botpose.size > 9) botpose[9] else Double.NaN
+        val averageTagDistance = if (rawAvgDist.isFinite() && rawAvgDist >= 0.0) rawAvgDist else 2.0
         val tagScale = 1.0 / kotlin.math.sqrt(tagCount.coerceAtLeast(1).toDouble())
         val translationStdDev = (0.12 + 0.04 * averageTagDistance * averageTagDistance) * tagScale
         measurement.stdDevXMeters = translationStdDev
@@ -355,8 +369,11 @@ class FrcLimelightIO(
     private fun tagCountFromBotpose(botpose: DoubleArray): Int =
         if (botpose.size > 7 && botpose[7].isFinite()) botpose[7].toInt().coerceAtLeast(0) else 0
 
-    private fun finiteMetric(botpose: DoubleArray, index: Int): Double =
-        botpose.getOrNull(index)?.takeIf { it.isFinite() && it >= 0.0 } ?: -1.0
+    private fun finiteMetric(botpose: DoubleArray, index: Int): Double {
+        if (index !in botpose.indices) return -1.0
+        val value = botpose[index]
+        return if (value.isFinite() && value >= 0.0) value else -1.0
+    }
 
     private fun timestampsAreCoherent(firstMicros: Long, secondMicros: Long): Boolean =
         firstMicros > 0L && secondMicros > 0L &&
@@ -397,6 +414,7 @@ class FrcLimelightIO(
 
     private companion object {
         const val MAX_COMPANION_TIMESTAMP_DELTA_MICROS = 50_000L
+        val MAX_LATENCY_MS = 500.0
         const val RAW_FIDUCIAL_START = 11
         const val RAW_FIDUCIAL_STRIDE = 7
         val EMPTY_DOUBLE_ARRAY = DoubleArray(0)

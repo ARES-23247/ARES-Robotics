@@ -69,7 +69,7 @@ sealed class ProfileIntent {
 
     object SignOut : ProfileIntent()
 
-    data class PerformDeltaSync(val firebaseToken: String) : ProfileIntent()
+    data object PerformDeltaSync : ProfileIntent()
 
     object ClearSyncStatus : ProfileIntent()
 }
@@ -92,7 +92,7 @@ class ProfileViewModel(
                 _state.update { it.copy(authState = state) }
                 if (state is AuthState.Authenticated) {
                     if (_state.value.config?.driveDestination != null) {
-                        onIntent(ProfileIntent.PerformDeltaSync(state.idToken))
+                        onIntent(ProfileIntent.PerformDeltaSync)
                     } else {
                         _state.update {
                             it.copy(syncStatus = "Signed in. Choose a Drive destination for this workspace to enable cloud sync.")
@@ -183,7 +183,7 @@ class ProfileViewModel(
                 is ProfileIntent.SignOut -> {
                     oauthService.logout()
                 }
-                is ProfileIntent.PerformDeltaSync -> {
+                ProfileIntent.PerformDeltaSync -> {
                     val cfg = _state.value.config ?: return@launch
                     _state.update { it.copy(syncStatus = "Running delta sync...") }
                     try {

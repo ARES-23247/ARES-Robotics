@@ -176,42 +176,58 @@ class XrpRobot:
         self.telemetry.poll()
         battery_volts = float(self.battery_voltage_supplier())
 
-        # 2. Check Driver Station commands from Studio
-        cmd = self.telemetry.get_command()
-        if cmd == "START_TELEOP":
-            if not self.faulted:
-                self.mode = self.STATE_TELEOP
-        elif cmd == "START_AUTO":
-            selected = self.telemetry.selected_opmode or self.default_autonomous_id
-            self.active_routine = self.autonomous_routines.get(selected)
-            if self.active_routine and not self.faulted:
-                self.active_routine.reset()
-                self._apply_routine_starting_pose(self.active_routine)
-                self._autonomous_complete = False
-                self.mode = self.STATE_AUTO
-            else:
+        # 2. Check Driver Station commands from Studio in FIFO order so coalesced
+        # transitions (for example INIT followed by START_TELEOP) are never dropped,
+        # while remaining single-call compatible with tests that stub get_command().
+        if hasattr(self.telemetry, "drain_commands") and getattr(self.telemetry, "_command_queue", None):
+            pending_commands = self.telemetry.drain_commands()
+        else:
+            single_cmd = self.telemetry.get_command()
+            pending_commands = [(single_cmd, self.telemetry.selected_opmode)] if single_cmd else []
+
+        for cmd_index, (cmd, cmd_opmode) in enumerate(pending_commands):
+            self.telemetry.selected_opmode = cmd_opmode
+            if cmd == "START_TELEOP":
+                if not self.faulted:
+                    self.mode = self.STATE_TELEOP
+                else:
+                    self.mode = self.STATE_DISABLED
+                    self.telemetry.neutralize()
+                    self.drivetrain.stop()
+            elif cmd == "START_AUTO":
+                selected = self.telemetry.selected_opmode or self.default_autonomous_id
+                self.active_routine = self.autonomous_routines.get(selected)
+                if self.active_routine and not self.faulted:
+                    self.active_routine.reset()
+                    self._apply_routine_starting_pose(self.active_routine)
+                    self._autonomous_complete = False
+                    self.mode = self.STATE_AUTO
+                else:
+                    self.mode = self.STATE_DISABLED
+                    self.telemetry.neutralize()
+                    self.drivetrain.stop()
+            elif cmd == "STOP":
                 self.mode = self.STATE_DISABLED
                 self.telemetry.neutralize()
                 self.drivetrain.stop()
-        elif cmd == "STOP":
-            self.mode = self.STATE_DISABLED
-            self.telemetry.neutralize()
-            self.drivetrain.stop()
-        elif cmd == "INIT":
-            self.telemetry.neutralize()
-            try:
-                self.drivetrain.stop()
-                recovered = True
-                for subsystem in self.subsystems:
-                    recovered = subsystem.recover_neutral() and recovered
-                self.faulted = not recovered
-                self.mode = self.STATE_INIT if recovered else self.STATE_DISABLED
-            except Exception:
-                self.faulted = True
-                self.mode = self.STATE_DISABLED
-            if self.active_routine:
-                self.active_routine.reset()
-                self._autonomous_complete = False
+            elif cmd == "INIT":
+                if cmd_index == len(pending_commands) - 1:
+                    self.telemetry.neutralize()
+                try:
+                    self.drivetrain.stop()
+                    if hasattr(self.drivetrain, "resync_odometry_baseline"):
+                        self.drivetrain.resync_odometry_baseline()
+                    recovered = True
+                    for subsystem in self.subsystems:
+                        recovered = subsystem.recover_neutral() and recovered
+                    self.faulted = not recovered
+                    self.mode = self.STATE_INIT if recovered else self.STATE_DISABLED
+                except Exception:
+                    self.faulted = True
+                    self.mode = self.STATE_DISABLED
+                if self.active_routine:
+                    self.active_routine.reset()
+                    self._autonomous_complete = False
 
         # A mode request can never clear a live brownout or invalid voltage reading.
         if not math.isfinite(battery_volts) or battery_volts < self.brownout_threshold_volts:

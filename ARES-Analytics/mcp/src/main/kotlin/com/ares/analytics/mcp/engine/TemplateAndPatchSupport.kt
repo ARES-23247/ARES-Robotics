@@ -406,7 +406,7 @@ internal class TemplateAndPatchSupport(
                 val existingKeys = extractIdentityPairs(existing)
                 keys.any { pair -> pair in existingKeys }
             }
-            val deleteRequested = patchItem.get("_delete")?.asJsonPrimitive?.let {
+            val deleteRequested = patchItem.get("_delete")?.takeIf { it.isJsonPrimitive }?.asJsonPrimitive?.let {
                 it.isBoolean && it.asBoolean
             } == true
             if (matchIndex >= 0) {

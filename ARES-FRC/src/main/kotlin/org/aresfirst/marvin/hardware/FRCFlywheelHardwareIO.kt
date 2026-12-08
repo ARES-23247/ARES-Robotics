@@ -127,7 +127,7 @@ class FRCFlywheelHardwareIO(
         if (!leftFollowerConfigured) reportConfigurationFailure("Flywheel left follower request failed")
         if (!rightFollowerConfigured) reportConfigurationFailure("Flywheel right follower request failed")
 
-        // Enforce exact physical configurations matching SystemConstants.java
+        // Enforce physical configurations matching MarvinConfig mechanism specs
         val leftConfigured = listOf(leftMaster, leftFollower).applyMechanismConfigChecked("Flywheel left pair") {
             Slot0.kP = 0.5
             Slot0.kI = 0.0
@@ -212,7 +212,7 @@ class FRCFlywheelHardwareIO(
             ?.coerceAtMost(MAX_FLYWHEEL_RPM) ?: 0.0
         val effortScale = maxEffortScale.takeIf { it.isFinite() }
             ?.coerceIn(0.0, 1.0) ?: 0.0
-        if (effortScale <= 0.0) {
+        if (effortScale <= 0.0 || targetRpm <= 0.0) {
             setAppliedVoltage(0.0)
         } else if (effortScale >= FULL_EFFORT_THRESHOLD) {
             val rps = targetRpm / 60.0

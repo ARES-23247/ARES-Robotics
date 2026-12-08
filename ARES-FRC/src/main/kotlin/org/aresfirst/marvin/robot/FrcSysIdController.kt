@@ -43,7 +43,8 @@ class FrcSysIdController(
         val newCommand = command != lastCommand
         if (newCommand) lastCommand = command
         if (!hardwareSafetyPermitted) {
-            stopRoutine("MECHANISM_HARDWARE_SAFETY_INHIBITED")
+            val reportError = manager.isActive() || (newCommand && command.startsWith("START_"))
+            stopRoutine(if (reportError) "MECHANISM_HARDWARE_SAFETY_INHIBITED" else null)
             return
         }
         val tuning = state.tuning.subsystem.flywheel

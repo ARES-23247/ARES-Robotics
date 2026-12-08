@@ -1,3 +1,5 @@
+// ARES OWNERSHIP: GENERATED STARTER
+// Stable generated-project lifecycle adapter. Replace only through a reviewed starter update.
 package org.firstinspires.ftc.teamcode.dsl
 
 import com.areslib.ftc.FtcMecanumRobot

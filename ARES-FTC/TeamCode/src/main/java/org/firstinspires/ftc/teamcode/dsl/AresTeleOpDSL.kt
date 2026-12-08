@@ -52,6 +52,12 @@ abstract class AresTeleOpBase : FtcTeleOpBase<AresRobot>(), AresFtcRuntimeOption
      */
     protected open val allowGeneratedDrive: Boolean = false
 
+    /**
+     * Calibration, SysId tuning, and remote-drive OpModes set this to false so generated
+     * button/task bindings cannot run concurrently with exclusive diagnostic/calibration modes.
+     */
+    protected open val allowGeneratedControls: Boolean = true
+
     override fun buildRobot() = AresRobot(hardwareMap, telemetry).also { robot ->
         try {
             generatedRuntime = FtcGeneratedProjectRuntime(robot)
@@ -73,16 +79,21 @@ abstract class AresTeleOpBase : FtcTeleOpBase<AresRobot>(), AresFtcRuntimeOption
     override fun updateRobot(robot: AresRobot, g1: GamepadState, g2: GamepadState) = robot.update(g1, g2)
 
     override fun updateProjectControls(robot: AresRobot, g1: GamepadState, g2: GamepadState) {
+        val runtime = requireNotNull(generatedRuntime)
+        if (!allowGeneratedControls) {
+            runtime.cancelAll("Generated controls disabled for this OpMode")
+            return
+        }
         val driver = driverAdapter ?: FtcInputFrameAdapter(gamepad1, g1).also { driverAdapter = it }
         val operator = operatorAdapter ?: FtcInputFrameAdapter(gamepad2, g2).also { operatorAdapter = it }
         val nowNanos = com.areslib.util.RobotClock.nanoTime()
         driver.sampleInto(driverFrame, nowNanos)
         operator.sampleInto(operatorFrame, nowNanos)
-        requireNotNull(generatedRuntime).updateControls(
+        runtime.updateControls(
             driverFrame,
             operatorFrame,
             nowNanos,
-            emitDriveCommand = allowGeneratedDrive,
+            emitDriveCommand = allowGeneratedDrive && !robot.base.isCalibrationModeArmed,
         )
     }
 

@@ -158,8 +158,11 @@ class FRCIntakeHardwareIO(
     }
 
     override fun setRollerVelocityRps(rps: Double) {
-        val requestedRps = if (configurationValid && homed) rps else 0.0
-        rollerMotor.setControl(velocityRequest.withVelocity(requestedRps.takeIf { it.isFinite() } ?: 0.0))
+        if (!configurationValid || !homed || !rps.isFinite() || rps == 0.0) {
+            setRollerVoltage(0.0)
+            return
+        }
+        rollerMotor.setControl(velocityRequest.withVelocity(rps))
     }
 
     override val pivotAngleDegrees: Double

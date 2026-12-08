@@ -3,7 +3,6 @@ package com.ares.analytics.mcp.tools
 import com.ares.analytics.mcp.audit.KotlinInvariantAuditor
 import com.ares.analytics.mcp.engine.HeadlessProjectEngine
 import io.modelcontextprotocol.kotlin.sdk.server.Server
-import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.putJsonObject
 
 /** Registers `ares_code_audit` running rules `ARES-GC-001` through `ARES-COORD-012`. */
@@ -19,13 +18,11 @@ internal object AuditTools {
         ) { request ->
             guardedTool {
                 val args = request.arguments
-                val report = runBlocking {
-                    val root = engine.resolveTargetRoot(args.optStr("projectPath"))
-                    KotlinInvariantAuditor.auditProject(
-                        projectRoot = root,
-                        explicitRelativePaths = args.optStrList("paths"),
-                    )
-                }
+                val root = engine.resolveTargetRoot(args.optStr("projectPath"))
+                val report = KotlinInvariantAuditor.auditProject(
+                    projectRoot = root,
+                    explicitRelativePaths = args.optStrList("paths"),
+                )
                 okJsonResult(report)
             }
         }

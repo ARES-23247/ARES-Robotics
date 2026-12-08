@@ -18,8 +18,9 @@ import io.ktor.server.cio.CIO
 import io.ktor.server.cio.CIOApplicationEngine
 import io.ktor.server.engine.EmbeddedServer
 import io.ktor.server.engine.embeddedServer
-import io.ktor.server.request.receiveText
+import io.ktor.server.request.receiveChannel
 import io.ktor.server.response.respondText
+import io.ktor.utils.io.readAvailable
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.routing
@@ -178,8 +179,8 @@ class McpBridgeServer(
             call.respondText("""{"error":"reload payload too large"}""", ContentType.Application.Json, HttpStatusCode.PayloadTooLarge)
             return
         }
-        val bodyText = call.receiveText()
-        if (bodyText.toByteArray(Charsets.UTF_8).size > MAX_RELOAD_BODY_BYTES) {
+        val bodyText = readBoundedBodyText(call, MAX_RELOAD_BODY_BYTES)
+        if (bodyText == null) {
             call.respondText("""{"error":"reload payload too large"}""", ContentType.Application.Json, HttpStatusCode.PayloadTooLarge)
             return
         }
@@ -375,6 +376,21 @@ class McpBridgeServer(
             }
             _descriptorState.value = null
         }
+    }
+
+    private suspend fun readBoundedBodyText(call: ApplicationCall, maxBytes: Int): String? {
+        val channel = call.receiveChannel()
+        val out = java.io.ByteArrayOutputStream()
+        val buf = ByteArray(4096)
+        while (!channel.isClosedForRead) {
+            val read = channel.readAvailable(buf, 0, buf.size)
+            if (read <= 0) break
+            if (out.size() + read > maxBytes) {
+                return null
+            }
+            out.write(buf, 0, read)
+        }
+        return out.toString(Charsets.UTF_8)
     }
 
     private fun sameCanonicalDirectory(left: String, right: String): Boolean =

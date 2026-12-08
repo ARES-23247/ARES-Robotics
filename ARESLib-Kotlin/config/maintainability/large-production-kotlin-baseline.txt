@@ -2,7 +2,6 @@
 # Any touched file should shrink; new production files must remain at or below 500 lines.
 codegen/src/main/kotlin/com/areslib/codegen/AresKotlinProjectGenerator.kt=992
 codegen/src/main/kotlin/com/areslib/codegen/DrivetrainKotlinGenerator.kt=668
-codegen/src/main/kotlin/com/areslib/codegen/SubsystemControllerRenderer.kt=597
 core/src/main/kotlin/com/areslib/logging/ARESDataLogger.kt=630
 core/src/main/kotlin/com/areslib/math/estimation/PoseEstimator.kt=676
 core/src/main/kotlin/com/areslib/networktables/NT4Server.kt=967

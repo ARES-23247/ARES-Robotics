@@ -45,7 +45,7 @@ internal class FrcStudioSimulationBridge(
         .subscribe(doubleArrayOf(), PubSubOption.keepDuplicates(true), PubSubOption.pollStorage(32))
     private val commandSubscriber: StringSubscriber = instance
         .getStringTopic(DRIVER_STATION_COMMAND_TOPIC)
-        .subscribe(DRIVER_STATION_DISABLE)
+        .subscribe(DRIVER_STATION_DISABLE, PubSubOption.keepDuplicates(true), PubSubOption.pollStorage(8))
     private val acknowledgementPublisher: DoubleArrayPublisher = instance
         .getDoubleArrayTopic(DRIVE_ACK_TOPIC)
         .publish()
@@ -65,7 +65,9 @@ internal class FrcStudioSimulationBridge(
     private val simulatorSession = UUID.randomUUID().toString()
     private var fieldReceiptSequence = 0L
     private val acknowledgement = DoubleArray(FrcStudioDriveFrameGate.ACK_VALUE_COUNT)
+    private var studioOwnsDriverStation = false
     private var studioControlRequested = false
+    private var studioRequestedMode = FrcStudioRequestedMode.DISABLED
     private var closed = false
 
     override fun prepare(port: Int) {
@@ -116,26 +118,41 @@ internal class FrcStudioSimulationBridge(
         }
         val latestCommand = gate.current(nowMs)
 
-        val requestedMode = decodeFrcStudioRequestedMode(commandSubscriber.get())
+        val queuedCommands = commandSubscriber.readQueue()
+        if (queuedCommands.isNotEmpty()) {
+            studioOwnsDriverStation = true
+            studioRequestedMode = decodeFrcStudioRequestedMode(queuedCommands.last().value)
+        } else if (!studioOwnsDriverStation) {
+            val atomicCommand = commandSubscriber.getAtomic()
+            if (atomicCommand.timestamp > 0L) {
+                studioOwnsDriverStation = true
+                studioRequestedMode = decodeFrcStudioRequestedMode(atomicCommand.value)
+            }
+        }
+        val requestedMode = studioRequestedMode
         studioControlRequested = requestedMode == FrcStudioRequestedMode.TELEOP
         val autonomousRequested = requestedMode == FrcStudioRequestedMode.AUTONOMOUS
         val shouldEnableTeleOp = studioControlRequested &&
             gate.receiverReady(nowMs) &&
             latestCommand?.isTeleopMode == true &&
             latestCommand.isFieldCentric
-        applyDriverStationState(
-            enabled = shouldEnableTeleOp || autonomousRequested,
-            autonomous = autonomousRequested,
-            isRedAlliance = if (studioControlRequested) latestCommand?.isRedAlliance else null,
-        )
+        if (studioOwnsDriverStation) {
+            applyDriverStationState(
+                enabled = shouldEnableTeleOp || autonomousRequested,
+                autonomous = autonomousRequested,
+                isRedAlliance = if (studioControlRequested) latestCommand?.isRedAlliance else null,
+            )
+        }
 
         gate.copyAcknowledgement(acknowledgement, nowMs)
         acknowledgementPublisher.set(acknowledgement)
         statePublisher.set(
             when {
-                autonomousRequested -> DRIVER_STATION_AUTONOMOUS_ENABLED
-                shouldEnableTeleOp -> DRIVER_STATION_TELEOP_ENABLED
-                studioControlRequested -> DRIVER_STATION_WAITING_FOR_CONTROL
+                studioOwnsDriverStation && autonomousRequested -> DRIVER_STATION_AUTONOMOUS_ENABLED
+                studioOwnsDriverStation && shouldEnableTeleOp -> DRIVER_STATION_TELEOP_ENABLED
+                studioOwnsDriverStation && studioControlRequested -> DRIVER_STATION_WAITING_FOR_CONTROL
+                DriverStation.isAutonomousEnabled() -> DRIVER_STATION_AUTONOMOUS_ENABLED
+                DriverStation.isTeleopEnabled() -> DRIVER_STATION_TELEOP_ENABLED
                 else -> DRIVER_STATION_DISABLED
             }
         )

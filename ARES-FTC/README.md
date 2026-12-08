@@ -119,7 +119,7 @@ From PowerShell in this repository:
 .\gradlew.bat :TeamCode:installDebug
 ```
 
-Android builds require JDK 17. The standalone simulator uses a JDK 21 toolchain. Normal builds consume the pinned ARESLib release from Maven Central. To validate an unpublished sibling library bundle:
+Android builds and the standalone simulator both use a JDK 17 toolchain. Normal builds consume the pinned ARESLib release from the immutable GitHub Maven repository. To validate an unpublished sibling library bundle:
 
 ```powershell
 $candidate = "8.0.0-rc.<areslib-commit>"

@@ -255,7 +255,11 @@ internal fun DashboardScreen(
                 xrpLink = liveServices.xrpLinkService,
                 keyboardDriveState = liveServices.keyboardDriveState,
                 projectPath = currentConfig.projectPath,
-                isConnected = isRobotLinkConnected && isLoopbackDriveControlHost(liveServices.xrpLinkService.serverHost),
+                isConnected = isXrpHostConnectedForMode(
+                    isRobotLinkConnected = isRobotLinkConnected,
+                    isLocalSimulator = isLocalSimulator,
+                    xrpServerHost = liveServices.xrpLinkService.serverHost,
+                ),
                 isSimulatorProcessRunning = isSimRunning,
                 isLaunchPreparationRunning = isSimulatorLaunchPreparationRunning,
                 canLaunchSimulator = canLaunchSimulator,
@@ -410,3 +414,9 @@ internal fun shouldShowDashboardOfflineGuide(
     primarySessionId: String?,
     dismissed: Boolean
 ): Boolean = !isConnected && primarySessionId == null && !dismissed
+
+internal fun isXrpHostConnectedForMode(
+    isRobotLinkConnected: Boolean,
+    isLocalSimulator: Boolean,
+    xrpServerHost: String,
+): Boolean = isRobotLinkConnected && (isLocalSimulator == isLoopbackDriveControlHost(xrpServerHost))

@@ -5,7 +5,6 @@ import com.ares.analytics.mcp.engine.HeadlessProjectEngine
 import com.ares.analytics.mcp.engine.HeadlessProjectMutators
 import com.ares.analytics.mcp.verify.ProjectGradleVerifier
 import io.modelcontextprotocol.kotlin.sdk.server.Server
-import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.putJsonObject
 
 /**
@@ -53,19 +52,17 @@ internal object VerifyAndBringupTools {
         ) { request ->
             guardedTool {
                 val args = request.arguments
-                val result = runBlocking {
-                    val root = engine.resolveTargetRoot(args.optStr("projectPath"))
-                    bringup.execute(
-                        projectRoot = root,
-                        operationRaw = args.reqStr("operation"),
-                        tunerConstantsPath = args.optStr("tunerConstantsPath"),
-                        vendordepPreset = args.optStr("vendordepPreset"),
-                        vendordepJson = args.optStr("vendordepJson"),
-                        xmlOutputPath = args.optStr("xmlOutputPath"),
-                        xmlContent = args.optStr("xmlContent"),
-                        confirmationToken = args.optStr("confirmationToken"),
-                    )
-                }
+                val root = engine.resolveTargetRoot(args.optStr("projectPath"))
+                val result = bringup.execute(
+                    projectRoot = root,
+                    operationRaw = args.reqStr("operation"),
+                    tunerConstantsPath = args.optStr("tunerConstantsPath"),
+                    vendordepPreset = args.optStr("vendordepPreset"),
+                    vendordepJson = args.optStr("vendordepJson"),
+                    xmlOutputPath = args.optStr("xmlOutputPath"),
+                    xmlContent = args.optStr("xmlContent"),
+                    confirmationToken = args.optStr("confirmationToken"),
+                )
                 okJsonResult(result)
             }
         }
@@ -87,15 +84,13 @@ internal object VerifyAndBringupTools {
         ) { request ->
             guardedTool {
                 val args = request.arguments
-                val result = runBlocking {
-                    val root = engine.resolveTargetRoot(args.optStr("projectPath"))
-                    verifier.verify(
-                        projectRoot = root,
-                        modeRaw = args.optStr("mode") ?: "UNIT_TEST",
-                        testFilter = args.optStr("testFilter"),
-                        timeoutSeconds = args.optInt("timeoutSeconds") ?: 180,
-                    )
-                }
+                val root = engine.resolveTargetRoot(args.optStr("projectPath"))
+                val result = verifier.verify(
+                    projectRoot = root,
+                    modeRaw = args.optStr("mode") ?: "UNIT_TEST",
+                    testFilter = args.optStr("testFilter"),
+                    timeoutSeconds = args.optInt("timeoutSeconds") ?: 180,
+                )
                 okJsonResult(result)
             }
         }

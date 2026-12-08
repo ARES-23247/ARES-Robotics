@@ -1,6 +1,7 @@
 package com.ares.analytics.gateway.routes
 
 import com.ares.analytics.gateway.auth.googleOidc
+import com.ares.analytics.gateway.configureGateway
 import io.ktor.client.request.*
 import io.ktor.client.statement.*
 import io.ktor.http.*
@@ -108,5 +109,32 @@ class GatewayRouteTest {
             header(HttpHeaders.XForwardedFor, "203.0.113.3, 198.51.100.42")
         }
         assertEquals(HttpStatusCode.TooManyRequests, third.status)
+    }
+
+    @Test
+    fun `configureGateway serves health endpoints and maps oversized payloads to 413`() = testApplication {
+        application {
+            configureGateway(GoogleOAuthBroker(clientId = "", clientSecret = ""))
+        }
+
+        val health = client.get("/health")
+        assertEquals(HttpStatusCode.OK, health.status)
+        assertEquals("ok", health.bodyAsText())
+
+        val healthz = client.get("/healthz")
+        assertEquals(HttpStatusCode.OK, healthz.status)
+        assertEquals("ok", healthz.bodyAsText())
+
+        val oversized = client.post("/api/oauth/google/token") {
+            contentType(ContentType.Application.Json)
+            setBody("{\"pad\":\"" + "a".repeat(1_200_000) + "\"}")
+        }
+        assertEquals(HttpStatusCode.PayloadTooLarge, oversized.status)
+
+        val malformed = client.post("/api/oauth/google/token") {
+            contentType(ContentType.Application.Json)
+            setBody("{not-json")
+        }
+        assertEquals(HttpStatusCode.BadRequest, malformed.status)
     }
 }

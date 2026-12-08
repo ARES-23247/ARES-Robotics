@@ -145,11 +145,6 @@ class DesktopStartupMachine(private val maxRecoveryAttempts: Int = 3) {
         }
     }
 
-    private fun setState(next: DesktopStartupState) {
-        stateRef.set(next)
-        if (next == DesktopStartupState.SETTLED) recoveryAttempts.set(0)
-    }
-
     companion object {
         fun isLegalTransition(current: DesktopStartupState, next: DesktopStartupState): Boolean = when (current) {
             DesktopStartupState.CREATING -> next == DesktopStartupState.OPENED || next == DesktopStartupState.CLOSING

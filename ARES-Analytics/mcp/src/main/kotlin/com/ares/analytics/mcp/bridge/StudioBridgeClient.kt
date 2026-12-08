@@ -54,8 +54,25 @@ class StudioBridgeClient(
     private val bridgeDir: File,
     private val httpClientFactory: () -> HttpClient = ::defaultHttpClient,
     private val isPidAlive: (Long) -> Boolean = { pid -> ProcessHandle.of(pid).isPresent },
-) {
+) : AutoCloseable {
     val bridgeFile: File get() = File(bridgeDir, MCP_BRIDGE_FILE_NAME)
+    private val clientLock = Any()
+    @Volatile
+    private var sharedClient: HttpClient? = null
+
+    private fun getOrCreateHttpClient(): HttpClient {
+        sharedClient?.let { return it }
+        return synchronized(clientLock) {
+            sharedClient ?: httpClientFactory().also { sharedClient = it }
+        }
+    }
+
+    override fun close() {
+        val toClose = synchronized(clientLock) {
+            sharedClient.also { sharedClient = null }
+        }
+        runCatching { toClose?.close() }
+    }
 
     suspend fun health(): StudioBridgeStatus {
         val descriptor = readDescriptorOrNull()
@@ -75,31 +92,30 @@ class StudioBridgeClient(
             )
         }
         return runCatching {
-            httpClientFactory().use { client ->
-                val response = client.get("http://127.0.0.1:${descriptor.port}/v1/mcp/health") {
-                    header(HttpHeaders.Authorization, "Bearer ${descriptor.bearerToken}")
-                }
-                if (response.status != HttpStatusCode.OK) {
-                    return@use StudioBridgeStatus(
-                        connected = false,
-                        bridgeFilePath = bridgeFile.absolutePath,
-                        port = descriptor.port,
-                        studioVersion = descriptor.studioVersion,
-                        activeProjectRoot = null,
-                        fallbackReason = "Studio bridge rejected health probe (${response.status.value}); using headless mode.",
-                    )
-                }
-                val body = AppJson.decodeFromString<McpBridgeHealthResponse>(response.bodyAsText())
-                StudioBridgeStatus(
-                    connected = body.ok,
+            val client = getOrCreateHttpClient()
+            val response = client.get("http://127.0.0.1:${descriptor.port}/v1/mcp/health") {
+                header(HttpHeaders.Authorization, "Bearer ${descriptor.bearerToken}")
+            }
+            if (response.status != HttpStatusCode.OK) {
+                return@runCatching StudioBridgeStatus(
+                    connected = false,
                     bridgeFilePath = bridgeFile.absolutePath,
                     port = descriptor.port,
-                    studioVersion = body.studioVersion,
-                    activeProjectRoot = if (body.ok) body.activeProjectRoot else null,
-                    projectLoaded = body.projectLoaded,
-                    projectRevision = body.projectRevision,
+                    studioVersion = descriptor.studioVersion,
+                    activeProjectRoot = null,
+                    fallbackReason = "Studio bridge rejected health probe (${response.status.value}); using headless mode.",
                 )
             }
+            val body = AppJson.decodeFromString<McpBridgeHealthResponse>(response.bodyAsText())
+            StudioBridgeStatus(
+                connected = body.ok,
+                bridgeFilePath = bridgeFile.absolutePath,
+                port = descriptor.port,
+                studioVersion = body.studioVersion,
+                activeProjectRoot = if (body.ok) body.activeProjectRoot else null,
+                projectLoaded = body.projectLoaded,
+                projectRevision = body.projectRevision,
+            )
         }.getOrElse { error ->
             StudioBridgeStatus(
                 connected = false,
@@ -115,20 +131,19 @@ class StudioBridgeClient(
     suspend fun recordedRuns(id: String? = null): String {
         val descriptor = readDescriptorOrNull()?.takeIf { isPidAlive(it.pid) }
             ?: error("Open the workspace in Studio to read its recorded runs.")
-        return httpClientFactory().use { client ->
-            val response = client.get("http://127.0.0.1:" + descriptor.port + "/v1/mcp/runs") {
-                header(HttpHeaders.Authorization, "Bearer " + descriptor.bearerToken)
-                if (id != null) parameter("sessionId", id)
-            }
-            check(response.status == HttpStatusCode.OK) {
-                when (response.status) {
-                    HttpStatusCode.NotFound -> "Run unavailable in the active Studio workspace."
-                    HttpStatusCode.Conflict -> "Open a workspace in Studio and retry."
-                    else -> "Studio could not read recorded runs (HTTP " + response.status.value + ")."
-                }
-            }
-            response.bodyAsText()
+        val client = getOrCreateHttpClient()
+        val response = client.get("http://127.0.0.1:" + descriptor.port + "/v1/mcp/runs") {
+            header(HttpHeaders.Authorization, "Bearer " + descriptor.bearerToken)
+            if (id != null) parameter("sessionId", id)
         }
+        check(response.status == HttpStatusCode.OK) {
+            when (response.status) {
+                HttpStatusCode.NotFound -> "Run unavailable in the active Studio workspace."
+                HttpStatusCode.Conflict -> "Open a workspace in Studio and retry."
+                else -> "Studio could not read recorded runs (HTTP " + response.status.value + ")."
+            }
+        }
+        return response.bodyAsText()
     }
 
     suspend fun notifyReload(
@@ -150,35 +165,34 @@ class StudioBridgeClient(
             )
         }
         return runCatching {
-            httpClientFactory().use { client ->
-                val response = client.post("http://127.0.0.1:${descriptor.port}/v1/mcp/session/reload") {
-                    header(HttpHeaders.Authorization, "Bearer ${descriptor.bearerToken}")
-                    contentType(ContentType.Application.Json)
-                    setBody(
-                        AppJson.encodeToString(
-                            McpBridgeReloadRequest(
-                                projectRoot = projectRoot,
-                                expectedRevision = expectedRevision,
-                                reason = reason,
-                            ),
+            val client = getOrCreateHttpClient()
+            val response = client.post("http://127.0.0.1:${descriptor.port}/v1/mcp/session/reload") {
+                header(HttpHeaders.Authorization, "Bearer ${descriptor.bearerToken}")
+                contentType(ContentType.Application.Json)
+                setBody(
+                    AppJson.encodeToString(
+                        McpBridgeReloadRequest(
+                            projectRoot = projectRoot,
+                            expectedRevision = expectedRevision,
+                            reason = reason,
                         ),
-                    )
-                }
-                if (response.status != HttpStatusCode.OK) {
-                    return@use StudioReloadOutcome(
-                        studioNotified = false,
-                        reloaded = false,
-                        message = "Studio bridge returned HTTP ${response.status.value}; disk write preserved.",
-                    )
-                }
-                val payload = AppJson.decodeFromString<McpBridgeReloadResponse>(response.bodyAsText())
-                StudioReloadOutcome(
-                    studioNotified = true,
-                    reloaded = payload.reloaded,
-                    currentRevision = payload.currentRevision,
-                    message = payload.message,
+                    ),
                 )
             }
+            if (response.status != HttpStatusCode.OK) {
+                return@runCatching StudioReloadOutcome(
+                    studioNotified = false,
+                    reloaded = false,
+                    message = "Studio bridge returned HTTP ${response.status.value}; disk write preserved.",
+                )
+            }
+            val payload = AppJson.decodeFromString<McpBridgeReloadResponse>(response.bodyAsText())
+            StudioReloadOutcome(
+                studioNotified = true,
+                reloaded = payload.reloaded,
+                currentRevision = payload.currentRevision,
+                message = payload.message,
+            )
         }.getOrElse { error ->
             StudioReloadOutcome(
                 studioNotified = false,

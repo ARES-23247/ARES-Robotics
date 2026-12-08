@@ -404,9 +404,10 @@ internal class HardwareBringupEngine(
             "xmlOutputPath cannot target .git metadata."
         }
         val targetFile = JGitSnapshotSafety.safeResolveChild(canonical, normalizedXmlRel)
+        val canonicalRelPath = targetFile.relativeTo(canonical).invariantSeparatorsPath
         val xml = FtcRevHubXmlGenerator.generateFromSnapshot(snapshot)
         val issues = FtcRevHubXmlGenerator.validateXml(xml)
-        val opKey = "FTC_HUB_XML::$relPath"
+        val opKey = "FTC_HUB_XML::$canonicalRelPath"
         val digest = ConfirmationTokenManager.digestFileOrMissing(targetFile) + "::" + ConfirmationTokenManager.sha256Hex(xml)
 
         if (targetFile.isFile && confirmationToken.isNullOrBlank()) {
@@ -418,11 +419,11 @@ internal class HardwareBringupEngine(
                 passed = issues.none { it.severity == "ERROR" },
                 issueCount = issues.size,
                 issues = issues,
-                generatedPath = relPath,
+                generatedPath = canonicalRelPath,
                 generatedContent = xml,
                 pendingConfirmation = true,
                 confirmationToken = token,
-                message = "Preview generated for $relPath. Pass confirmationToken to overwrite.",
+                message = "Preview generated for $canonicalRelPath. Pass confirmationToken to overwrite.",
             )
         }
         if (targetFile.isFile || !confirmationToken.isNullOrBlank()) {
@@ -440,10 +441,10 @@ internal class HardwareBringupEngine(
             passed = issues.none { it.severity == "ERROR" },
             issueCount = issues.size,
             issues = issues,
-            generatedPath = relPath,
+            generatedPath = canonicalRelPath,
             generatedContent = xml,
             snapshotRef = snap.refName,
-            message = "Generated FTC REV Hub XML configuration at $relPath.",
+            message = "Generated FTC REV Hub XML configuration at $canonicalRelPath.",
         )
     }
 

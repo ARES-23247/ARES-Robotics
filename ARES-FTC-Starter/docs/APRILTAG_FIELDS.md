@@ -4,7 +4,7 @@
 autonomous code, the desktop simulator, and FTC AprilTag localization. The generic starter is not
 tied to a season, so its initial tag list is intentionally empty.
 
-In ARES Analytics, open **Field Studio** and choose **Import AprilTag map**. ARES accepts:
+In ARES Robotics Studio, open **Field Studio** and choose **Import AprilTag map**. ARES accepts:
 
 - an official or team-authored FTC/ARES field JSON;
 - official WPILib AprilTag JSON; or

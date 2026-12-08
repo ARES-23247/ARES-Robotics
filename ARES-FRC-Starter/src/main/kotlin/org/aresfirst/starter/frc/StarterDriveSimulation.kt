@@ -5,6 +5,7 @@ import com.areslib.math.wrapAngle
 import com.areslib.state.FieldType
 import com.areslib.state.RobotFieldConfig
 import com.areslib.state.RobotState
+import org.aresfirst.starter.frc.generated.GeneratedAresProject
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
@@ -164,8 +165,8 @@ class StarterDriveSimulation(
     }
 
     private companion object {
-        /** The generic starter's documented 0.75 m × 0.65 m bumper footprint. */
-        const val ROBOT_HALF_LENGTH_METERS = 0.375
-        const val ROBOT_HALF_WIDTH_METERS = 0.325
+        /** Half-extents derived from the canonical project footprint declared in `.ares/project.json`. */
+        val ROBOT_HALF_LENGTH_METERS: Double get() = GeneratedAresProject.ROBOT_LENGTH_METERS / 2.0
+        val ROBOT_HALF_WIDTH_METERS: Double get() = GeneratedAresProject.ROBOT_WIDTH_METERS / 2.0
     }
 }

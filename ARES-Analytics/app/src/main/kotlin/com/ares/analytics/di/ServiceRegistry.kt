@@ -431,7 +431,16 @@ class ServiceRegistry {
 }
 
 class KeyboardDriveState {
-    var enabled by androidx.compose.runtime.mutableStateOf(false)
+    private val enabledState = androidx.compose.runtime.mutableStateOf(false)
+    @Volatile
+    internal var enabledAtomic: Boolean = false
+        private set
+    var enabled: Boolean
+        get() = enabledState.value
+        set(value) {
+            enabledAtomic = value
+            enabledState.value = value
+        }
     var useGamepad by androidx.compose.runtime.mutableStateOf(false)
 
     // Left Stick (W/A/S/D)

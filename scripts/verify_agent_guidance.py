@@ -24,7 +24,8 @@ def check(root):
     root = root.resolve()
     errors = []
     required = {"AGENTS.md", *ADAPTERS, "docs/agents/README.md", "docs/agents/WORKSPACE_GUIDE.md",
-                "ARESLib-Kotlin/GEMINI.md", "ARES-FTC-Starter/AGENTS.md", "ARES-FRC-Starter/AGENTS.md"}
+                "ARESLib-Kotlin/GEMINI.md", "ARES-FTC-Starter/AGENTS.md", "ARES-FRC-Starter/AGENTS.md",
+                "ARES-XRP-Starter/AGENTS.md"}
     required.update(f".agents/skills/{name}/SKILL.md" for name in SKILLS)
     tracked = set(git(root, "ls-files", "-z").split("\0")) - {""}
     # Include untracked assets so forgetting to stage a skill reference fails locally.
@@ -59,21 +60,42 @@ def check(root):
         if not path.is_file() or path.suffix != ".md":
             continue
         content = path.read_text(encoding="utf-8")
-        if re.search(r"(?:[A-Z]:[/\\]Users[/\\][^/\\\s]+|/home/[^/\s]+)", content):
+        if re.search(r"(?:[A-Za-z]:[/\\]Users[/\\][^/\\\s]+|/home/[^/\s]+)", content):
             errors.append(f"Machine-specific home path: {name}")
-        fenced = False
+        fence_char = None
+        fence_len = 0
         for line in content.splitlines():
-            if re.match(r"\s*(```|~~~)", line):
-                fenced = not fenced
+            fence_match = re.match(r"^\s*(`{3,}|~{3,})(.*)$", line)
+            if fence_char is not None:
+                if fence_match and fence_match.group(1)[0] == fence_char and len(fence_match.group(1)) >= fence_len and not fence_match.group(2).strip():
+                    fence_char = None
+                    fence_len = 0
                 continue
-            if fenced:
-                continue
+            if fence_match:
+                marker = fence_match.group(1)
+                if marker[0] != "`" or "`" not in fence_match.group(2):
+                    fence_char = marker[0]
+                    fence_len = len(marker)
+                    continue
             line = re.sub(r"`[^`]*`", "", line)
             for target in re.findall(r"\[[^\]]*\]\(([^)]+)\)", line):
-                target = target.strip().strip("<>")
-                if urlsplit(target).scheme or target.startswith("#"):
+                target = target.strip()
+                title_match = re.match(r"^<([^<>]*)>(?:\s+(?:\"[^\"]*\"|'[^']*'))?$", target)
+                if title_match:
+                    target = title_match.group(1)
+                else:
+                    plain_title = re.match(r"^(\S+)\s+(?:\"[^\"]*\"|'[^']*')$", target)
+                    if plain_title:
+                        target = plain_title.group(1)
+                scheme = urlsplit(target).scheme.lower()
+                if scheme == "file":
+                    errors.append(f"Machine-local file URL in {name}: {target}")
                     continue
-                target = unquote(target.split("#", 1)[0])
+                if scheme or target.startswith("#"):
+                    continue
+                target = unquote(re.split(r"[?#]", target, maxsplit=1)[0])
+                if not target:
+                    continue
                 resolved = (path.parent / target).resolve()
                 if not resolved.is_relative_to(root) or not resolved.exists():
                     errors.append(f"Missing/outside-repo link in {name}: {target}")

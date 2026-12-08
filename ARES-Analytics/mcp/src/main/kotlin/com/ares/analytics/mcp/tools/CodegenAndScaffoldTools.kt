@@ -4,7 +4,6 @@ import com.ares.analytics.mcp.engine.HeadlessProjectEngine
 import com.ares.analytics.mcp.engine.HeadlessProjectMutators
 import com.ares.analytics.mcp.engine.JGitSnapshotSafety
 import io.modelcontextprotocol.kotlin.sdk.server.Server
-import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.putJsonObject
 
 /** Registers `ares_codegen_reconcile` and `ares_kotlin_scaffold` (both FULL and COMPACT modes). */
@@ -28,21 +27,19 @@ internal object CodegenAndScaffoldTools {
             guardedTool {
                 val args = request.arguments
                 val mode = args.reqStr("mode").trim().uppercase()
-                runBlocking {
-                    val root = engine.resolveTargetRoot(args.optStr("projectPath"))
-                    when (mode) {
-                        "SNAPSHOT_LIST" -> okJsonResult(JGitSnapshotSafety.listSnapshots(root))
-                        "SNAPSHOT_RESTORE" -> okJsonResult(
-                            JGitSnapshotSafety.restoreSnapshot(root, args.reqStr("snapshotRef")),
-                        )
-                        else -> okJsonResult(
-                            engine.reconcileCodegen(
-                                projectRoot = root,
-                                modeRaw = mode,
-                                confirmationToken = args.optStr("confirmationToken"),
-                            ),
-                        )
-                    }
+                val root = engine.resolveTargetRoot(args.optStr("projectPath"))
+                when (mode) {
+                    "SNAPSHOT_LIST" -> okJsonResult(JGitSnapshotSafety.listSnapshots(root))
+                    "SNAPSHOT_RESTORE" -> okJsonResult(
+                        JGitSnapshotSafety.restoreSnapshot(root, args.reqStr("snapshotRef")),
+                    )
+                    else -> okJsonResult(
+                        engine.reconcileCodegen(
+                            projectRoot = root,
+                            modeRaw = mode,
+                            confirmationToken = args.optStr("confirmationToken"),
+                        ),
+                    )
                 }
             }
         }
@@ -102,40 +99,38 @@ internal object CodegenAndScaffoldTools {
             guardedTool {
                 val args = request.arguments
                 val kind = args.reqStr("kind").trim().uppercase()
+                val root = engine.resolveTargetRoot(args.optStr("projectPath"))
                 okJsonResult(
-                    runBlocking {
-                        val root = engine.resolveTargetRoot(args.optStr("projectPath"))
-                        when (kind) {
-                            "VENDOR_SUBSYSTEM_BUNDLE", "REGISTER_EXISTING_HYBRID" -> mutators.hybridRegistrar.scaffoldFromTool(
-                                projectRoot = root,
-                                leagueRaw = args.reqStr("league"),
-                                kindRaw = kind,
-                                name = args.reqStr("name"),
-                                modeRaw = args.optStr("mode") ?: "PREVIEW",
-                                packageName = args.optStr("packageName"),
-                                vendorProfile = args.optStr("vendorProfile"),
-                                deviceNameOrCanId = args.optStr("deviceNameOrCanId"),
-                                registerHybrid = args.optBool("registerHybrid", true),
-                                documentId = args.optStr("documentId"),
-                                sourceFiles = args.optStrList("sourceFiles"),
-                                subsystemClassName = args.optStr("subsystemClassName"),
-                                ioContractClassName = args.optStr("ioContractClassName"),
-                                hardwareAdapterClassName = args.optStr("hardwareAdapterClassName"),
-                                mockAdapterClassName = args.optStr("mockAdapterClassName"),
-                                actionKeys = args.optStrList("actionKeys"),
-                                confirmationToken = args.optStr("confirmationToken"),
-                            )
-                            else -> mutators.scaffoldKotlin(
-                                projectRoot = root,
-                                leagueRaw = args.reqStr("league"),
-                                kindRaw = kind,
-                                name = args.reqStr("name"),
-                                modeRaw = args.optStr("mode") ?: "PREVIEW",
-                                packageName = args.optStr("packageName"),
-                                relativePathOverride = args.optStr("relativePath"),
-                                confirmationToken = args.optStr("confirmationToken"),
-                            )
-                        }
+                    when (kind) {
+                        "VENDOR_SUBSYSTEM_BUNDLE", "REGISTER_EXISTING_HYBRID" -> mutators.hybridRegistrar.scaffoldFromTool(
+                            projectRoot = root,
+                            leagueRaw = args.reqStr("league"),
+                            kindRaw = kind,
+                            name = args.reqStr("name"),
+                            modeRaw = args.optStr("mode") ?: "PREVIEW",
+                            packageName = args.optStr("packageName"),
+                            vendorProfile = args.optStr("vendorProfile"),
+                            deviceNameOrCanId = args.optStr("deviceNameOrCanId"),
+                            registerHybrid = args.optBool("registerHybrid", true),
+                            documentId = args.optStr("documentId"),
+                            sourceFiles = args.optStrList("sourceFiles"),
+                            subsystemClassName = args.optStr("subsystemClassName"),
+                            ioContractClassName = args.optStr("ioContractClassName"),
+                            hardwareAdapterClassName = args.optStr("hardwareAdapterClassName"),
+                            mockAdapterClassName = args.optStr("mockAdapterClassName"),
+                            actionKeys = args.optStrList("actionKeys"),
+                            confirmationToken = args.optStr("confirmationToken"),
+                        )
+                        else -> mutators.scaffoldKotlin(
+                            projectRoot = root,
+                            leagueRaw = args.reqStr("league"),
+                            kindRaw = kind,
+                            name = args.reqStr("name"),
+                            modeRaw = args.optStr("mode") ?: "PREVIEW",
+                            packageName = args.optStr("packageName"),
+                            relativePathOverride = args.optStr("relativePath"),
+                            confirmationToken = args.optStr("confirmationToken"),
+                        )
                     },
                 )
             }

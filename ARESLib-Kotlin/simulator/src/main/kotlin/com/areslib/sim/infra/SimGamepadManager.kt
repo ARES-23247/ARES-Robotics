@@ -317,9 +317,6 @@ class SimGamepadManager private constructor(
                         if (rbPressedThisFrame && !lastGamepadRb) {
                             isFlywheelOn = !isFlywheelOn
                         }
-                        
-                        lastGamepadShift = lbPressedThisFrame
-                        lastGamepadRb = rbPressedThisFrame
 
                         // Transfer/Shoot momentary
                         val isKeyboardTransferring = pressedKeys.contains(KeyEvent.VK_ENTER)
@@ -357,6 +354,8 @@ class SimGamepadManager private constructor(
                                       rbPressedThisFrame != lastGamepadRb ||
                                       rtPressedThisFrame != lastGamepadEnter ||
                                       anyButtonChanged
+                        lastGamepadShift = lbPressedThisFrame
+                        lastGamepadRb = rbPressedThisFrame
 
                         if (changed || isKeyboardTransferring) {
                             lastLx = gamepadLx; lastLy = gamepadLy; lastRx = gamepadRx; lastRy = gamepadRy

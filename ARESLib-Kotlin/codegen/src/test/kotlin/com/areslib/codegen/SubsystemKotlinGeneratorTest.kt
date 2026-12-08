@@ -507,7 +507,7 @@ class SubsystemKotlinGeneratorTest {
         assertTrue(controller.contains("recoveryCurrentAmps < 12.0"))
         assertTrue(controller.contains("now - jamEvidenceSinceMs < 200L"))
         assertTrue(controller.contains("automaticRecoveryRetries >= 2"))
-        assertTrue(controller.contains("io.commandAutomaticRecovery(-3.0)"))
+        assertTrue(controller.contains("io.commandAutomaticRecovery(-3.0 * scale)"))
         assertTrue(io.contains("fun commandAutomaticRecovery(value: Double): Boolean"))
         assertTrue(physical.contains("override fun latchOutputFault()"))
         assertTrue(mock.contains("SimAppliedOutputRegistry.register"))
@@ -1004,9 +1004,11 @@ class SubsystemKotlinGeneratorTest {
         assertTrue(ftcIo.contains("RunMode.RUN_WITHOUT_ENCODER"))
         assertTrue(ftcIo.contains("leaderHomeOffsetNative = 42.0"))
         assertTrue(ftcIo.contains("followerHomeOffsetNative = 42.0"))
-        assertTrue(ftcIo.contains("((leader?.currentPosition?.toDouble() ?: 0.0) + leaderHomeOffsetNative)"))
-        assertTrue(ftcIo.contains("followerCommand = (-(-2.5)).coerceIn(-12.0, 12.0)"))
-        assertTrue(ftcMock.contains("followerCommand = (-(-2.5)).coerceIn(-12.0, 12.0)"))
+        assertTrue(ftcIo.contains("((leader?.currentPosition?.toDouble() ?: Double.NaN) + leaderHomeOffsetNative)"))
+        assertTrue(ftcIo.contains("val scaledSearchOutput = -2.5 * scale.coerceIn(0.0, 1.0)"))
+        assertTrue(ftcIo.contains("followerCommand = (-(scaledSearchOutput)).coerceIn(-12.0, 12.0)"))
+        assertTrue(ftcMock.contains("val scaledSearchOutput = -2.5 * scale.coerceIn(0.0, 1.0)"))
+        assertTrue(ftcMock.contains("followerCommand = (-(scaledSearchOutput)).coerceIn(-12.0, 12.0)"))
         assertTrue(ftcMock.contains("position = 42.0 * 0.01 + 0.0"))
 
         val frcIo = SubsystemKotlinGenerator.generate(
@@ -1418,7 +1420,7 @@ class SubsystemKotlinGeneratorTest {
                 controller.update(state(2.0), scale = 0.5)
                 require(closeTo(io.lastCommand, 1.0)) { "servo clamp: ${'$'}{io.lastCommand}" }
                 controller.update(state(Double.NaN), scale = 1.0)
-                require(closeTo(io.lastCommand, 0.0)) { "servo invalid target: ${'$'}{io.lastCommand}" }
+                require(closeTo(io.lastCommand, 0.5)) { "servo invalid target: ${'$'}{io.lastCommand}" }
             """.trimIndent()
             SubsystemControlStrategy.POSITION_PID -> """
                 controller.update(state(-Math.PI + 0.1, Math.PI - 0.1), scale = 1.0)
@@ -1501,7 +1503,7 @@ $commandOverrides
                 override fun commandAutomaticRecovery(value: Double): Boolean { lastCommand = value; return true }
                 override fun latchOutputFault() { lastCommand = 0.0 }
                 override fun establishCalibration() = Unit
-                override fun commandHoming(): Boolean = false
+                override fun commandHoming(scale: Double): Boolean = false
                 override fun establishHome(): Boolean = false
                 override fun failHoming() { lastCommand = 0.0 }
                 override fun cancelHoming(): Boolean { lastCommand = 0.0; return true }

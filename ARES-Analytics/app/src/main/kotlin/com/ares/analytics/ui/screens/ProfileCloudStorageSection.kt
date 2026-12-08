@@ -143,7 +143,7 @@ internal fun ProfileCloudStorageSection(
 
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
-                            onClick = { viewModel.onIntent(ProfileIntent.PerformDeltaSync(auth.idToken)) },
+                            onClick = { viewModel.onIntent(ProfileIntent.PerformDeltaSync) },
                             colors = ButtonDefaults.buttonColors(containerColor = AresCyan, contentColor = AresOnAccent)
                         ) {
                             Text("Sync Google Drive Now", color = AresBackground, fontWeight = FontWeight.Bold)

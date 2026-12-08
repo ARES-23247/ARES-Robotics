@@ -117,7 +117,7 @@ internal object SubsystemContractRenderer {
                 /** Marks an explicitly completed calibration; generated code never infers calibration. */
                 fun establishCalibration()
                 /** Applies only the bounded generated homing output, bypassing the normal homed permit. */
-                fun commandHoming(): Boolean
+                fun commandHoming(scale: Double = 1.0): Boolean
                 /** Neutralizes, establishes the configured zero reference, and marks the mechanism homed. */
                 fun establishHome(): Boolean
                 /** Latches a failed homing attempt after neutralizing. */

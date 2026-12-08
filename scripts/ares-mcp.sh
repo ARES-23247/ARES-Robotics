@@ -9,15 +9,16 @@ LAUNCHER="${ANALYTICS_DIR}/mcp/build/install/mcp/bin/mcp"
 
 GRADLE_ARGS=(":mcp:installDist" "--quiet" "--console=plain" "--no-daemon")
 
-if [[ -n "${ARES_VERSION:-}" ]]; then
-    GRADLE_ARGS+=("-ParesVersion=${ARES_VERSION}")
-fi
-if [[ -n "${ARES_REPOSITORY:-}" ]]; then
+if [[ -n "${ARES_VERSION:-}" && -n "${ARES_REPOSITORY:-}" ]]; then
+    GRADLE_ARGS+=("-ParesVersion=${ARES_VERSION}" "-ParesRepository=${ARES_REPOSITORY}")
+elif [[ -n "${ARES_REPOSITORY:-}" ]]; then
     GRADLE_ARGS+=("-ParesRepository=${ARES_REPOSITORY}")
+elif [[ -n "${ARES_VERSION:-}" ]]; then
+    GRADLE_ARGS+=("-ParesVersion=${ARES_VERSION}")
 elif [[ -f "${REPO_ROOT}/ARESLib-Kotlin/settings.gradle.kts" ]]; then
     CANDIDATE_REPO="${REPO_ROOT}/ARESLib-Kotlin/build/release-repository"
     if [[ -f "${CANDIDATE_REPO}/ares-candidate.properties" ]]; then
-        CANDIDATE_VER="$(grep -E '^aresVersion=' "${CANDIDATE_REPO}/ares-candidate.properties" | head -n1 | cut -d= -f2- | tr -d '\r')"
+        CANDIDATE_VER="$({ grep -E '^aresVersion=' "${CANDIDATE_REPO}/ares-candidate.properties" || true; } | head -n1 | cut -d= -f2- | tr -d '\r')"
         if [[ -n "${CANDIDATE_VER}" ]]; then
             GRADLE_ARGS+=("-ParesVersion=${CANDIDATE_VER}")
             GRADLE_ARGS+=("-ParesRepository=file://${CANDIDATE_REPO}")

@@ -50,7 +50,7 @@ def classify_paths(paths: Iterable[str], event_name: str = "pull_request") -> di
             result["xrp_starter"] = True
         elif path.startswith("ARES-Analytics/app/") or path.startswith("ARES-Analytics/mcp/"):
             result["analytics_app"] = True
-        elif path.startswith("ARES-Analytics/gateway/"):
+        elif path.startswith("ARES-Analytics/gateway/") or path in {".dockerignore", ".gcloudignore"}:
             result["analytics_gateway"] = True
         elif path.startswith("ARES-Analytics/shared/"):
             result["analytics_shared"] = True
