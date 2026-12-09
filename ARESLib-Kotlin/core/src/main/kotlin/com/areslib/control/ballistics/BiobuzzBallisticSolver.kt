@@ -26,13 +26,15 @@ import kotlin.math.tan
  * All hot-path methods populate a preallocated [BallisticSolution] or [LandingPrediction] instance
  * with zero heap allocations.
  */
-class BiobuzzBallisticSolver(
+class BiobuzzBallisticSolver @JvmOverloads constructor(
     val nozzleForwardOffsetMeters: Double = DEFAULT_NOZZLE_FORWARD_METERS,
     val nozzleHeightMeters: Double = DEFAULT_NOZZLE_HEIGHT_METERS,
     val launchElevationDegrees: Double = DEFAULT_LAUNCH_ELEVATION_DEG,
     val maxLaunchSpeedMps: Double = DEFAULT_MAX_LAUNCH_SPEED_MPS,
     val maxFlywheelVoltage: Double = MAX_FLYWHEEL_VOLTAGE,
     val gravityMps2: Double = DEFAULT_GRAVITY_MPS2,
+    val sotmLeadScale: Double = DEFAULT_SOTM_LEAD_SCALE,
+    val feederLaunchDelaySeconds: Double = DEFAULT_FEEDER_LAUNCH_DELAY_SECONDS,
 ) {
     init {
         require(nozzleForwardOffsetMeters.isFinite() && nozzleForwardOffsetMeters >= 0.0)
@@ -41,6 +43,8 @@ class BiobuzzBallisticSolver(
         require(maxLaunchSpeedMps.isFinite() && maxLaunchSpeedMps > 0.1)
         require(maxFlywheelVoltage.isFinite() && maxFlywheelVoltage > 0.1)
         require(gravityMps2.isFinite() && gravityMps2 > 0.1)
+        require(sotmLeadScale.isFinite() && sotmLeadScale in 0.0..2.5)
+        require(feederLaunchDelaySeconds.isFinite() && feederLaunchDelaySeconds in 0.0..0.5)
     }
 
     val launchElevationRadians: Double = Math.toRadians(launchElevationDegrees)
@@ -147,11 +151,15 @@ class BiobuzzBallisticSolver(
         robotVxMps: Double = 0.0,
         robotVyMps: Double = 0.0,
         out: BallisticSolution = reusableSolution,
+        sotmLeadScale: Double = this.sotmLeadScale,
+        feederLaunchDelaySeconds: Double = this.feederLaunchDelaySeconds,
     ): BallisticSolution {
         out.clear()
         if (!robotPose.x.isFinite() || !robotPose.y.isFinite() || !robotPose.heading.radians.isFinite() ||
             !targetX.isFinite() || !targetY.isFinite() || !targetZ.isFinite() ||
-            !robotVxMps.isFinite() || !robotVyMps.isFinite()
+            !robotVxMps.isFinite() || !robotVyMps.isFinite() ||
+            !sotmLeadScale.isFinite() || sotmLeadScale !in 0.0..2.5 ||
+            !feederLaunchDelaySeconds.isFinite() || feederLaunchDelaySeconds !in 0.0..0.5
         ) {
             return out
         }
@@ -169,8 +177,9 @@ class BiobuzzBallisticSolver(
         // Up to 8 fixed-point lead-compensation refinements with early convergence exit
         for (iteration in 0 until 8) {
             val prevTof = tof
-            virtualX = targetX - robotVxMps * tof
-            virtualY = targetY - robotVyMps * tof
+            val leadTime = tof * sotmLeadScale + feederLaunchDelaySeconds
+            virtualX = targetX - robotVxMps * leadTime
+            virtualY = targetY - robotVyMps * leadTime
             val dxCenter = virtualX - robotPose.x
             val dyCenter = virtualY - robotPose.y
             val centerDist = hypot(dxCenter, dyCenter)
@@ -197,8 +206,9 @@ class BiobuzzBallisticSolver(
                 break
             }
         }
-        virtualX = targetX - robotVxMps * tof
-        virtualY = targetY - robotVyMps * tof
+        val finalLeadTime = tof * sotmLeadScale + feederLaunchDelaySeconds
+        virtualX = targetX - robotVxMps * finalLeadTime
+        virtualY = targetY - robotVyMps * finalLeadTime
         aimHeading = atan2(virtualY - robotPose.y, virtualX - robotPose.x)
 
         val unclampedVoltage = maxFlywheelVoltage * (requiredSpeed / maxLaunchSpeedMps)
@@ -307,48 +317,19 @@ class BiobuzzBallisticSolver(
         robotVxMps: Double = 0.0,
         robotVyMps: Double = 0.0,
         out: LandingPrediction = reusableLanding,
-    ): LandingPrediction {
-        out.clear()
-        if (!robotPose.x.isFinite() || !robotPose.y.isFinite() || !robotPose.heading.radians.isFinite() ||
-            !launchSpeedMps.isFinite() || launchSpeedMps <= 0.05 ||
-            !targetHeightMeters.isFinite() || !robotVxMps.isFinite() || !robotVyMps.isFinite()
-        ) {
-            return out
-        }
-
-        val heading = robotPose.heading.radians
-        val cosH = cos(heading)
-        val sinH = sin(heading)
-        val startX = robotPose.x + nozzleForwardOffsetMeters * cosH
-        val startY = robotPose.y + nozzleForwardOffsetMeters * sinH
-        val horizSpeed = launchSpeedMps * cosElevation
-        val vx = horizSpeed * cosH + robotVxMps
-        val vy = horizSpeed * sinH + robotVyMps
-        val vz0 = launchSpeedMps * sinElevation
-
-        val apexHeight = nozzleHeightMeters + (vz0 * vz0) / (2.0 * gravityMps2)
-        out.apexHeightMeters = apexHeight
-        out.targetZ = targetHeightMeters
-
-        val deltaZ = targetHeightMeters - nozzleHeightMeters
-        val discriminant = vz0 * vz0 - 2.0 * gravityMps2 * deltaZ
-        if (discriminant <= 0.0) {
-            return out
-        }
-
-        // Descending-arc root: t = (vz0 + sqrt(vz0^2 - 2 * g * deltaZ)) / g
-        val tof = (vz0 + sqrt(discriminant)) / gravityMps2
-        if (tof <= 0.0) {
-            return out
-        }
-
-        out.reachesTargetHeight = true
-        out.timeOfFlightSeconds = tof
-        out.landingX = startX + vx * tof
-        out.landingY = startY + vy * tof
-        out.verticalImpactVelocityMps = vz0 - gravityMps2 * tof
-        return out
-    }
+    ): LandingPrediction = BiobuzzBallisticProjection.predictLandingPointFromSpeed(
+        robotPose = robotPose,
+        launchSpeedMps = launchSpeedMps,
+        targetHeightMeters = targetHeightMeters,
+        robotVxMps = robotVxMps,
+        robotVyMps = robotVyMps,
+        nozzleForwardOffsetMeters = nozzleForwardOffsetMeters,
+        nozzleHeightMeters = nozzleHeightMeters,
+        cosElevation = cosElevation,
+        sinElevation = sinElevation,
+        gravityMps2 = gravityMps2,
+        out = out,
+    )
 
     /**
      * Returns `true` when the flywheel has spun up within [voltageTolerance] of [targetFlywheelVoltage]
@@ -405,6 +386,8 @@ class BiobuzzBallisticSolver(
         const val MAX_FLYWHEEL_VOLTAGE: Double = 12.0
         const val MIN_ACTIVE_FLYWHEEL_VOLTAGE: Double = 1.0
         const val DEFAULT_GRAVITY_MPS2: Double = 9.81
+        const val DEFAULT_SOTM_LEAD_SCALE: Double = 1.0
+        const val DEFAULT_FEEDER_LAUNCH_DELAY_SECONDS: Double = 0.0
 
         const val POLLEN_DIAMETER_METERS: Double = 0.07112
         const val NECTAR_DIAMETER_METERS: Double = 0.09144

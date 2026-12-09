@@ -710,6 +710,7 @@ public final class com/areslib/control/assist/SysIdRoutine : java/lang/Enum {
 public final class com/areslib/control/ballistics/BiobuzzBallisticSolver {
 	public static final field BLUE_HIVE_Y_METERS D
 	public static final field Companion Lcom/areslib/control/ballistics/BiobuzzBallisticSolver$Companion;
+	public static final field DEFAULT_FEEDER_LAUNCH_DELAY_SECONDS D
 	public static final field DEFAULT_FIELD_HALF_HYSTERESIS_METERS D
 	public static final field DEFAULT_GRAVITY_MPS2 D
 	public static final field DEFAULT_HEADING_TOLERANCE_RAD D
@@ -717,6 +718,7 @@ public final class com/areslib/control/ballistics/BiobuzzBallisticSolver {
 	public static final field DEFAULT_MAX_LAUNCH_SPEED_MPS D
 	public static final field DEFAULT_NOZZLE_FORWARD_METERS D
 	public static final field DEFAULT_NOZZLE_HEIGHT_METERS D
+	public static final field DEFAULT_SOTM_LEAD_SCALE D
 	public static final field DEFAULT_VOLTAGE_TOLERANCE D
 	public static final field FLOWER_MOUTH_HEIGHT_METERS D
 	public static final field FLOWER_MOUTH_RADIUS_METERS D
@@ -733,8 +735,15 @@ public final class com/areslib/control/ballistics/BiobuzzBallisticSolver {
 	public static final field POLLEN_DIAMETER_METERS D
 	public static final field RED_HIVE_Y_METERS D
 	public fun <init> ()V
+	public fun <init> (D)V
+	public fun <init> (DD)V
+	public fun <init> (DDD)V
+	public fun <init> (DDDD)V
+	public fun <init> (DDDDD)V
 	public fun <init> (DDDDDD)V
-	public synthetic fun <init> (DDDDDDILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (DDDDDDD)V
+	public fun <init> (DDDDDDDD)V
+	public synthetic fun <init> (DDDDDDDDILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public static final fun activeHiveCellCenterX (DI)D
 	public static final fun activeHiveCellCenterX (DID)D
 	public static final fun activeHiveCellCenterX (I)D
@@ -748,6 +757,7 @@ public final class com/areslib/control/ballistics/BiobuzzBallisticSolver {
 	public final fun gateFeederVoltage (DDDDD)D
 	public final fun gateFeederVoltage (DDDDDD)D
 	public static synthetic fun gateFeederVoltage$default (Lcom/areslib/control/ballistics/BiobuzzBallisticSolver;DDDDDDILjava/lang/Object;)D
+	public final fun getFeederLaunchDelaySeconds ()D
 	public final fun getGravityMps2 ()D
 	public final fun getLaunchElevationDegrees ()D
 	public final fun getLaunchElevationRadians ()D
@@ -757,6 +767,7 @@ public final class com/areslib/control/ballistics/BiobuzzBallisticSolver {
 	public final fun getNozzleHeightMeters ()D
 	public final fun getReusableLanding ()Lcom/areslib/control/ballistics/BiobuzzBallisticSolver$LandingPrediction;
 	public final fun getReusableSolution ()Lcom/areslib/control/ballistics/BiobuzzBallisticSolver$BallisticSolution;
+	public final fun getSotmLeadScale ()D
 	public static final fun hiveCellIndexForFieldHalf (D)I
 	public static final fun hiveCellIndexForFieldHalf (DI)I
 	public static final fun hiveCellIndexForFieldHalf (DID)I
@@ -794,7 +805,9 @@ public final class com/areslib/control/ballistics/BiobuzzBallisticSolver {
 	public final fun solveShot (Lcom/areslib/math/geometry/Pose2d;DDDD)Lcom/areslib/control/ballistics/BiobuzzBallisticSolver$BallisticSolution;
 	public final fun solveShot (Lcom/areslib/math/geometry/Pose2d;DDDDD)Lcom/areslib/control/ballistics/BiobuzzBallisticSolver$BallisticSolution;
 	public final fun solveShot (Lcom/areslib/math/geometry/Pose2d;DDDDDLcom/areslib/control/ballistics/BiobuzzBallisticSolver$BallisticSolution;)Lcom/areslib/control/ballistics/BiobuzzBallisticSolver$BallisticSolution;
-	public static synthetic fun solveShot$default (Lcom/areslib/control/ballistics/BiobuzzBallisticSolver;Lcom/areslib/math/geometry/Pose2d;DDDDDLcom/areslib/control/ballistics/BiobuzzBallisticSolver$BallisticSolution;ILjava/lang/Object;)Lcom/areslib/control/ballistics/BiobuzzBallisticSolver$BallisticSolution;
+	public final fun solveShot (Lcom/areslib/math/geometry/Pose2d;DDDDDLcom/areslib/control/ballistics/BiobuzzBallisticSolver$BallisticSolution;D)Lcom/areslib/control/ballistics/BiobuzzBallisticSolver$BallisticSolution;
+	public final fun solveShot (Lcom/areslib/math/geometry/Pose2d;DDDDDLcom/areslib/control/ballistics/BiobuzzBallisticSolver$BallisticSolution;DD)Lcom/areslib/control/ballistics/BiobuzzBallisticSolver$BallisticSolution;
+	public static synthetic fun solveShot$default (Lcom/areslib/control/ballistics/BiobuzzBallisticSolver;Lcom/areslib/math/geometry/Pose2d;DDDDDLcom/areslib/control/ballistics/BiobuzzBallisticSolver$BallisticSolution;DDILjava/lang/Object;)Lcom/areslib/control/ballistics/BiobuzzBallisticSolver$BallisticSolution;
 }
 
 public final class com/areslib/control/ballistics/BiobuzzBallisticSolver$BallisticSolution {

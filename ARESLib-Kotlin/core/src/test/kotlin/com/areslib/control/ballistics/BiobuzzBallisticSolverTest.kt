@@ -193,4 +193,52 @@ class BiobuzzBallisticSolverTest {
         assertEquals(-2.0 + 0.2 + 2.0 * kotlin.math.cos(pitchUp), outXY[0], 1e-10)
         assertEquals(0.3, outXY[1], 1e-10)
     }
+
+    @Test
+    fun `sotm lead scale and feeder launch delay shift virtual target proportionally to robot velocity`() {
+        val solver = BiobuzzBallisticSolver()
+        val pose = Pose2d(-2.05, 0.32385, Rotation2d(0.0))
+        val targetX = BiobuzzBallisticSolver.activeHiveCellCenterX(hivePivotX = 0.0, upwardCellIndex = 0)
+        val targetY = BiobuzzBallisticSolver.RED_HIVE_Y_METERS
+
+        val baseline = solver.solveShot(
+            robotPose = pose,
+            targetX = targetX,
+            targetY = targetY,
+            robotVxMps = 0.0,
+            robotVyMps = 0.6,
+            out = BiobuzzBallisticSolver.BallisticSolution(),
+        )
+        assertTrue(baseline.isValid)
+
+        val scaled = solver.solveShot(
+            robotPose = pose,
+            targetX = targetX,
+            targetY = targetY,
+            robotVxMps = 0.0,
+            robotVyMps = 0.6,
+            out = BiobuzzBallisticSolver.BallisticSolution(),
+            sotmLeadScale = 1.15,
+            feederLaunchDelaySeconds = 0.12,
+        )
+        assertTrue(scaled.isValid)
+        // Extra lead shifts virtualTargetY further negative when strafing +Y.
+        assertTrue(scaled.virtualTargetY < baseline.virtualTargetY - 0.08)
+        assertEquals(
+            targetY - 0.6 * (scaled.timeOfFlightSeconds * 1.15 + 0.12),
+            scaled.virtualTargetY,
+            1e-9,
+        )
+
+        // Out-of-bounds SOTM lead parameters fail closed.
+        val invalid = solver.solveShot(
+            robotPose = pose,
+            targetX = targetX,
+            targetY = targetY,
+            robotVyMps = 0.6,
+            sotmLeadScale = -0.1,
+            feederLaunchDelaySeconds = 0.0,
+        )
+        assertFalse(invalid.isValid)
+    }
 }

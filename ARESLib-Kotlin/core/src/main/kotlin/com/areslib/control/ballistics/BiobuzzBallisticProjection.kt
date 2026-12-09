@@ -55,4 +55,58 @@ internal object BiobuzzBallisticProjection {
         outXY[1] = fieldY
         return true
     }
+
+    fun predictLandingPointFromSpeed(
+        robotPose: Pose2d,
+        launchSpeedMps: Double,
+        targetHeightMeters: Double,
+        robotVxMps: Double,
+        robotVyMps: Double,
+        nozzleForwardOffsetMeters: Double,
+        nozzleHeightMeters: Double,
+        cosElevation: Double,
+        sinElevation: Double,
+        gravityMps2: Double,
+        out: BiobuzzBallisticSolver.LandingPrediction,
+    ): BiobuzzBallisticSolver.LandingPrediction {
+        out.clear()
+        if (!robotPose.x.isFinite() || !robotPose.y.isFinite() || !robotPose.heading.radians.isFinite() ||
+            !launchSpeedMps.isFinite() || launchSpeedMps <= 0.05 ||
+            !targetHeightMeters.isFinite() || !robotVxMps.isFinite() || !robotVyMps.isFinite()
+        ) {
+            return out
+        }
+
+        val heading = robotPose.heading.radians
+        val cosH = cos(heading)
+        val sinH = sin(heading)
+        val startX = robotPose.x + nozzleForwardOffsetMeters * cosH
+        val startY = robotPose.y + nozzleForwardOffsetMeters * sinH
+        val horizSpeed = launchSpeedMps * cosElevation
+        val vx = horizSpeed * cosH + robotVxMps
+        val vy = horizSpeed * sinH + robotVyMps
+        val vz0 = launchSpeedMps * sinElevation
+
+        val apexHeight = nozzleHeightMeters + (vz0 * vz0) / (2.0 * gravityMps2)
+        out.apexHeightMeters = apexHeight
+        out.targetZ = targetHeightMeters
+
+        val deltaZ = targetHeightMeters - nozzleHeightMeters
+        val discriminant = vz0 * vz0 - 2.0 * gravityMps2 * deltaZ
+        if (discriminant <= 0.0) {
+            return out
+        }
+
+        val tof = (vz0 + kotlin.math.sqrt(discriminant)) / gravityMps2
+        if (tof <= 0.0) {
+            return out
+        }
+
+        out.reachesTargetHeight = true
+        out.timeOfFlightSeconds = tof
+        out.landingX = startX + vx * tof
+        out.landingY = startY + vy * tof
+        out.verticalImpactVelocityMps = vz0 - gravityMps2 * tof
+        return out
+    }
 }

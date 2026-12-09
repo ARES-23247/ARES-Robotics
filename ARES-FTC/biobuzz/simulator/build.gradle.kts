@@ -80,6 +80,22 @@ tasks.named<JavaExec>("run") {
     args(argsList)
 }
 
+tasks.register<JavaExec>("runCalibSim") {
+    group = "application"
+    description = "Runs the headless NT4 BIOBUZZ AI shot auto-calibration 3D ballistic simulator."
+    mainClass.set("org.ares.biobuzz.BiobuzzCalibSimServer")
+    classpath = sourceSets.main.get().runtimeClasspath
+    workingDir(rootProject.projectDir)
+    javaLauncher.set(javaToolchains.launcherFor {
+        languageVersion.set(JavaLanguageVersion.of(17))
+    })
+    val argsList = mutableListOf<String>()
+    if (project.hasProperty("calibArgs")) {
+        argsList.addAll(project.property("calibArgs").toString().split(" ").filter { it.isNotBlank() })
+    }
+    args(argsList)
+}
+
 // Optional offline runtime built from this exact example and dependency set.
 tasks.register<Jar>("fatJar") {
     dependsOn("classes")

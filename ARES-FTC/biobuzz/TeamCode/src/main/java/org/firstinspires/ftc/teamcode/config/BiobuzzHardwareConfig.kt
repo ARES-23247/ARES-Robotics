@@ -80,6 +80,11 @@ object BiobuzzHardwareConfig {
     /** Max field-space jump (meters) between confirming frames for the same Hive cluster. */
     @JvmField var cameraConfirmGateMeters: Double = BiobuzzAutoAimController.DEFAULT_CAMERA_CONFIRM_GATE_METERS
 
+    // --- Secondary Front Intake Limelight 3A (pollen ball homing for auto-calib & match intake) ---
+    @JvmField var frontBallLimelightEnabled: Boolean = true
+    @JvmField var frontBallLimelightName: String = "limelight_intake"
+    @JvmField var frontBallLimelightPipelineIndex: Int = 0
+
     // --- Turret Tag Search Sweep (handles drifted odometry & tipped Hive cells) ---
     @JvmField var turretTagSearchEnabled: Boolean = true
     /** Delay (ms) on Stage 1 odometry before starting a bounded turret search sweep when no upright tags appear. */
@@ -108,6 +113,10 @@ object BiobuzzHardwareConfig {
     @JvmField var nozzleHeightMeters: Double = BiobuzzBallisticSolver.DEFAULT_NOZZLE_HEIGHT_METERS
     @JvmField var launchElevationDegrees: Double = BiobuzzBallisticSolver.DEFAULT_LAUNCH_ELEVATION_DEG
     @JvmField var maxLaunchSpeedMps: Double = BiobuzzBallisticSolver.DEFAULT_MAX_LAUNCH_SPEED_MPS
+    /** Calibrated shoot-on-the-move time-of-flight lead multiplier (`1.0` = ideal vacuum ToF). */
+    @JvmField var sotmLeadScale: Double = BiobuzzBallisticSolver.DEFAULT_SOTM_LEAD_SCALE
+    /** Calibrated mechanical feeder release latency in seconds (measured via SOTM strafe calibration). */
+    @JvmField var feederLaunchDelaySeconds: Double = BiobuzzBallisticSolver.DEFAULT_FEEDER_LAUNCH_DELAY_SECONDS
     @JvmField var flywheelEncoderTicksPerRev: Double = BiobuzzFlywheelController.DEFAULT_TICKS_PER_REV
     @JvmField var flywheelGearRatioMotorToWheel: Double = 1.0
     @JvmField var flywheelClosedLoopEnabled: Boolean = true
@@ -130,6 +139,8 @@ object BiobuzzHardwareConfig {
         nozzleHeightMeters = nozzleHeightMeters,
         launchElevationDegrees = launchElevationDegrees,
         maxLaunchSpeedMps = maxLaunchSpeedMps,
+        sotmLeadScale = sotmLeadScale,
+        feederLaunchDelaySeconds = feederLaunchDelaySeconds,
     )
 
     fun createTurretController(): AxonTurretServoController = AxonTurretServoController(
