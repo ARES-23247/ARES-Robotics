@@ -98,14 +98,19 @@ class LimelightBallSensorIO(
                 connected &&
                 result != null &&
                 result.isValid() &&
-                result.getStaleness() <= maxStalenessMs &&
-                limelight.getTimeSinceLastUpdate() <= maxStalenessMs &&
+                result.getPipelineIndex() == pipelineIndex &&
                 result.ta.isFinite() && result.ta > 0.0 &&
                 result.tx.isFinite() && result.ty.isFinite()
             ) {
-                val latency = (result.captureLatency + result.targetingLatency)
-                    .takeIf { it.isFinite() && it >= 0.0 } ?: 0.0
-                val sampleTs = (nowMs - kotlin.math.ceil(latency).toLong()).coerceAtLeast(0L)
+                val stale = result.getStaleness()
+                val linkAge = limelight.getTimeSinceLastUpdate()
+                val capture = result.captureLatency
+                val targeting = result.targetingLatency
+                val age = maxOf(stale, linkAge) + capture + targeting
+                if (stale < 0L || linkAge < 0L || capture < 0.0 || targeting < 0.0 ||
+                    !age.isFinite() || age > maxStalenessMs || age > nowMs
+                ) return cachedReading
+                val sampleTs = nowMs - kotlin.math.ceil(age).toLong()
                 // Limelight tx is positive right; negate to match ARES CCW-positive (left = +).
                 cachedReading.hasTarget = true
                 cachedReading.txRadians = -Math.toRadians(result.tx)

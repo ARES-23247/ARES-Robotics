@@ -17,133 +17,11 @@ import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.sin
 
-/**
- * Hard robot-side field geofence & central Hive keep-out box enforced locally on the Control Hub.
- *
- * Rejects unsafe target poses/segments before motion begins and clamps velocities approaching any
- * perimeter wall or central Hive leg within [boundaryMarginMeters].
- */
-class BiobuzzCalibGeofence(
-    val minXMeters: Double = -1.52,
-    val maxXMeters: Double = 1.52,
-    val minYMeters: Double = -1.52,
-    val maxYMeters: Double = 1.52,
-    val hiveKeepOutHalfX: Double = 0.72,
-    val hiveKeepOutHalfY: Double = 0.68,
-    val boundaryMarginMeters: Double = 0.04,
-) {
-    fun isPointSafe(x: Double, y: Double): Boolean {
-        if (!x.isFinite() || !y.isFinite()) return false
-        if (
-            x < minXMeters + boundaryMarginMeters ||
-            x > maxXMeters - boundaryMarginMeters ||
-            y < minYMeters + boundaryMarginMeters ||
-            y > maxYMeters - boundaryMarginMeters
-        ) {
-            return false
-        }
-        if (abs(x) < hiveKeepOutHalfX && abs(y) < hiveKeepOutHalfY) return false
-        return true
-    }
-
-    fun isSegmentSafe(x0: Double, y0: Double, x1: Double, y1: Double, samples: Int = 24): Boolean {
-        if (!isPointSafe(x0, y0) || !isPointSafe(x1, y1)) return false
-        for (i in 1 until samples) {
-            val t = i.toDouble() / samples.toDouble()
-            val x = x0 + (x1 - x0) * t
-            val y = y0 + (y1 - y0) * t
-            if (!isPointSafe(x, y)) return false
-        }
-        return true
-    }
-
-    /**
-     * Clamps [vxIn]/[vyIn] into [outVxVy] so the robot cannot push past outer walls or into the
-     * central Hive keep-out box. Returns `true` if any clamping occurred.
-     */
-    fun clampVelocity(x: Double, y: Double, vxIn: Double, vyIn: Double, outVxVy: DoubleArray): Boolean {
-        var vx = if (vxIn.isFinite()) vxIn else 0.0
-        var vy = if (vyIn.isFinite()) vyIn else 0.0
-        var clamped = false
-
-        if (x <= minXMeters + boundaryMarginMeters && vx < 0.0) { vx = 0.0; clamped = true }
-        if (x >= maxXMeters - boundaryMarginMeters && vx > 0.0) { vx = 0.0; clamped = true }
-        if (y <= minYMeters + boundaryMarginMeters && vy < 0.0) { vy = 0.0; clamped = true }
-        if (y >= maxYMeters - boundaryMarginMeters && vy > 0.0) { vy = 0.0; clamped = true }
-
-        // Prevent pushing into central Hive keep-out rectangle.
-        val nearHiveX = abs(x) < hiveKeepOutHalfX + boundaryMarginMeters
-        val nearHiveY = abs(y) < hiveKeepOutHalfY + boundaryMarginMeters
-        if (nearHiveX && nearHiveY) {
-            if (abs(x) >= hiveKeepOutHalfX && abs(y) < hiveKeepOutHalfY) {
-                if ((x < 0.0 && vx > 0.0) || (x > 0.0 && vx < 0.0)) { vx = 0.0; clamped = true }
-            } else if (abs(y) >= hiveKeepOutHalfY && abs(x) < hiveKeepOutHalfX) {
-                if ((y < 0.0 && vy > 0.0) || (y > 0.0 && vy < 0.0)) { vy = 0.0; clamped = true }
-            } else {
-                // Corner approach: push away from center only.
-                if (x * vx + y * vy < 0.0) { vx = 0.0; vy = 0.0; clamped = true }
-            }
-        }
-        outVxVy[0] = vx
-        outVxVy[1] = vy
-        return clamped
-    }
-}
-
-/**
- * Software-first shot-fired detector monitoring dual-flywheel RPM dip during a transfer feed pulse.
- *
- * Requires zero extra hopper sensors: detects a ball leaving the flywheels when average RPM drops
- * by at least [dipThresholdRpm] below the pre-feed baseline, or flags `NO_BALL` after [maxFeedPulseMs].
- */
-class FlywheelShotDipDetector(
-    val dipThresholdRpm: Double = 70.0,
-    val maxFeedPulseMs: Long = 700L,
-) {
-    private var armed: Boolean = false
-    private var baselineRpm: Double = 0.0
-    private var startMs: Long = 0L
-    var lastObservedDipRpm: Double = 0.0
-        private set
-
-    fun reset() {
-        armed = false
-        baselineRpm = 0.0
-        startMs = 0L
-        lastObservedDipRpm = 0.0
-    }
-
-    fun arm(currentAvgRpm: Double, nowMs: Long) {
-        armed = true
-        baselineRpm = currentAvgRpm
-        startMs = nowMs
-        lastObservedDipRpm = 0.0
-    }
-
-    enum class Status { IDLE, FEEDING, SHOT_DETECTED, TIMED_OUT_NO_BALL }
-
-    fun update(currentAvgRpm: Double, nowMs: Long, externalShotConfirmed: Boolean = false): Status {
-        if (!armed) return Status.IDLE
-        if (currentAvgRpm > baselineRpm) {
-            baselineRpm = currentAvgRpm
-        }
-        val dip = (baselineRpm - currentAvgRpm).coerceAtLeast(0.0)
-        if (dip > lastObservedDipRpm) lastObservedDipRpm = dip
-        if (externalShotConfirmed || dip >= dipThresholdRpm) {
-            armed = false
-            return Status.SHOT_DETECTED
-        }
-        if (nowMs - startMs >= maxFeedPulseMs) {
-            armed = false
-            return Status.TIMED_OUT_NO_BALL
-        }
-        return Status.FEEDING
-    }
-}
-
 /** Preallocated sensor snapshot consumed by [BiobuzzAutoCalibController.update]. */
 class CalibLoopInputs {
     var nowMs: Long = 0L
+    var motionTimestampMs: Long = -1L
+    var motionValid: Boolean = false
     var poseX: Double = 0.0
     var poseY: Double = 0.0
     var poseHeadingRad: Double = 0.0
@@ -161,6 +39,15 @@ class CalibLoopInputs {
     var turretFeedbackValid: Boolean = true
     var externalShotConfirmed: Boolean = false
     val ballSensor: BallSensorReading = BallSensorReading()
+
+    fun hasFreshFeedback(): Boolean =
+        motionValid && motionTimestampMs > 0L && motionTimestampMs <= nowMs &&
+            nowMs - motionTimestampMs <= 100L &&
+            poseX.isFinite() && poseY.isFinite() && poseHeadingRad.isFinite() &&
+            vxFieldMps.isFinite() && vyFieldMps.isFinite() &&
+            batteryVoltage.isFinite() && batteryVoltage > 0.0 &&
+            flywheelEncodersValid && flywheel1Rpm.isFinite() && flywheel2Rpm.isFinite() &&
+            (!turretEnabled || (turretFeedbackValid && turretAngleRad.isFinite()))
 }
 
 /** Preallocated actuator + NT4 telemetry output produced by [BiobuzzAutoCalibController.update]. */
@@ -230,6 +117,12 @@ class BiobuzzAutoCalibController(
     val reusableOutputs: CalibLoopOutputs = CalibLoopOutputs()
 
     fun reset() {
+        gate.reset()
+        clearSession()
+    }
+
+    private fun clearSession() {
+        lastHiveCellIndex = -1
         activeMissionId = 0L
         activeMissionType = ShotCalibMissionType.IDLE_NEUTRAL
         activeMissionStartMs = 0L
@@ -250,13 +143,15 @@ class BiobuzzAutoCalibController(
     ): CalibLoopOutputs {
         out.clearActuators()
         val nowMs = inputs.nowMs
+        val previousSession = gate.activeSessionId
         val fresh = gate.observe(rawCommandFrame, nowMs, ShotCalibProtocol.MAX_LINEAR_SPEED_MPS)
 
+        if (previousSession != gate.activeSessionId) clearSession()
         if (!fresh || !gate.motionAuthorized) {
             if (activeMissionType != ShotCalibMissionType.IDLE_NEUTRAL) {
                 finishMission(
                     if (gate.missionType == ShotCalibMissionType.IDLE_NEUTRAL && fresh) {
-                        ShotCalibMissionResult.SUCCEEDED
+                        ShotCalibMissionResult.CANCELLED
                     } else {
                         ShotCalibMissionResult.ABORTED_LEASE
                     }
@@ -268,11 +163,28 @@ class BiobuzzAutoCalibController(
 
         // Start a newly commanded mission ID (each mission runs to completion once).
         if (gate.missionId != activeMissionId && gate.missionId != lastCompletedMissionId) {
-            startMission(gate.missionId, gate.missionType, inputs)
+            if (activeMissionId != 0L) finishMission(ShotCalibMissionResult.CANCELLED)
+            if (!inputs.hasFreshFeedback()) {
+                activeMissionId = gate.missionId
+                finishMission(ShotCalibMissionResult.REJECTED_INVALID)
+                gate.reset()
+            } else {
+                startMission(gate.missionId, gate.missionType, inputs)
+            }
         }
 
         if (activeMissionType != ShotCalibMissionType.IDLE_NEUTRAL) {
-            stepActiveMission(inputs, out)
+            if (!inputs.hasFreshFeedback()) {
+                finishMission(ShotCalibMissionResult.REJECTED_INVALID)
+                gate.reset()
+            } else {
+                stepActiveMission(inputs, out)
+                if (activeMissionId == 0L) {
+                    val emitted = out.shotEventEmitted
+                    out.clearActuators()
+                    out.shotEventEmitted = emitted
+                }
+            }
         }
 
         // Final hard geofence velocity safety clamp on every active tick.
@@ -328,6 +240,7 @@ class BiobuzzAutoCalibController(
 
     private fun finishMission(result: ShotCalibMissionResult) {
         lastCompletedMissionId = activeMissionId
+        activeMissionId = 0L
         lastMissionResult = result
         activeMissionType = ShotCalibMissionType.IDLE_NEUTRAL
         feedingActive = false
@@ -525,7 +438,7 @@ class BiobuzzAutoCalibController(
                 if (dist <= 0.06 && abs(hErr) <= headingToleranceRad && aimReady && fwCmd.isReadyToFire) {
                     strafePhase = StrafePhase.STRAFE_AND_FIRE
                 } else {
-                    driveToward(dx, dy, dist, hErr, 0.9, out)
+                    driveToward(dx, dy, dist, hErr, minOf(0.9, strafeSpeed), out)
                 }
             }
             StrafePhase.STRAFE_AND_FIRE -> {
@@ -535,6 +448,11 @@ class BiobuzzAutoCalibController(
                 // Steady velocity along segment + gentle lateral track-keeping correction.
                 out.cmdVxFieldMps = ux * strafeSpeed - (-uy) * (crossErr * 2.0).coerceIn(-0.4, 0.4)
                 out.cmdVyFieldMps = uy * strafeSpeed - (ux) * (crossErr * 2.0).coerceIn(-0.4, 0.4)
+                val speed = hypot(out.cmdVxFieldMps, out.cmdVyFieldMps)
+                if (speed > strafeSpeed) {
+                    out.cmdVxFieldMps *= strafeSpeed / speed
+                    out.cmdVyFieldMps *= strafeSpeed / speed
+                }
 
                 val avgRpm = 0.5 * (inputs.flywheel1Rpm + inputs.flywheel2Rpm)
                 if (!shotFiredInMission && !feedingActive && progress in 0.22..0.86 && aimReady && fwCmd.isReadyToFire) {
@@ -752,7 +670,7 @@ class BiobuzzAutoCalibController(
         maxVel: Double,
         out: CalibLoopOutputs,
     ) {
-        val clampedMax = maxVel.coerceIn(0.1, ShotCalibProtocol.MAX_LINEAR_SPEED_MPS)
+        val clampedMax = maxVel.coerceIn(0.0, ShotCalibProtocol.MAX_LINEAR_SPEED_MPS)
         if (dist > 1e-4) {
             val speed = (dist * 2.4).coerceAtMost(clampedMax)
             out.cmdVxFieldMps = (dx / dist) * speed

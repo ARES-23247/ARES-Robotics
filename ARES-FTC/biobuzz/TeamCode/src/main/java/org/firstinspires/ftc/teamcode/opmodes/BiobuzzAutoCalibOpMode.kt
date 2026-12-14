@@ -10,6 +10,8 @@ import com.areslib.util.RobotClock
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp
 import org.firstinspires.ftc.teamcode.calibration.BiobuzzAutoCalibController
 import org.firstinspires.ftc.teamcode.calibration.CalibLoopInputs
+import org.firstinspires.ftc.teamcode.calibration.readDrive
+import org.firstinspires.ftc.teamcode.calibration.setCalibrationDrive
 import org.firstinspires.ftc.teamcode.config.BiobuzzHardwareConfig
 import org.firstinspires.ftc.teamcode.dsl.AresTeleOpBase
 import org.firstinspires.ftc.teamcode.hardware.BiobuzzStatusLights
@@ -81,17 +83,11 @@ class BiobuzzAutoCalibOpMode : AresTeleOpBase() {
 
             val store = robot.base.store
             val state = store.state
-            val pose = state.drive.poseEstimator.estimatedPose
             val shooterState = BiobuzzShooterSubsystem.state(state)
             val intakeState = BiobuzzIntakeSubsystem.state(state)
             val fwCtrl = calibController.flywheelController
 
-            loopInputs.nowMs = nowMs
-            loopInputs.poseX = pose.x
-            loopInputs.poseY = pose.y
-            loopInputs.poseHeadingRad = pose.heading.radians
-            loopInputs.vxFieldMps = state.drive.xVelocityMetersPerSecond
-            loopInputs.vyFieldMps = state.drive.yVelocityMetersPerSecond
+            loopInputs.readDrive(state.drive, nowMs)
             loopInputs.batteryVoltage = robot.base.powerManager.batteryVoltage
             loopInputs.flywheel1Rpm = fwCtrl.ticksPerSecondToRpm(shooterState.flywheelVelocity)
             loopInputs.flywheel2Rpm = fwCtrl.ticksPerSecondToRpm(shooterState.flywheel2Velocity)
@@ -99,9 +95,9 @@ class BiobuzzAutoCalibOpMode : AresTeleOpBase() {
             loopInputs.intakeCurrentAmps = intakeState.intakeCurrent
             loopInputs.transferCurrentAmps = shooterState.transferCurrent
             loopInputs.isRedAlliance = state.drive.alliance == Alliance.RED
-            loopInputs.turretEnabled = turretHw?.isReadyForControl == true
+            loopInputs.turretEnabled = turretHw != null
             loopInputs.turretAngleRad = turretHw?.controller?.measuredAngleRadians ?: 0.0
-            loopInputs.turretFeedbackValid = turretHw?.isFeedbackHealthy == true
+            loopInputs.turretFeedbackValid = turretHw?.isReadyForControl == true && turretHw.isFeedbackHealthy
             loopInputs.externalShotConfirmed = false
             if (sensorReading != null && sensorReading.isFresh(nowMs)) {
                 loopInputs.ballSensor.hasTarget = true
@@ -123,13 +119,7 @@ class BiobuzzAutoCalibOpMode : AresTeleOpBase() {
             )
 
             // Apply drive, turret, intake, and shooter intents through Redux store.
-            driveIntent.targetXVelocity = out.cmdVxFieldMps
-            driveIntent.targetYVelocity = out.cmdVyFieldMps
-            driveIntent.targetAngularVelocity = out.cmdOmegaRadPerSec
-            driveIntent.timestampMs = nowMs
-            driveIntent.isFieldCentric = true
-            driveIntent.fromHeadingHold = false
-            driveIntent.isXLock = false
+            driveIntent.setCalibrationDrive(loopInputs, out)
             store.dispatch(driveIntent)
 
             if (out.hasTurretTarget && turretHw?.isReadyForControl == true) {

@@ -138,4 +138,35 @@ class ShotCalibFrameGateTest {
         assertFalse(gate.motionAuthorized)
         assertEquals(ShotCalibReceiverStatus.OUT_OF_ORDER, gate.status)
     }
+
+    @Test fun `reset retires the last command and requires a new neutral sequence`() {
+        val gate = ShotCalibFrameGate()
+        val move = frame(seq = 2, missionId = 1, type = ShotCalibMissionType.PARK_SAFE)
+        assertTrue(gate.observe(frame(seq = 1), 1000))
+        assertTrue(gate.observe(move, 1020))
+        gate.reset()
+        assertFalse(gate.observe(move, 1040))
+        assertFalse(gate.motionAuthorized)
+        assertFalse(gate.observe(move.also { it[2] = 3.0 }, 1060))
+        assertTrue(gate.observe(frame(seq = 4), 1080))
+        assertFalse(gate.observe(move.also { it[2] = 5.0 }, 1100))
+        assertTrue(gate.observe(frame(session = 101), 1120))
+        assertTrue(gate.observe(move.also { it[1] = 101.0 }, 1140))
+    }
+
+    @Test fun `a heartbeat cannot change its mission type or destination`() {
+        for (slot in listOf(ShotCalibProtocol.CMD_PARAM_OFFSET, ShotCalibProtocol.CMD_MISSION_TYPE_INDEX)) {
+            val gate = ShotCalibFrameGate()
+            val move = frame(seq = 2, missionId = 1, type = ShotCalibMissionType.GO_TO_POSE,
+                params = doubleArrayOf(-1.0, 1.0, 0.0, 0.5))
+            assertTrue(gate.observe(frame(seq = 1), 1000))
+            assertTrue(gate.observe(move, 1020))
+            move[2] = 3.0
+            assertTrue(gate.observe(move, 1040))
+            move[2] = 4.0
+            move[slot] = if (slot == ShotCalibProtocol.CMD_PARAM_OFFSET) 0.0 else 5.0
+            assertFalse(gate.observe(move, 1060))
+            assertFalse(gate.motionAuthorized)
+        }
+    }
 }

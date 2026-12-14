@@ -2,10 +2,10 @@
   "schemaVersion": 2,
   "scope": "Tracked production Kotlin file sizes; no review or test coverage claim.",
   "summary": {
-    "totalProductionKotlinFiles": 1278,
+    "totalProductionKotlinFiles": 1307,
     "grandfatheredFiles": 14,
     "violationsOverLimit": 0,
-    "microfilesRemaining": 21,
+    "microfilesRemaining": 19,
     "maintainabilityRatchet": "PASS"
   },
   "files": [
@@ -630,6 +630,16 @@
       "isMicrofile": false
     },
     {
+      "path": "ARES-Analytics/app/src/main/kotlin/com/ares/analytics/service/DiagnosticCoachFtcTeleOpAnalyzer.kt",
+      "product": "ARES-Analytics",
+      "lines": 741,
+      "lineLimit": 750,
+      "effectiveLimit": 750,
+      "grandfathered": false,
+      "compliant": true,
+      "isMicrofile": false
+    },
+    {
       "path": "ARES-Analytics/app/src/main/kotlin/com/ares/analytics/service/DiagnosticCoachHealth.kt",
       "product": "ARES-Analytics",
       "lines": 71,
@@ -652,7 +662,7 @@
     {
       "path": "ARES-Analytics/app/src/main/kotlin/com/ares/analytics/service/DiagnosticCoachService.kt",
       "product": "ARES-Analytics",
-      "lines": 58,
+      "lines": 67,
       "lineLimit": 750,
       "effectiveLimit": 750,
       "grandfathered": false,
@@ -872,7 +882,7 @@
     {
       "path": "ARES-Analytics/app/src/main/kotlin/com/ares/analytics/service/GuidedRunAnalysisService.kt",
       "product": "ARES-Analytics",
-      "lines": 406,
+      "lines": 433,
       "lineLimit": 750,
       "effectiveLimit": 750,
       "grandfathered": false,
@@ -1802,7 +1812,7 @@
     {
       "path": "ARES-Analytics/app/src/main/kotlin/com/ares/analytics/service/drivebase/DrivebaseModels.kt",
       "product": "ARES-Analytics",
-      "lines": 543,
+      "lines": 552,
       "lineLimit": 750,
       "effectiveLimit": 750,
       "grandfathered": false,
@@ -2723,6 +2733,16 @@
       "path": "ARES-Analytics/app/src/main/kotlin/com/ares/analytics/ui/components/biobuzz/BiobuzzOverlay.kt",
       "product": "ARES-Analytics",
       "lines": 68,
+      "lineLimit": 750,
+      "effectiveLimit": 750,
+      "grandfathered": false,
+      "compliant": true,
+      "isMicrofile": false
+    },
+    {
+      "path": "ARES-Analytics/app/src/main/kotlin/com/ares/analytics/ui/components/biobuzz/BiobuzzTacticalHud.kt",
+      "product": "ARES-Analytics",
+      "lines": 493,
       "lineLimit": 750,
       "effectiveLimit": 750,
       "grandfathered": false,
@@ -3962,7 +3982,7 @@
     {
       "path": "ARES-Analytics/app/src/main/kotlin/com/ares/analytics/ui/components/drivebase/DrivebaseReviewSections.kt",
       "product": "ARES-Analytics",
-      "lines": 466,
+      "lines": 558,
       "lineLimit": 750,
       "effectiveLimit": 750,
       "grandfathered": false,
@@ -4380,6 +4400,16 @@
       "isMicrofile": false
     },
     {
+      "path": "ARES-Analytics/app/src/main/kotlin/com/ares/analytics/ui/components/routine/BiobuzzRoutineIntegration.kt",
+      "product": "ARES-Analytics",
+      "lines": 361,
+      "lineLimit": 750,
+      "effectiveLimit": 750,
+      "grandfathered": false,
+      "compliant": true,
+      "isMicrofile": false
+    },
+    {
       "path": "ARES-Analytics/app/src/main/kotlin/com/ares/analytics/ui/components/routine/FirstAutonomousTourOverlay.kt",
       "product": "ARES-Analytics",
       "lines": 215,
@@ -4473,6 +4503,16 @@
       "path": "ARES-Analytics/app/src/main/kotlin/com/ares/analytics/ui/components/routine/RoutineTimelineScrubberCard.kt",
       "product": "ARES-Analytics",
       "lines": 453,
+      "lineLimit": 750,
+      "effectiveLimit": 750,
+      "grandfathered": false,
+      "compliant": true,
+      "isMicrofile": false
+    },
+    {
+      "path": "ARES-Analytics/app/src/main/kotlin/com/ares/analytics/ui/components/runanalysis/FtcHardwareCalibrationSummaryCard.kt",
+      "product": "ARES-Analytics",
+      "lines": 414,
       "lineLimit": 750,
       "effectiveLimit": 750,
       "grandfathered": false,
@@ -5112,7 +5152,7 @@
     {
       "path": "ARES-Analytics/app/src/main/kotlin/com/ares/analytics/ui/screens/GuidedRunAnalysisScreen.kt",
       "product": "ARES-Analytics",
-      "lines": 572,
+      "lines": 615,
       "lineLimit": 750,
       "effectiveLimit": 750,
       "grandfathered": false,
@@ -5562,7 +5602,7 @@
     {
       "path": "ARES-Analytics/app/src/main/kotlin/com/ares/analytics/ui/screens/WorkspaceViewModelGraph.kt",
       "product": "ARES-Analytics",
-      "lines": 373,
+      "lines": 376,
       "lineLimit": 750,
       "effectiveLimit": 750,
       "grandfathered": false,
@@ -6462,7 +6502,7 @@
     {
       "path": "ARES-Analytics/app/src/main/kotlin/com/ares/analytics/viewmodel/routine/RoutineEditorModel.kt",
       "product": "ARES-Analytics",
-      "lines": 579,
+      "lines": 580,
       "lineLimit": 750,
       "effectiveLimit": 750,
       "grandfathered": false,
@@ -6542,7 +6582,7 @@
     {
       "path": "ARES-Analytics/app/src/main/kotlin/com/ares/analytics/viewmodel/runanalysis/GuidedRunAnalysisViewModel.kt",
       "product": "ARES-Analytics",
-      "lines": 314,
+      "lines": 425,
       "lineLimit": 750,
       "effectiveLimit": 750,
       "grandfathered": false,
@@ -7852,7 +7892,7 @@
     {
       "path": "ARES-FTC-Starter/TeamCode/src/main/java/org/firstinspires/ftc/teamcode/dsl/AresTeleOpDSL.kt",
       "product": "ARES-FTC-Starter",
-      "lines": 116,
+      "lines": 127,
       "lineLimit": 750,
       "effectiveLimit": 750,
       "grandfathered": false,
@@ -7892,12 +7932,12 @@
     {
       "path": "ARES-FTC-Starter/TeamCode/src/main/java/org/firstinspires/ftc/teamcode/opmodes/ARESStarterTeleOp.kt",
       "product": "ARES-FTC-Starter",
-      "lines": 16,
+      "lines": 26,
       "lineLimit": 750,
       "effectiveLimit": 750,
       "grandfathered": false,
       "compliant": true,
-      "isMicrofile": true
+      "isMicrofile": false
     },
     {
       "path": "ARES-FTC-Starter/TeamCode/src/main/java/org/firstinspires/ftc/teamcode/opmodes/AresRobot.kt",
@@ -7932,7 +7972,7 @@
     {
       "path": "ARES-FTC/TeamCode/src/main/java/org/firstinspires/ftc/teamcode/dsl/AresTeleOpDSL.kt",
       "product": "ARES-FTC",
-      "lines": 114,
+      "lines": 125,
       "lineLimit": 750,
       "effectiveLimit": 750,
       "grandfathered": false,
@@ -8060,24 +8100,164 @@
       "isMicrofile": false
     },
     {
-      "path": "ARES-FTC/biobuzz/TeamCode/src/main/java/org/firstinspires/ftc/teamcode/opmodes/ARESStarterTeleOp.kt",
+      "path": "ARES-FTC/biobuzz/TeamCode/src/main/java/org/firstinspires/ftc/teamcode/auto/BiobuzzAutoTasks.kt",
       "product": "ARES-FTC",
-      "lines": 21,
+      "lines": 386,
       "lineLimit": 750,
       "effectiveLimit": 750,
       "grandfathered": false,
       "compliant": true,
-      "isMicrofile": true
+      "isMicrofile": false
+    },
+    {
+      "path": "ARES-FTC/biobuzz/TeamCode/src/main/java/org/firstinspires/ftc/teamcode/calibration/BiobuzzAutoCalibController.kt",
+      "product": "ARES-FTC",
+      "lines": 716,
+      "lineLimit": 750,
+      "effectiveLimit": 750,
+      "grandfathered": false,
+      "compliant": true,
+      "isMicrofile": false
+    },
+    {
+      "path": "ARES-FTC/biobuzz/TeamCode/src/main/java/org/firstinspires/ftc/teamcode/calibration/BiobuzzCalibDrive.kt",
+      "product": "ARES-FTC",
+      "lines": 41,
+      "lineLimit": 750,
+      "effectiveLimit": 750,
+      "grandfathered": false,
+      "compliant": true,
+      "isMicrofile": false
+    },
+    {
+      "path": "ARES-FTC/biobuzz/TeamCode/src/main/java/org/firstinspires/ftc/teamcode/calibration/BiobuzzCalibGuards.kt",
+      "product": "ARES-FTC",
+      "lines": 128,
+      "lineLimit": 750,
+      "effectiveLimit": 750,
+      "grandfathered": false,
+      "compliant": true,
+      "isMicrofile": false
+    },
+    {
+      "path": "ARES-FTC/biobuzz/TeamCode/src/main/java/org/firstinspires/ftc/teamcode/config/BiobuzzHardwareConfig.kt",
+      "product": "ARES-FTC",
+      "lines": 202,
+      "lineLimit": 750,
+      "effectiveLimit": 750,
+      "grandfathered": false,
+      "compliant": true,
+      "isMicrofile": false
+    },
+    {
+      "path": "ARES-FTC/biobuzz/TeamCode/src/main/java/org/firstinspires/ftc/teamcode/hardware/BiobuzzStatusLights.kt",
+      "product": "ARES-FTC",
+      "lines": 155,
+      "lineLimit": 750,
+      "effectiveLimit": 750,
+      "grandfathered": false,
+      "compliant": true,
+      "isMicrofile": false
+    },
+    {
+      "path": "ARES-FTC/biobuzz/TeamCode/src/main/java/org/firstinspires/ftc/teamcode/hardware/BiobuzzTurretHardware.kt",
+      "product": "ARES-FTC",
+      "lines": 113,
+      "lineLimit": 750,
+      "effectiveLimit": 750,
+      "grandfathered": false,
+      "compliant": true,
+      "isMicrofile": false
+    },
+    {
+      "path": "ARES-FTC/biobuzz/TeamCode/src/main/java/org/firstinspires/ftc/teamcode/opmodes/ARESStarterAuto.kt",
+      "product": "ARES-FTC",
+      "lines": 116,
+      "lineLimit": 750,
+      "effectiveLimit": 750,
+      "grandfathered": false,
+      "compliant": true,
+      "isMicrofile": false
+    },
+    {
+      "path": "ARES-FTC/biobuzz/TeamCode/src/main/java/org/firstinspires/ftc/teamcode/opmodes/ARESStarterTeleOp.kt",
+      "product": "ARES-FTC",
+      "lines": 347,
+      "lineLimit": 750,
+      "effectiveLimit": 750,
+      "grandfathered": false,
+      "compliant": true,
+      "isMicrofile": false
+    },
+    {
+      "path": "ARES-FTC/biobuzz/TeamCode/src/main/java/org/firstinspires/ftc/teamcode/opmodes/BiobuzzAutoCalibOpMode.kt",
+      "product": "ARES-FTC",
+      "lines": 166,
+      "lineLimit": 750,
+      "effectiveLimit": 750,
+      "grandfathered": false,
+      "compliant": true,
+      "isMicrofile": false
+    },
+    {
+      "path": "ARES-FTC/biobuzz/TeamCode/src/main/java/org/firstinspires/ftc/teamcode/opmodes/BiobuzzBringupDiagnosticOpMode.kt",
+      "product": "ARES-FTC",
+      "lines": 318,
+      "lineLimit": 750,
+      "effectiveLimit": 750,
+      "grandfathered": false,
+      "compliant": true,
+      "isMicrofile": false
+    },
+    {
+      "path": "ARES-FTC/biobuzz/TeamCode/src/main/java/org/firstinspires/ftc/teamcode/shooter/BiobuzzFlywheelController.kt",
+      "product": "ARES-FTC",
+      "lines": 521,
+      "lineLimit": 750,
+      "effectiveLimit": 750,
+      "grandfathered": false,
+      "compliant": true,
+      "isMicrofile": false
+    },
+    {
+      "path": "ARES-FTC/biobuzz/TeamCode/src/main/java/org/firstinspires/ftc/teamcode/vision/BiobuzzAutoAimController.kt",
+      "product": "ARES-FTC",
+      "lines": 734,
+      "lineLimit": 750,
+      "effectiveLimit": 750,
+      "grandfathered": false,
+      "compliant": true,
+      "isMicrofile": false
+    },
+    {
+      "path": "ARES-FTC/biobuzz/TeamCode/src/main/java/org/firstinspires/ftc/teamcode/vision/BiobuzzBallSensorIO.kt",
+      "product": "ARES-FTC",
+      "lines": 197,
+      "lineLimit": 750,
+      "effectiveLimit": 750,
+      "grandfathered": false,
+      "compliant": true,
+      "isMicrofile": false
+    },
+    {
+      "path": "ARES-FTC/biobuzz/TeamCode/src/main/java/org/firstinspires/ftc/teamcode/vision/BiobuzzCameraTracking.kt",
+      "product": "ARES-FTC",
+      "lines": 204,
+      "lineLimit": 750,
+      "effectiveLimit": 750,
+      "grandfathered": false,
+      "compliant": true,
+      "isMicrofile": false
     },
     {
       "path": "ARES-FTC/biobuzz/TeamCode/src/main/java/org/firstinspires/ftc/teamcode/vision/BiobuzzTagClusters.kt",
       "product": "ARES-FTC",
-      "lines": 23,
+      "lines": 79,
       "lineLimit": 750,
       "effectiveLimit": 750,
       "grandfathered": false,
       "compliant": true,
-      "isMicrofile": true
+      "isMicrofile": false
     },
     {
       "path": "ARES-FTC/biobuzz/shared/src/main/kotlin/org/ares/biobuzz/BiobuzzField.kt",
@@ -8093,6 +8273,26 @@
       "path": "ARES-FTC/biobuzz/shared/src/main/kotlin/org/ares/biobuzz/BiobuzzTelemetry.kt",
       "product": "ARES-FTC",
       "lines": 37,
+      "lineLimit": 750,
+      "effectiveLimit": 750,
+      "grandfathered": false,
+      "compliant": true,
+      "isMicrofile": false
+    },
+    {
+      "path": "ARES-FTC/biobuzz/simulator/src/main/kotlin/org/ares/biobuzz/BiobuzzCalibSimServer.kt",
+      "product": "ARES-FTC",
+      "lines": 71,
+      "lineLimit": 750,
+      "effectiveLimit": 750,
+      "grandfathered": false,
+      "compliant": true,
+      "isMicrofile": false
+    },
+    {
+      "path": "ARES-FTC/biobuzz/simulator/src/main/kotlin/org/ares/biobuzz/BiobuzzCalibSimWorld.kt",
+      "product": "ARES-FTC",
+      "lines": 501,
       "lineLimit": 750,
       "effectiveLimit": 750,
       "grandfathered": false,
@@ -8188,6 +8388,16 @@
       "grandfathered": false,
       "compliant": true,
       "isMicrofile": false
+    },
+    {
+      "path": "ARESLib-Kotlin/codegen/src/main/kotlin/com/areslib/codegen/DrivetrainFtcCodegenHelpers.kt",
+      "product": "ARESLib-Kotlin",
+      "lines": 24,
+      "lineLimit": 500,
+      "effectiveLimit": 500,
+      "grandfathered": false,
+      "compliant": true,
+      "isMicrofile": true
     },
     {
       "path": "ARESLib-Kotlin/codegen/src/main/kotlin/com/areslib/codegen/DrivetrainKotlinGenerator.kt",
@@ -8590,6 +8800,26 @@
       "isMicrofile": false
     },
     {
+      "path": "ARESLib-Kotlin/core/src/main/kotlin/com/areslib/control/ballistics/BiobuzzBallisticProjection.kt",
+      "product": "ARESLib-Kotlin",
+      "lines": 112,
+      "lineLimit": 500,
+      "effectiveLimit": 500,
+      "grandfathered": false,
+      "compliant": true,
+      "isMicrofile": false
+    },
+    {
+      "path": "ARESLib-Kotlin/core/src/main/kotlin/com/areslib/control/ballistics/BiobuzzBallisticSolver.kt",
+      "product": "ARESLib-Kotlin",
+      "lines": 473,
+      "lineLimit": 500,
+      "effectiveLimit": 500,
+      "grandfathered": false,
+      "compliant": true,
+      "isMicrofile": false
+    },
+    {
       "path": "ARESLib-Kotlin/core/src/main/kotlin/com/areslib/control/drivetrain/HolonomicDriveController.kt",
       "product": "ARESLib-Kotlin",
       "lines": 341,
@@ -8723,6 +8953,16 @@
       "path": "ARESLib-Kotlin/core/src/main/kotlin/com/areslib/control/tuning/PIDFCoefficients.kt",
       "product": "ARESLib-Kotlin",
       "lines": 31,
+      "lineLimit": 500,
+      "effectiveLimit": 500,
+      "grandfathered": false,
+      "compliant": true,
+      "isMicrofile": false
+    },
+    {
+      "path": "ARESLib-Kotlin/core/src/main/kotlin/com/areslib/control/turret/AxonTurretServoController.kt",
+      "product": "ARESLib-Kotlin",
+      "lines": 324,
       "lineLimit": 500,
       "effectiveLimit": 500,
       "grandfathered": false,
@@ -8942,7 +9182,17 @@
     {
       "path": "ARESLib-Kotlin/core/src/main/kotlin/com/areslib/hardware/vision/AprilTagCluster.kt",
       "product": "ARESLib-Kotlin",
-      "lines": 145,
+      "lines": 217,
+      "lineLimit": 500,
+      "effectiveLimit": 500,
+      "grandfathered": false,
+      "compliant": true,
+      "isMicrofile": false
+    },
+    {
+      "path": "ARESLib-Kotlin/core/src/main/kotlin/com/areslib/hardware/vision/AprilTagClusterFmap.kt",
+      "product": "ARESLib-Kotlin",
+      "lines": 242,
       "lineLimit": 500,
       "effectiveLimit": 500,
       "grandfathered": false,
@@ -8952,7 +9202,7 @@
     {
       "path": "ARESLib-Kotlin/core/src/main/kotlin/com/areslib/hardware/vision/CompositeVisionIO.kt",
       "product": "ARESLib-Kotlin",
-      "lines": 244,
+      "lines": 276,
       "lineLimit": 500,
       "effectiveLimit": 500,
       "grandfathered": false,
@@ -8972,7 +9222,7 @@
     {
       "path": "ARESLib-Kotlin/core/src/main/kotlin/com/areslib/hardware/vision/VisionIO.kt",
       "product": "ARESLib-Kotlin",
-      "lines": 71,
+      "lines": 95,
       "lineLimit": 500,
       "effectiveLimit": 500,
       "grandfathered": false,
@@ -10912,7 +11162,7 @@
     {
       "path": "ARESLib-Kotlin/ftc-hardware/src/main/kotlin/com/areslib/ftc/FtcBaseRobot.kt",
       "product": "ARESLib-Kotlin",
-      "lines": 573,
+      "lines": 572,
       "lineLimit": 500,
       "effectiveLimit": 573,
       "grandfathered": true,
@@ -10940,9 +11190,19 @@
       "isMicrofile": false
     },
     {
+      "path": "ARESLib-Kotlin/ftc-hardware/src/main/kotlin/com/areslib/ftc/FtcMecanumFallbackCoordinator.kt",
+      "product": "ARESLib-Kotlin",
+      "lines": 105,
+      "lineLimit": 500,
+      "effectiveLimit": 500,
+      "grandfathered": false,
+      "compliant": true,
+      "isMicrofile": false
+    },
+    {
       "path": "ARESLib-Kotlin/ftc-hardware/src/main/kotlin/com/areslib/ftc/FtcMecanumRobot.kt",
       "product": "ARESLib-Kotlin",
-      "lines": 493,
+      "lines": 465,
       "lineLimit": 500,
       "effectiveLimit": 500,
       "grandfathered": false,
@@ -10962,7 +11222,7 @@
     {
       "path": "ARESLib-Kotlin/ftc-hardware/src/main/kotlin/com/areslib/ftc/FtcMecanumTelemetry.kt",
       "product": "ARESLib-Kotlin",
-      "lines": 40,
+      "lines": 261,
       "lineLimit": 500,
       "effectiveLimit": 500,
       "grandfathered": false,
@@ -11042,7 +11302,7 @@
     {
       "path": "ARESLib-Kotlin/ftc-hardware/src/main/kotlin/com/areslib/ftc/core/FtcHardwareInitializer.kt",
       "product": "ARESLib-Kotlin",
-      "lines": 105,
+      "lines": 114,
       "lineLimit": 500,
       "effectiveLimit": 500,
       "grandfathered": false,
@@ -11072,7 +11332,7 @@
     {
       "path": "ARESLib-Kotlin/ftc-hardware/src/main/kotlin/com/areslib/ftc/drivetrain/FtcOdometrySourceArbiter.kt",
       "product": "ARESLib-Kotlin",
-      "lines": 74,
+      "lines": 93,
       "lineLimit": 500,
       "effectiveLimit": 500,
       "grandfathered": false,
@@ -11152,7 +11412,7 @@
     {
       "path": "ARESLib-Kotlin/ftc-hardware/src/main/kotlin/com/areslib/ftc/drivetrain/PinpointIO.kt",
       "product": "ARESLib-Kotlin",
-      "lines": 346,
+      "lines": 430,
       "lineLimit": 500,
       "effectiveLimit": 500,
       "grandfathered": false,
@@ -11232,7 +11492,7 @@
     {
       "path": "ARESLib-Kotlin/ftc-hardware/src/main/kotlin/com/areslib/ftc/hardware/FtcHardwareMapInitializer.kt",
       "product": "ARESLib-Kotlin",
-      "lines": 100,
+      "lines": 108,
       "lineLimit": 500,
       "effectiveLimit": 500,
       "grandfathered": false,
@@ -11282,7 +11542,7 @@
     {
       "path": "ARESLib-Kotlin/ftc-hardware/src/main/kotlin/com/areslib/ftc/hardware/FtcRevHubIO.kt",
       "product": "ARESLib-Kotlin",
-      "lines": 265,
+      "lines": 271,
       "lineLimit": 500,
       "effectiveLimit": 500,
       "grandfathered": false,
@@ -11332,7 +11592,7 @@
     {
       "path": "ARESLib-Kotlin/ftc-hardware/src/main/kotlin/com/areslib/ftc/hardware/rev/RevI2CSensorManager.kt",
       "product": "ARESLib-Kotlin",
-      "lines": 353,
+      "lines": 357,
       "lineLimit": 500,
       "effectiveLimit": 500,
       "grandfathered": false,
@@ -11362,7 +11622,7 @@
     {
       "path": "ARESLib-Kotlin/ftc-hardware/src/main/kotlin/com/areslib/ftc/photon/AresPhotonCore.kt",
       "product": "ARESLib-Kotlin",
-      "lines": 451,
+      "lines": 454,
       "lineLimit": 500,
       "effectiveLimit": 500,
       "grandfathered": false,
@@ -11422,7 +11682,7 @@
     {
       "path": "ARESLib-Kotlin/ftc-hardware/src/main/kotlin/com/areslib/ftc/runtime/FtcDriveAssistModes.kt",
       "product": "ARESLib-Kotlin",
-      "lines": 30,
+      "lines": 63,
       "lineLimit": 500,
       "effectiveLimit": 500,
       "grandfathered": false,
@@ -11512,7 +11772,17 @@
     {
       "path": "ARESLib-Kotlin/ftc-hardware/src/main/kotlin/com/areslib/ftc/vision/FtcLimelightIO.kt",
       "product": "ARESLib-Kotlin",
-      "lines": 390,
+      "lines": 438,
+      "lineLimit": 500,
+      "effectiveLimit": 500,
+      "grandfathered": false,
+      "compliant": true,
+      "isMicrofile": false
+    },
+    {
+      "path": "ARESLib-Kotlin/ftc-hardware/src/main/kotlin/com/areslib/ftc/vision/FtcLimelightMegaTagClusterEngine.kt",
+      "product": "ARESLib-Kotlin",
+      "lines": 347,
       "lineLimit": 500,
       "effectiveLimit": 500,
       "grandfathered": false,
@@ -11662,7 +11932,7 @@
     {
       "path": "ARESLib-Kotlin/ftc-mocks/src/main/kotlin/com/qualcomm/hardware/gobilda/GoBildaPinpointDriver.kt",
       "product": "ARESLib-Kotlin",
-      "lines": 141,
+      "lines": 211,
       "lineLimit": 500,
       "effectiveLimit": 500,
       "grandfathered": false,
@@ -11672,7 +11942,7 @@
     {
       "path": "ARESLib-Kotlin/ftc-mocks/src/main/kotlin/com/qualcomm/hardware/limelightvision/LimelightMocks.kt",
       "product": "ARESLib-Kotlin",
-      "lines": 100,
+      "lines": 152,
       "lineLimit": 500,
       "effectiveLimit": 500,
       "grandfathered": false,
@@ -11702,7 +11972,7 @@
     {
       "path": "ARESLib-Kotlin/ftc-mocks/src/main/kotlin/com/qualcomm/hardware/lynx/commands/core/LynxCoreCommandMocks.kt",
       "product": "ARESLib-Kotlin",
-      "lines": 35,
+      "lines": 45,
       "lineLimit": 500,
       "effectiveLimit": 500,
       "grandfathered": false,
@@ -12072,7 +12342,7 @@
     {
       "path": "ARESLib-Kotlin/project-schema/src/main/kotlin/com/areslib/drivetrain/DrivetrainDocument.kt",
       "product": "ARESLib-Kotlin",
-      "lines": 370,
+      "lines": 393,
       "lineLimit": 500,
       "effectiveLimit": 500,
       "grandfathered": false,
@@ -12720,6 +12990,26 @@
       "isMicrofile": false
     },
     {
+      "path": "ARESLib-Kotlin/telemetry-schema/src/main/kotlin/com/areslib/telemetry/schema/ShotCalibFrameGate.kt",
+      "product": "ARESLib-Kotlin",
+      "lines": 254,
+      "lineLimit": 500,
+      "effectiveLimit": 500,
+      "grandfathered": false,
+      "compliant": true,
+      "isMicrofile": false
+    },
+    {
+      "path": "ARESLib-Kotlin/telemetry-schema/src/main/kotlin/com/areslib/telemetry/schema/ShotCalibProtocol.kt",
+      "product": "ARESLib-Kotlin",
+      "lines": 126,
+      "lineLimit": 500,
+      "effectiveLimit": 500,
+      "grandfathered": false,
+      "compliant": true,
+      "isMicrofile": false
+    },
+    {
       "path": "ARESLib-Kotlin/telemetry-schema/src/main/kotlin/com/areslib/telemetry/schema/TuningAcknowledgement.kt",
       "product": "ARESLib-Kotlin",
       "lines": 34,
@@ -12782,7 +13072,7 @@
     {
       "path": "templates/ftc/runtime/src/main/kotlin/org/firstinspires/ftc/teamcode/dsl/FtcGeneratedProjectRuntime.kt",
       "product": "templates",
-      "lines": 907,
+      "lines": 916,
       "lineLimit": 1000,
       "effectiveLimit": 1000,
       "grandfathered": false,

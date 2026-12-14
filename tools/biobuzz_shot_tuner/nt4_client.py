@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import secrets
 import struct
 import time
 from typing import Any, Callable, Optional
@@ -12,6 +13,8 @@ import websockets
 from .protocol import (
     BALL_SENSOR_TOPIC,
     COMMAND_FRAME_TOPIC,
+    DEFAULT_LEASE_TIMEOUT_MS,
+    ReceiverStatus,
     HOPPER_HEALTH_TOPIC,
     MissionType,
     RobotStatus,
@@ -219,9 +222,10 @@ class AresNt4CalibClient:
         self._topic_by_id: dict[int, str] = {}
         self._values: dict[str, Any] = {}
 
-        self.session_id: int = int(time.time() * 1000) & 0x7FFFFFFF
-        if self.session_id <= 0:
-            self.session_id = 1
+        self.session_id = secrets.randbelow(2**53 - 1) + 1
+        self._sent_at: dict[int, float] = {}
+        self._ack_at = float("-inf")
+        self._mission_deadline = float("inf")
         self._seq: int = 0
         self._active_mission_id: int = 0
         self._active_mission_type: MissionType = MissionType.IDLE_NEUTRAL
@@ -238,7 +242,29 @@ class AresNt4CalibClient:
     def on_shot_event(self, cb: Callable[[ShotEvent], None]) -> None:
         self._on_shot_callbacks.append(cb)
 
+    @property
+    def fresh_status(self) -> Optional[RobotStatus]:
+        # Use the time the acknowledged command was sent. Delayed or duplicate
+        # telemetry cannot make the round trip look younger than it is.
+        status = self.latest_status
+        if (self._running and status and status.session_id == self.session_id
+                and 0 <= time.monotonic() - self._ack_at < DEFAULT_LEASE_TIMEOUT_MS / 1000):
+            return status
+        return None
+
     async def connect(self) -> None:
+        if self._ws is not None:
+            raise RuntimeError("Already connected")
+        self.session_id = secrets.randbelow(2**53 - 1) + 1
+        self._seq = 0
+        self._sent_at.clear()
+        self._topic_by_id.clear()
+        self._values.clear()
+        self.latest_status = None
+        self.latest_shot_event = None
+        self.latest_sim_observation = None
+        self._ack_at = float("-inf")
+        self.set_mission(0, MissionType.IDLE_NEUTRAL)
         uri = f"ws://{self.host}:{self.port}/nt/biobuzz-shot-tuner"
         self._ws = await websockets.connect(
             uri,
@@ -271,7 +297,7 @@ class AresNt4CalibClient:
                 "params": {
                     "topics": ["ARES/Calib/"],
                     "subuid": 1,
-                    "options": {"prefix": True},
+                    "options": {"prefix": True, "periodic": 0.02},
                 },
             },
         ]
@@ -285,16 +311,14 @@ class AresNt4CalibClient:
         self.set_mission(0, MissionType.IDLE_NEUTRAL, ())
         if self._ws is not None:
             try:
-                await self._send_command_once()
+                await self.request_neutral()
             except Exception:
                 pass
-        for task in (self._hb_task, self._recv_task):
-            if task is not None:
-                task.cancel()
-                try:
-                    await task
-                except asyncio.CancelledError:
-                    pass
+        tasks = [task for task in (self._hb_task, self._recv_task) if task is not None]
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        self._hb_task = self._recv_task = None
         if self._ws is not None:
             await self._ws.close()
             self._ws = None
@@ -304,10 +328,22 @@ class AresNt4CalibClient:
         mission_id: int,
         mission_type: MissionType,
         params: tuple[float, ...] = (),
-    ) -> None:
+        *,
+        deadline: float = float("inf"),
+    ) -> int:
+        """Select the next heartbeat and return the first possible acknowledgement."""
+        self._mission_deadline = deadline
         self._active_mission_id = mission_id
         self._active_mission_type = mission_type
         self._active_params = params
+        return self._seq + 1
+
+    async def request_neutral(self) -> int:
+        first_seq = self.set_mission(0, MissionType.IDLE_NEUTRAL)
+        if self._ws is not None:
+            # Do not wait for the next periodic tick, including on task cancellation.
+            await asyncio.wait_for(self._send_command_once(), DEFAULT_LEASE_TIMEOUT_MS / 1000)
+        return first_seq
 
     async def send_sim_control(self, token: str) -> None:
         if self._ws is None:
@@ -318,8 +354,15 @@ class AresNt4CalibClient:
     async def _send_command_once(self) -> None:
         if self._ws is None:
             return
+        now = time.monotonic()
+        if self._active_mission_type != MissionType.IDLE_NEUTRAL and (
+            self.fresh_status is None or now >= self._mission_deadline
+        ):
+            self.set_mission(0, MissionType.IDLE_NEUTRAL)
         self._seq += 1
-        now_ms = int(time.monotonic() * 1000)
+        self._sent_at[self._seq] = now
+        self._sent_at.pop(self._seq - 64, None)
+        now_ms = int(now * 1000)
         frame = build_command_frame(
             session_id=self.session_id,
             sequence=self._seq,
@@ -337,6 +380,8 @@ class AresNt4CalibClient:
             try:
                 await self._send_command_once()
             except Exception:
+                self.set_mission(0, MissionType.IDLE_NEUTRAL)
+                self._running = False
                 break
             await asyncio.sleep(self.heartbeat_interval_sec)
 
@@ -348,9 +393,10 @@ class AresNt4CalibClient:
                     self._handle_text(message)
                 elif isinstance(message, (bytes, bytearray)):
                     self._handle_binary(bytes(message))
-        except asyncio.CancelledError:
-            raise
-        except Exception:
+        except websockets.ConnectionClosed:
+            pass
+        finally:
+            self.set_mission(0, MissionType.IDLE_NEUTRAL)
             self._running = False
 
     def _handle_text(self, text: str) -> None:
@@ -383,14 +429,26 @@ class AresNt4CalibClient:
             self._values[topic] = val
             if topic == STATUS_FRAME_TOPIC and isinstance(val, list):
                 parsed = RobotStatus.from_array([float(x) for x in val])
-                if parsed is not None:
-                    self.latest_status = parsed
+                if not parsed or parsed.session_id != self.session_id:
+                    continue
+                sent = self._sent_at.get(parsed.last_sequence)
+                if sent is None:
+                    continue
+                if self.latest_status and parsed.last_sequence <= self.latest_status.last_sequence:
+                    # A receiver can expire the last accepted sequence without advancing it.
+                    if (parsed.last_sequence == self.latest_status.last_sequence
+                            and parsed.receiver_status not in (ReceiverStatus.ACTIVE, ReceiverStatus.ARMED_NEUTRAL)):
+                        self.set_mission(0, MissionType.IDLE_NEUTRAL)
+                        self._ack_at = float("-inf")
+                    continue
+                self.latest_status = parsed
+                self._ack_at = sent
             elif topic == SHOT_EVENT_TOPIC and isinstance(val, list):
                 parsed_shot = ShotEvent.from_array([float(x) for x in val])
                 if parsed_shot is not None:
                     prev_seq = self.latest_shot_event.shot_seq if self.latest_shot_event else 0
-                    self.latest_shot_event = parsed_shot
                     if parsed_shot.shot_seq > prev_seq:
+                        self.latest_shot_event = parsed_shot
                         for cb in self._on_shot_callbacks:
                             cb(parsed_shot)
             elif topic == SIM_OBSERVATION_TOPIC and isinstance(val, str):

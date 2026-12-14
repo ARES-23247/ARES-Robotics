@@ -1,5 +1,15 @@
 package org.ares.biobuzz
 
+import com.areslib.Store
+import com.areslib.action.RobotAction
+import com.areslib.ftc.drivetrain.MecanumHardwareIO
+import com.areslib.hardware.HardwareRegistry
+import com.areslib.kinematics.MecanumKinematics
+import com.areslib.sim.model.MecanumRobotDouble
+import com.areslib.util.RobotClock
+import com.qualcomm.robotcore.hardware.DcMotorEx
+import org.firstinspires.ftc.teamcode.calibration.readDrive
+import org.firstinspires.ftc.teamcode.calibration.setCalibrationDrive
 import com.areslib.telemetry.schema.ShotCalibMissionResult
 import com.areslib.telemetry.schema.ShotCalibMissionType
 import com.areslib.telemetry.schema.ShotCalibProtocol
@@ -37,6 +47,137 @@ class BiobuzzAutoCalibTest {
         return f
     }
 
+    private fun sensors() = CalibLoopInputs().apply {
+        poseX = -1.30
+        poseY = -1.00
+        nowMs = 1000L
+        motionTimestampMs = nowMs
+        motionValid = true
+    }
+
+    private fun neutral(session: Long, seq: Long) =
+        cmd(session, seq, 1000L, 0L, ShotCalibMissionType.IDLE_NEUTRAL)
+
+    private fun move(session: Long, seq: Long, speed: Double = 0.5, heading: Double = 0.0) =
+        cmd(session, seq, 1000L, 1L, ShotCalibMissionType.GO_TO_POSE, -0.9, -1.0, heading, speed)
+
+    @Test fun fieldXReachesTheCorrectMecanumWheelsThroughRedux() {
+        try {
+            for ((heading, signs) in listOf(
+                0.0 to listOf(1, 1, 1, 1),
+                Math.PI / 2 to listOf(1, -1, -1, 1),
+                -Math.PI / 2 to listOf(-1, 1, 1, -1),
+                Math.PI to listOf(-1, -1, -1, -1),
+            )) {
+                RobotClock.useMockTime(1000)
+                val map = MecanumRobotDouble().hardwareMap
+                MecanumHardwareIO(map, HardwareRegistry()).use { io ->
+                    io.refresh()
+                    val store = Store()
+                    store.dispatch(RobotAction.PoseUpdate(-1.3, -1.0, heading, 1000L, isReset = true))
+                    val input = CalibLoopInputs()
+                    input.readDrive(store.state.drive.copy(
+                        xVelocityMetersPerSecond = 1.0,
+                        measuredFieldXVelocityMetersPerSecond = 0.2,
+                        measuredFieldYVelocityMetersPerSecond = -0.3,
+                        measuredMotionValid = true,
+                    ), 1020L)
+                    assertEquals(0.2, input.vxFieldMps)
+                    assertEquals(-0.3, input.vyFieldMps)
+                    val ctrl = BiobuzzAutoCalibController()
+                    ctrl.update(neutral(1, 1), input)
+                    val out = ctrl.update(move(1, 2, heading = heading), input)
+                    assertEquals(0.5, out.cmdVxFieldMps, 1e-9)
+                    val intent = RobotAction.JoystickDriveIntent(0.0, 0.0, 0.0)
+                    intent.setCalibrationDrive(input, out)
+                    assertFalse(intent.isFieldCentric)
+                    store.dispatch(intent)
+                    RobotClock.useMockTime(1020)
+                    io.refresh()
+                    io.applyPowerScale(1.0)
+                    io.kV = 1.0
+                    io.drive(store.state.drive, MecanumKinematics(0.35, 0.35), 12.0, 0.02)
+                    listOf("fl", "fr", "rl", "rr").forEachIndexed { i, id ->
+                        assertEquals(0.5 * signs[i], map.get(DcMotorEx::class.java, id).power, 1e-8, "$heading $id")
+                    }
+                }
+            }
+        } finally {
+            RobotClock.useSystemTime()
+        }
+    }
+
+    @Test fun resetAndNeutralCancelWithoutTransferringSuccessToAnotherSession() {
+        val ctrl = BiobuzzAutoCalibController()
+        val input = sensors()
+        ctrl.update(neutral(1, 1), input)
+        val retained = move(1, 2)
+        assertTrue(ctrl.update(retained, input).cmdVxFieldMps > 0.0)
+        ctrl.reset()
+        input.nowMs += 20
+        assertEquals(0.0, ctrl.update(retained, input).cmdVxFieldMps)
+        assertEquals(0.0, ctrl.update(move(1, 3), input).cmdVxFieldMps)
+        ctrl.update(neutral(2, 1), input)
+        assertTrue(ctrl.update(move(2, 2), input).cmdVxFieldMps > 0.0)
+        val stopped = ctrl.update(neutral(2, 3), input)
+        assertEquals(0.0, stopped.cmdVxFieldMps)
+        assertEquals(0.0, stopped.statusFrame[ShotCalibProtocol.STATUS_ACTIVE_MISSION_ID_INDEX])
+        assertEquals(ShotCalibMissionResult.CANCELLED.code.toDouble(), stopped.statusFrame[7])
+        assertEquals(0.0, ctrl.update(neutral(3, 1), input).statusFrame[6])
+        val next = ctrl.update(move(3, 2), input)
+        assertEquals(0.0, next.statusFrame[7])
+        assertTrue(next.cmdVxFieldMps > 0.0)
+    }
+
+    @Test fun changedDestinationCannotBypassRouteOrSpeedLimit() {
+        val ctrl = BiobuzzAutoCalibController()
+        val input = sensors()
+        ctrl.update(neutral(1, 1), input)
+        assertEquals(0.05, ctrl.update(move(1, 2, 0.05), input).cmdVxFieldMps, 1e-10)
+        val altered = move(1, 3, 0.05).apply { this[6] = 0.0; this[7] = 0.0 }
+        assertEquals(0.0, ctrl.update(altered, input).cmdVxFieldMps)
+        assertFalse(ctrl.gate.motionAuthorized)
+    }
+
+    @Test fun invalidFeedbackStopsAndRetiresTheMission() {
+        val faults = listOf<CalibLoopInputs.() -> Unit>(
+            { motionValid = false }, { motionTimestampMs = nowMs - 101 },
+            { motionTimestampMs = nowMs + 1 }, { poseHeadingRad = Double.NaN },
+            { vxFieldMps = Double.POSITIVE_INFINITY }, { turretFeedbackValid = false },
+            { flywheelEncodersValid = false }, { batteryVoltage = Double.NaN },
+        )
+        for (fault in faults) {
+            val ctrl = BiobuzzAutoCalibController()
+            val input = sensors()
+            ctrl.update(neutral(1, 1), input)
+            assertTrue(ctrl.update(move(1, 2), input).cmdVxFieldMps > 0.0)
+            fault(input)
+            val out = ctrl.update(move(1, 3), input)
+            assertEquals(0.0, out.cmdVxFieldMps)
+            assertEquals(ShotCalibMissionResult.REJECTED_INVALID.code.toDouble(), out.statusFrame[7])
+            assertFalse(ctrl.gate.motionAuthorized)
+            assertEquals(0.0, ctrl.update(move(1, 4), sensors()).cmdVxFieldMps)
+        }
+    }
+
+    @Test fun cameraAgeIncludesTransportAndProcessingAndPipelineMustMatch() {
+        val ll = Limelight3A()
+        val io = LimelightBallSensorIO(ll, pipelineIndex = 2, maxStalenessMs = 100)
+        fun read(age: Long, latency: Double, pipeline: Int = 2): Long {
+            ll.simulatedResult = object : LLResult(ta = 2.0, captureLatency = latency) {
+                override fun isValid() = true
+                override fun getStaleness() = age
+                override fun getPipelineIndex() = pipeline
+            }
+            return io.read(2000L).timestampMs
+        }
+        assertEquals(1900L, read(60L, 40.0))
+        assertEquals(-1L, read(60L, 41.0))
+        assertEquals(-1L, read(0L, Double.NaN))
+        assertEquals(-1L, read(0L, 0.0, 1))
+        io.close()
+    }
+
     @Test
     fun `lease expiry mid-strafe neutralizes all actuators within 250ms`() {
         val world = BiobuzzCalibSimWorld()
@@ -51,24 +192,21 @@ class BiobuzzAutoCalibTest {
             -1.30, -0.95, -1.30, 0.95, 0.8, 0.0, 3500.0, 0.0, 1.0, 0.05,
         )
         // Keep refreshing for 10 ticks so robot spins up / accelerates.
+        var retained = strafe
         var lastOut = world.step(strafe)
         repeat(10) {
-            val refresh = cmd(
+            retained = cmd(
                 1L, seq++, world.nowMs, 10L, ShotCalibMissionType.STRAFE_AND_SHOOT,
                 -1.30, -0.95, -1.30, 0.95, 0.8, 0.0, 3500.0, 0.0, 1.0, 0.05,
             )
-            lastOut = world.step(refresh)
+            lastOut = world.step(retained)
         }
         assertTrue(lastOut.flywheel1Voltage > 1.0, "Flywheel should be active during strafe mission")
 
-        // Freeze command (simulate Python laptop process dying) -> must neutralize within 250ms (<= 14 ticks of 20ms).
-        val staleFrame = cmd(
-            1L, seq - 1, world.nowMs, 10L, ShotCalibMissionType.STRAFE_AND_SHOOT,
-            -1.30, -0.95, -1.30, 0.95, 0.8, 0.0, 3500.0, 0.0, 1.0, 0.05,
-        )
-        repeat(14) {
-            lastOut = world.step(staleFrame)
-        }
+        // Freeze the exact last frame. A changed client timestamp would be an immediate rejection.
+        repeat(12) { lastOut = world.step(retained) }
+        assertTrue(lastOut.flywheel1Voltage > 0.0, "240 ms is inside the lease")
+        lastOut = world.step(retained) // 260 ms is the first tick outside the lease.
         assertEquals(0.0, lastOut.cmdVxFieldMps, 1e-9)
         assertEquals(0.0, lastOut.cmdVyFieldMps, 1e-9)
         assertEquals(0.0, lastOut.cmdOmegaRadPerSec, 1e-9)
@@ -145,6 +283,8 @@ class BiobuzzAutoCalibTest {
         val ctrl = BiobuzzAutoCalibController()
         val inp = CalibLoopInputs().apply {
             nowMs = 1000L
+            motionTimestampMs = nowMs
+            motionValid = true
             poseX = -1.40; poseY = -1.10; poseHeadingRad = 0.0
             flywheel1Rpm = 3500.0; flywheel2Rpm = 0.0
         }
@@ -168,6 +308,7 @@ class BiobuzzAutoCalibTest {
         val mockLl = Limelight3A()
         mockLl.simulatedResult = object : LLResult(controlHubTimestampMs = 2000L, ta = 4.2, tx = 12.0, ty = -8.0) {
             override fun isValid(): Boolean = true
+            override fun getPipelineIndex() = 2
         }
         val io = LimelightBallSensorIO(mockLl, pipelineIndex = 2)
         assertEquals(2, mockLl.activePipelineIndex)

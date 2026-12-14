@@ -129,10 +129,12 @@ public final class com/areslib/telemetry/schema/ShotCalibFrameGate {
 	public final fun observe ([DJD)Z
 	public static synthetic fun observe$default (Lcom/areslib/telemetry/schema/ShotCalibFrameGate;[DJDILjava/lang/Object;)Z
 	public final fun param (I)D
+	public final fun reset ()V
 }
 
 public final class com/areslib/telemetry/schema/ShotCalibMissionResult : java/lang/Enum {
 	public static final field ABORTED_LEASE Lcom/areslib/telemetry/schema/ShotCalibMissionResult;
+	public static final field CANCELLED Lcom/areslib/telemetry/schema/ShotCalibMissionResult;
 	public static final field FAULT_SYNC Lcom/areslib/telemetry/schema/ShotCalibMissionResult;
 	public static final field NONE Lcom/areslib/telemetry/schema/ShotCalibMissionResult;
 	public static final field NO_BALL Lcom/areslib/telemetry/schema/ShotCalibMissionResult;

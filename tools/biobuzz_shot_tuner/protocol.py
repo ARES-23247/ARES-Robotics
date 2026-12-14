@@ -59,6 +59,7 @@ class MissionResult(IntEnum):
     NO_BALL = 5
     ABORTED_LEASE = 6
     REJECTED_INVALID = 7
+    CANCELLED = 8
 
 
 def build_command_frame(
@@ -102,7 +103,11 @@ class RobotStatus:
 
     @classmethod
     def from_array(cls, arr: list[float]) -> Optional["RobotStatus"]:
-        if len(arr) < STATUS_VALUE_COUNT:
+        if (
+            len(arr) != STATUS_VALUE_COUNT or arr[0] != VERSION
+            or not all(math.isfinite(v) for v in arr)
+            or not all(0 <= v < 2**53 and int(v) == v for v in arr[1:8])
+        ):
             return None
         try:
             return cls(

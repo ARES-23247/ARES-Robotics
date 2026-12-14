@@ -39,6 +39,8 @@ def generatedAresDrivebaseMainDir = file("${buildDir}/generated/ares/drivebase/k
 
 sourceSets {
     main.kotlin.srcDir generatedAresSubsystemMainDir
+    // Pre-namespace-migration builds wrote the same class under this obsolete path.
+    main.kotlin.exclude 'com/areslib/frc/generated/GeneratedAresProject.kt'
     main.kotlin.srcDir generatedAresDrivebaseMainDir
     test.kotlin.srcDir generatedAresSubsystemTestDir
 }
@@ -396,8 +398,21 @@ tasks.register("verifyAresProject", JavaExec) {
     args drivebaseCodegenArgs
 }
 
-tasks.named("compileKotlin").configure {
+// Check the effective compiler inputs even when an older checkout left generated files behind.
+tasks.register("verifyGeneratedProjectNamespace") {
+    group = "verification"
     dependsOn tasks.named("verifyAresProject")
+    def projectSources = sourceSets.main.kotlin.matching { include "**/GeneratedAresProject.kt" }
+    inputs.files(projectSources)
+    doLast {
+        if (projectSources.files != [generatedAresSource].toSet()) {
+            throw new GradleException("Expected only the Marvin generated project, found " + projectSources.files)
+        }
+    }
+}
+
+tasks.named("compileKotlin").configure {
+    dependsOn tasks.named("verifyGeneratedProjectNamespace")
 }
 tasks.register("verifyNamespaceOwnership") {
     group = "verification"

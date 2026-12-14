@@ -74,7 +74,7 @@ class SimVisionAdapter:
             obs = self.nt4.latest_sim_observation
             if obs and isinstance(obs.get("lastShot"), dict):
                 ls = obs["lastShot"]
-                if int(ls.get("shotSeq", 0)) >= shot.shot_seq:
+                if int(ls.get("shotSeq", 0)) == shot.shot_seq:
                     return ShotGrade(
                         outcome=str(ls.get("outcome", "AMBIGUOUS")),
                         ball_entered_goal=bool(ls.get("ballEnteredGoal", False)),
@@ -97,8 +97,8 @@ class SimVisionAdapter:
 
     def get_floor_balls(self) -> list[FloorBall]:
         obs = self.nt4.latest_sim_observation
-        if not obs:
-            return []
+        if not obs or not isinstance(obs.get("floorBalls"), list):
+            raise RuntimeError("Simulator floor observation unavailable")
         raw = obs.get("floorBalls") or []
         return [FloorBall(int(b["id"]), float(b["x"]), float(b["y"])) for b in raw]
 
@@ -117,6 +117,27 @@ class GoalRoiCalibration:
     # Unit direction of +range (further from robot) in image pixels.
     radial_axis_px: tuple[float, float] = (0.85, -0.52)
     lateral_axis_px: tuple[float, float] = (-0.52, -0.85)
+
+
+def _validated_homography(matrix: Any) -> Any:
+    import numpy as np
+
+    h = np.asarray(matrix, dtype=np.float64)
+    if h.shape != (3, 3) or not np.isfinite(h).all() or np.linalg.matrix_rank(h) != 3:
+        raise ValueError("Expected a finite, nonsingular 3x3 overhead pixel-to-field matrix")
+    # The projective denominator must keep one sign over the entire image.
+    w, height = DEFAULT_OVERHEAD_CAMERA_PROFILE["width"], DEFAULT_OVERHEAD_CAMERA_PROFILE["height"]
+    corners = np.array([[0, 0, 1], [w, 0, 1], [0, height, 1], [w, height, 1]])
+    z = corners @ h[2]
+    if not np.isfinite(z).all() or z.min() <= 0 <= z.max():
+        raise ValueError("Overhead transform is undefined within the image")
+    return h / h[2, 2]
+
+
+def load_homography(path: Path) -> Any:
+    if not path:
+        raise ValueError("Live calibration requires an overhead homography")
+    return _validated_homography(json.loads(path.read_text(encoding="utf-8")))
 
 
 class LiveCameraVisionAdapter:
@@ -143,7 +164,7 @@ class LiveCameraVisionAdapter:
         self.output_dir = output_dir
         self.output_dir.mkdir(parents=True, exist_ok=True)
         self.goal_roi = goal_roi or GoalRoiCalibration((960.0, 420.0), 110.0, 65.0)
-        self.overhead_homography = overhead_homography
+        self.overhead_homography = _validated_homography(overhead_homography)
         self.offline = offline
         self.gemini_model = gemini_model
 
@@ -151,20 +172,35 @@ class LiveCameraVisionAdapter:
         self._ring_lock = threading.Lock()
         self._stop_evt = threading.Event()
 
-        self._goal_cap = cv2.VideoCapture(goal_cam_index, cv2.CAP_DSHOW)
-        self._goal_cap.set(cv2.CAP_PROP_FRAME_WIDTH, DEFAULT_GOAL_CAMERA_PROFILE["width"])
-        self._goal_cap.set(cv2.CAP_PROP_FRAME_HEIGHT, DEFAULT_GOAL_CAMERA_PROFILE["height"])
-        self._goal_cap.set(cv2.CAP_PROP_FPS, DEFAULT_GOAL_CAMERA_PROFILE["fps"])
-        self._goal_cap.set(cv2.CAP_PROP_AUTO_EXPOSURE, 0.25)
-        self._goal_cap.set(cv2.CAP_PROP_EXPOSURE, DEFAULT_GOAL_CAMERA_PROFILE["manual_exposure"])
+        self._goal_cap = None
+        self._overhead_cap = None
+        self._capture_thread = None
+        try:
+            self._goal_cap = cv2.VideoCapture(goal_cam_index, cv2.CAP_DSHOW)
+            self._goal_cap.set(cv2.CAP_PROP_FRAME_WIDTH, DEFAULT_GOAL_CAMERA_PROFILE["width"])
+            self._goal_cap.set(cv2.CAP_PROP_FRAME_HEIGHT, DEFAULT_GOAL_CAMERA_PROFILE["height"])
+            self._goal_cap.set(cv2.CAP_PROP_FPS, DEFAULT_GOAL_CAMERA_PROFILE["fps"])
+            self._goal_cap.set(cv2.CAP_PROP_AUTO_EXPOSURE, 0.25)
+            self._goal_cap.set(cv2.CAP_PROP_EXPOSURE, DEFAULT_GOAL_CAMERA_PROFILE["manual_exposure"])
 
-        self._overhead_cap = cv2.VideoCapture(overhead_cam_index, cv2.CAP_DSHOW)
-        self._overhead_cap.set(cv2.CAP_PROP_FRAME_WIDTH, DEFAULT_OVERHEAD_CAMERA_PROFILE["width"])
-        self._overhead_cap.set(cv2.CAP_PROP_FRAME_HEIGHT, DEFAULT_OVERHEAD_CAMERA_PROFILE["height"])
-        self._overhead_cap.set(cv2.CAP_PROP_AUTOFOCUS, 0)
+            self._overhead_cap = cv2.VideoCapture(overhead_cam_index, cv2.CAP_DSHOW)
+            self._overhead_cap.set(cv2.CAP_PROP_FRAME_WIDTH, DEFAULT_OVERHEAD_CAMERA_PROFILE["width"])
+            self._overhead_cap.set(cv2.CAP_PROP_FRAME_HEIGHT, DEFAULT_OVERHEAD_CAMERA_PROFILE["height"])
+            self._overhead_cap.set(cv2.CAP_PROP_AUTOFOCUS, 0)
 
-        self._capture_thread = threading.Thread(target=self._goal_capture_loop, daemon=True)
-        self._capture_thread.start()
+            if not self._goal_cap.isOpened() or not self._overhead_cap.isOpened():
+                raise RuntimeError("Both goal and overhead cameras must be available")
+            for cap, profile in ((self._goal_cap, DEFAULT_GOAL_CAMERA_PROFILE),
+                                 (self._overhead_cap, DEFAULT_OVERHEAD_CAMERA_PROFILE)):
+                ok, frame = cap.read()
+                if not ok or frame is None or frame.shape[:2] != (profile["height"], profile["width"]):
+                    raise RuntimeError("Camera unavailable or frame size differs from the calibration profile")
+
+            self._capture_thread = threading.Thread(target=self._goal_capture_loop, daemon=True)
+            self._capture_thread.start()
+        except BaseException:
+            self.close()
+            raise
 
     def _goal_capture_loop(self) -> None:
         while not self._stop_evt.is_set():
@@ -186,7 +222,7 @@ class LiveCameraVisionAdapter:
                 if (fire_host_t - 0.25) <= ts <= (fire_host_t + 1.55)
             ]
         if len(clip) < 4:
-            return ShotGrade("NO_BALL_SEEN", False, 0.0, 0.0, 0.0, "Insufficient camera frames", shot.shot_seq)
+            raise RuntimeError("Insufficient goal camera frames to grade the shot")
 
         trail, sheet_path = self._render_annotated_contact_sheet(clip, shot.shot_seq)
         if not self.offline and os.environ.get("GEMINI_API_KEY"):
@@ -305,7 +341,10 @@ class LiveCameraVisionAdapter:
     def get_floor_balls(self) -> list[FloorBall]:
         ok, frame = self._overhead_cap.read()
         if not ok or frame is None or self.overhead_homography is None:
-            return []
+            raise RuntimeError("Overhead image or field calibration unavailable")
+        profile = DEFAULT_OVERHEAD_CAMERA_PROFILE
+        if frame.shape[:2] != (profile["height"], profile["width"]):
+            raise RuntimeError("Overhead frame size no longer matches the calibration")
         cv2 = self._cv2
         np = self._np
         hsv = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)
@@ -323,6 +362,8 @@ class LiveCameraVisionAdapter:
             pt = np.array([[[m["m10"] / m["m00"], m["m01"] / m["m00"]]]], dtype=np.float32)
             field_pt = cv2.perspectiveTransform(pt, self.overhead_homography)[0][0]
             fx, fy = float(field_pt[0]), float(field_pt[1])
+            if not math.isfinite(fx) or not math.isfinite(fy):
+                raise RuntimeError("Invalid floor coordinates from overhead transform")
             # Exclude central Hive and outer walls (keep only safely reachable floor balls).
             if abs(fx) <= 1.48 and abs(fy) <= 1.48 and not (abs(fx) < 0.75 and abs(fy) < 0.70):
                 balls.append(FloorBall(bid, fx, fy))
@@ -331,6 +372,8 @@ class LiveCameraVisionAdapter:
 
     def close(self) -> None:
         self._stop_evt.set()
-        self._capture_thread.join(timeout=1.0)
-        self._goal_cap.release()
-        self._overhead_cap.release()
+        if self._capture_thread is not None and self._capture_thread.is_alive():
+            self._capture_thread.join(timeout=1.0)
+        for cap in (self._goal_cap, self._overhead_cap):
+            if cap is not None:
+                cap.release()

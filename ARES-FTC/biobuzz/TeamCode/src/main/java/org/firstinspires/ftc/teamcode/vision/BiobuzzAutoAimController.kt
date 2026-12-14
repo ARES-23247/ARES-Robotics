@@ -137,8 +137,7 @@ class BiobuzzAutoAimController @JvmOverloads constructor(
         private set
 
     /** Distinct-frame confirmation streak currently accumulated for Stage 2 camera fine-tune. */
-    var cameraConfirmStreak: Int = 0
-        private set
+    val cameraConfirmStreak: Int get() = camera.cameraConfirmStreak
 
     /** True while the turret is actively sweeping or redirecting to locate an upright Hive cell. */
     var isSearchingForTags: Boolean = false
@@ -177,14 +176,7 @@ class BiobuzzAutoAimController @JvmOverloads constructor(
         private set
 
     private val cameraFieldXY = DoubleArray(2)
-    private var hasSmoothedCameraTarget = false
-    private var smoothedCameraX = 0.0
-    private var smoothedCameraY = 0.0
-    private var cameraConfirmed = false
-    private var confirmClusterId: String? = null
-    private var confirmX = 0.0
-    private var confirmY = 0.0
-    private var lastConfirmTimestampMs = Long.MIN_VALUE
+    private val camera = BiobuzzCameraTracking(cameraConfirmFrames, cameraConfirmGateMeters)
     private var searchNoLockStartMs = Long.MIN_VALUE
     private var searchOppositeCellOverride = -1
 
@@ -199,7 +191,7 @@ class BiobuzzAutoAimController @JvmOverloads constructor(
         lastOdometryTargetY = 0.0
         lastCameraCorrectionMeters = 0.0
         lastSelectedCellIndex = -1
-        clearCameraConfirmation()
+        camera.clearCameraConfirmation()
         clearSearchState()
     }
 
@@ -221,18 +213,6 @@ class BiobuzzAutoAimController @JvmOverloads constructor(
         lastNearestClusterAgeMs = Long.MAX_VALUE
     }
 
-    private fun clearCameraConfirmation() {
-        hasSmoothedCameraTarget = false
-        smoothedCameraX = 0.0
-        smoothedCameraY = 0.0
-        cameraConfirmed = false
-        cameraConfirmStreak = 0
-        confirmClusterId = null
-        confirmX = 0.0
-        confirmY = 0.0
-        lastConfirmTimestampMs = Long.MIN_VALUE
-    }
-
     /**
      * Human-readable one-line diagnostic summarizing Stage 2 camera lock or exact rejection reason.
      * Intended for pit telemetry (allocates a `String`; do not call inside a zero-GC control loop).
@@ -242,9 +222,9 @@ class BiobuzzAutoAimController @JvmOverloads constructor(
         val id = lastNearestClusterId
         return when (reason) {
             CameraRejectionReason.NONE ->
-                String.format(java.util.Locale.US, "LOCKED %s (corr=%.2fm)", confirmClusterId ?: id ?: "cluster", lastCameraCorrectionMeters)
+                String.format(java.util.Locale.US, "LOCKED %s (corr=%.2fm)", camera.confirmClusterId ?: id ?: "cluster", lastCameraCorrectionMeters)
             CameraRejectionReason.CONFIRMING_FRAMES ->
-                String.format(java.util.Locale.US, "CONFIRMING %s (%d/%d)", confirmClusterId ?: id ?: "cluster", cameraConfirmStreak, cameraConfirmFrames)
+                String.format(java.util.Locale.US, "CONFIRMING %s (%d/%d)", camera.confirmClusterId ?: id ?: "cluster", cameraConfirmStreak, cameraConfirmFrames)
             CameraRejectionReason.CELL_UPSIDE_DOWN ->
                 String.format(java.util.Locale.US, "REJECT %s UPSIDE_DOWN (up=%.2f<%.2f)", id ?: "cluster", lastNearestClusterUpright, minUprightAlignment)
             CameraRejectionReason.WRONG_ALLIANCE ->
@@ -279,7 +259,7 @@ class BiobuzzAutoAimController @JvmOverloads constructor(
         lastTargetX = odomX
         lastTargetY = odomY
         lastCameraCorrectionMeters = 0.0
-        hasSmoothedCameraTarget = false
+        camera.hasSmoothedCameraTarget = false
 
         val originPose = turretPivotFieldPose(pose)
         val solution = solver.solveShot(
@@ -287,8 +267,8 @@ class BiobuzzAutoAimController @JvmOverloads constructor(
             targetX = odomX,
             targetY = odomY,
             targetZ = BiobuzzBallisticSolver.HIVE_POLLEN_ENTRY_HEIGHT_METERS,
-            robotVxMps = state.drive.xVelocityMetersPerSecond,
-            robotVyMps = state.drive.yVelocityMetersPerSecond,
+            robotVxMps = state.drive.measuredFieldXVelocityMetersPerSecond,
+            robotVyMps = state.drive.measuredFieldYVelocityMetersPerSecond,
             out = out,
         )
         lastAimSource = if (solution.isValid) AimSource.ODOMETRY_FIELD_HALF else AimSource.NONE
@@ -522,8 +502,8 @@ class BiobuzzAutoAimController @JvmOverloads constructor(
             targetX = FLOWER_COORDINATES_METERS[bestIdx][0],
             targetY = FLOWER_COORDINATES_METERS[bestIdx][1],
             targetZ = BiobuzzBallisticSolver.FLOWER_POLLEN_ENTRY_HEIGHT_METERS,
-            robotVxMps = state.drive.xVelocityMetersPerSecond,
-            robotVyMps = state.drive.yVelocityMetersPerSecond,
+            robotVxMps = state.drive.measuredFieldXVelocityMetersPerSecond,
+            robotVyMps = state.drive.measuredFieldYVelocityMetersPerSecond,
             out = out,
         )
     }
@@ -589,8 +569,8 @@ class BiobuzzAutoAimController @JvmOverloads constructor(
     ): BiobuzzBallisticSolver.BallisticSolution {
         val robotPose = state.drive.poseEstimator.estimatedPose
         val originPose = turretPivotFieldPose(robotPose)
-        val vx = state.drive.xVelocityMetersPerSecond
-        val vy = state.drive.yVelocityMetersPerSecond
+        val vx = state.drive.measuredFieldXVelocityMetersPerSecond
+        val vy = state.drive.measuredFieldYVelocityMetersPerSecond
         val isRed = preferRedAlliance ?: (state.drive.alliance == Alliance.RED)
 
         // Stage 1: Alliance + field-half odometry target
@@ -641,34 +621,7 @@ class BiobuzzAutoAimController @JvmOverloads constructor(
             if (cluster == null) {
                 rejection = diagnoseNearestClusterRejection(nearestRaw, nowMs, isRed, maxClusterAgeMs)
             } else {
-                val effectiveCamFwd: Double
-                val effectiveCamLeft: Double
-                val effectiveCamYaw: Double
-                if (cameraMountedOnTurret && turret != null) {
-                    val captureTurretAngle = turret.angleAtTimestamp(cluster.timestampMs)
-                    val ct = cos(captureTurretAngle)
-                    val st = sin(captureTurretAngle)
-                    effectiveCamFwd = turretPivotForwardMeters +
-                        cameraForwardOffsetMeters * ct - cameraLeftOffsetMeters * st
-                    effectiveCamLeft = turretPivotLeftMeters +
-                        cameraForwardOffsetMeters * st + cameraLeftOffsetMeters * ct
-                    effectiveCamYaw = captureTurretAngle + cameraYawOffsetRadians
-                } else {
-                    effectiveCamFwd = cameraForwardOffsetMeters
-                    effectiveCamLeft = cameraLeftOffsetMeters
-                    effectiveCamYaw = cameraYawOffsetRadians
-                }
-
-                if (!BiobuzzBallisticSolver.clusterTargetToFieldXY(
-                        robotPose = robotPose,
-                        clusterTarget = cluster,
-                        cameraForwardOffsetMeters = effectiveCamFwd,
-                        cameraLeftOffsetMeters = effectiveCamLeft,
-                        cameraPitchUpRadians = cameraPitchUpRadians,
-                        cameraYawOffsetRadians = effectiveCamYaw,
-                        outXY = cameraFieldXY,
-                    )
-                ) {
+                if (!projectCluster(robotPose, cluster, turret, cameraFieldXY)) {
                     rejection = CameraRejectionReason.PROJECTION_INVALID
                 } else {
                     val rawCamX = cameraFieldXY[0]
@@ -677,21 +630,12 @@ class BiobuzzAutoAimController @JvmOverloads constructor(
                     val withinSanityBounds = maxDev == null || hypot(rawCamX, rawCamY - hiveY) <= maxDev
                     if (!withinSanityBounds) {
                         rejection = CameraRejectionReason.OUTSIDE_HIVE_SANITY_RADIUS
-                    } else if (!advanceCameraConfirmation(cluster.clusterId, cluster.timestampMs, rawCamX, rawCamY)) {
+                    } else if (!camera.advanceCameraConfirmation(cluster.clusterId, cluster.timestampMs, rawCamX, rawCamY)) {
                         rejection = CameraRejectionReason.CONFIRMING_FRAMES
                     } else {
-                        val camX: Double
-                        val camY: Double
-                        if (hasSmoothedCameraTarget && cameraTargetSmoothingAlpha < 1.0) {
-                            camX = smoothedCameraX + cameraTargetSmoothingAlpha * (rawCamX - smoothedCameraX)
-                            camY = smoothedCameraY + cameraTargetSmoothingAlpha * (rawCamY - smoothedCameraY)
-                        } else {
-                            camX = rawCamX
-                            camY = rawCamY
-                        }
-                        smoothedCameraX = camX
-                        smoothedCameraY = camY
-                        hasSmoothedCameraTarget = true
+                        camera.smooth(rawCamX, rawCamY, cameraTargetSmoothingAlpha)
+                        val camX = camera.smoothedCameraX
+                        val camY = camera.smoothedCameraY
 
                         val refinedX = odomX + cameraFineTuneWeight * (camX - odomX)
                         val refinedY = hiveY + cameraFineTuneWeight * (camY - hiveY)
@@ -721,9 +665,9 @@ class BiobuzzAutoAimController @JvmOverloads constructor(
         // Fallback to Stage 1 odometry solution when tags are out of view, upside down, confirming, or rejected
         lastCameraRejectionReason = rejection
         if (rejection != CameraRejectionReason.CONFIRMING_FRAMES) {
-            clearCameraConfirmation()
+            camera.clearCameraConfirmation()
         } else {
-            hasSmoothedCameraTarget = false
+            camera.hasSmoothedCameraTarget = false
         }
         lastTargetX = odomX
         lastTargetY = hiveY
@@ -739,117 +683,6 @@ class BiobuzzAutoAimController @JvmOverloads constructor(
         )
         lastAimSource = if (odomSolution.isValid) AimSource.ODOMETRY_FIELD_HALF else AimSource.NONE
         return odomSolution
-    }
-
-    private fun advanceCameraConfirmation(
-        clusterId: String,
-        timestampMs: Long,
-        rawCamX: Double,
-        rawCamY: Double,
-    ): Boolean {
-        if (cameraConfirmFrames <= 1) {
-            confirmClusterId = clusterId
-            confirmX = rawCamX
-            confirmY = rawCamY
-            lastConfirmTimestampMs = timestampMs
-            cameraConfirmStreak = 1
-            cameraConfirmed = true
-            return true
-        }
-        // Switching to a different cell (e.g., after a Hive tip) requires fresh confirmation.
-        if (confirmClusterId != clusterId) {
-            confirmClusterId = clusterId
-            confirmX = rawCamX
-            confirmY = rawCamY
-            lastConfirmTimestampMs = timestampMs
-            cameraConfirmStreak = 1
-            cameraConfirmed = false
-            hasSmoothedCameraTarget = false
-            return false
-        }
-        // Re-polling the exact same camera frame does not advance confirmation, but keeps an
-        // already-confirmed lock smoothly active until the next camera frame arrives.
-        if (timestampMs == lastConfirmTimestampMs) {
-            return cameraConfirmed
-        }
-        val jump = hypot(rawCamX - confirmX, rawCamY - confirmY)
-        confirmX = rawCamX
-        confirmY = rawCamY
-        lastConfirmTimestampMs = timestampMs
-        if (jump > cameraConfirmGateMeters) {
-            cameraConfirmStreak = 1
-            cameraConfirmed = false
-            hasSmoothedCameraTarget = false
-            return false
-        }
-        if (cameraConfirmStreak < cameraConfirmFrames) {
-            cameraConfirmStreak++
-        }
-        if (cameraConfirmStreak >= cameraConfirmFrames) {
-            cameraConfirmed = true
-        }
-        return cameraConfirmed
-    }
-
-    private fun diagnoseNearestClusterRejection(
-        nearest: ClusterTargetSnapshot?,
-        nowMs: Long,
-        preferRedAlliance: Boolean,
-        maxAgeMs: Long,
-    ): CameraRejectionReason {
-        if (nearest == null) return CameraRejectionReason.NO_CLUSTER_VISIBLE
-        if (!nearest.isFresh(nowMs, maxAgeMs)) return CameraRejectionReason.STALE_FRAME
-        val isRedCluster = nearest.clusterId.startsWith("red-")
-        if (isRedCluster != preferRedAlliance) return CameraRejectionReason.WRONG_ALLIANCE
-        if (!nearest.isUpright(cameraPitchUpRadians, minUprightAlignment)) {
-            return CameraRejectionReason.CELL_UPSIDE_DOWN
-        }
-        val minHeight = minHiveOpeningHeightMeters
-        if (minHeight != null) {
-            val h = nearest.targetHeightMeters(cameraHeightMeters, cameraPitchUpRadians)
-            if (!h.isFinite() || h < minHeight) return CameraRejectionReason.BELOW_MIN_HEIGHT
-        }
-        return CameraRejectionReason.NO_CLUSTER_VISIBLE
-    }
-
-    private fun turretPivotFieldPose(robotPose: Pose2d): Pose2d {
-        if (turretPivotForwardMeters == 0.0 && turretPivotLeftMeters == 0.0) return robotPose
-        val c = robotPose.heading.cos
-        val s = robotPose.heading.sin
-        return Pose2d(
-            robotPose.x + turretPivotForwardMeters * c - turretPivotLeftMeters * s,
-            robotPose.y + turretPivotForwardMeters * s + turretPivotLeftMeters * c,
-            robotPose.heading,
-        )
-    }
-
-    internal fun selectBestCluster(
-        clusters: List<ClusterTargetSnapshot>,
-        nowMs: Long,
-        preferRedAlliance: Boolean?,
-        maxAgeMs: Long,
-    ): ClusterTargetSnapshot? {
-        var best: ClusterTargetSnapshot? = null
-        val minHeight = minHiveOpeningHeightMeters
-        for (i in clusters.indices) {
-            val c = clusters[i]
-            if (!c.isFresh(nowMs, maxAgeMs)) continue
-            if (!c.isUpright(cameraPitchUpRadians, minUprightAlignment)) continue
-            if (minHeight != null) {
-                val h = c.targetHeightMeters(cameraHeightMeters, cameraPitchUpRadians)
-                if (!h.isFinite() || h < minHeight) continue
-            }
-            if (preferRedAlliance != null) {
-                val isRedCluster = c.clusterId.startsWith("red-")
-                if (isRedCluster != preferRedAlliance) continue
-            }
-            if (best == null || c.contributingTags > best.contributingTags ||
-                (c.contributingTags == best.contributingTags && c.rangeMeters < best.rangeMeters)
-            ) {
-                best = c
-            }
-        }
-        return best
     }
 
     private fun resolveFieldHalfCellIndex(robotX: Double, cellIndexOverride: Int?): Int {

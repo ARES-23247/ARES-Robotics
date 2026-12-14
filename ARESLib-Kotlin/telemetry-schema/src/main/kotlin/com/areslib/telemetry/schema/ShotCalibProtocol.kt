@@ -122,4 +122,5 @@ public enum class ShotCalibMissionResult(public val code: Int) {
     NO_BALL(5),
     ABORTED_LEASE(6),
     REJECTED_INVALID(7),
+    CANCELLED(8),
 }

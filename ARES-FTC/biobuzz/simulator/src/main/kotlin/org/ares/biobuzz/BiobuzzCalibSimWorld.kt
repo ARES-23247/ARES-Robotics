@@ -181,6 +181,8 @@ class BiobuzzCalibSimWorld(
 
         val sensor = ballSensorIO.read(nowMs)
         inputs.nowMs = nowMs
+        inputs.motionTimestampMs = nowMs
+        inputs.motionValid = true
         inputs.poseX = poseX
         inputs.poseY = poseY
         inputs.poseHeadingRad = poseHeadingRad

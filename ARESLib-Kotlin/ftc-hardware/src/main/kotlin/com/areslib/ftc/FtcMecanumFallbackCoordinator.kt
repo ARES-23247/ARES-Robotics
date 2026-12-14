@@ -10,9 +10,8 @@ import com.areslib.math.wrapAngle
 /**
  * Coordinates dead-reckoning fallback odometry for [FtcMecanumRobot] when Pinpoint is unavailable.
  *
- * Refreshes aged motor encoder samples after slow I2C stalls, falls back to differential wheel-encoder
- * heading integration when no Control Hub IMU sample is available, and fails closed to a held pose
- * with `motionMeasurementsValid = false` whenever encoders or IMU readings are non-finite.
+ * Integrates one continuous field heading across IMU dropouts. The first returning
+ * IMU sample only anchors subsequent deltas. Wheel deltas cover the transition.
  */
 internal class FtcMecanumFallbackCoordinator(
     private val mecanumIO: MecanumHardwareIO,
@@ -29,16 +28,15 @@ internal class FtcMecanumFallbackCoordinator(
     private var lastFallbackHeadingTimestampMs: Long = 0L
     private var hasWheelFallbackHeadingBaseline: Boolean = false
 
+    private var previousImuHeading = 0.0
+    private var previousImuValid = false
+
     fun prepare(pose: Pose2d, cachedImuInputs: ImuInputs) {
-        if (cachedImuInputs.timestampMs <= 0L) {
-            wheelFallbackHeadingRadians = pose.heading.radians
-            hasWheelFallbackHeadingBaseline = false
-            cachedImuInputs.headingRadians = wheelFallbackHeadingRadians
-            cachedImuInputs.yawVelocityRadPerSec = 0.0
-            fallbackOdometry.reset(pose, wheelFallbackHeadingRadians)
-        } else {
-            fallbackOdometry.reset(pose, cachedImuInputs.headingRadians)
-        }
+        wheelFallbackHeadingRadians = pose.heading.radians
+        hasWheelFallbackHeadingBaseline = false
+        previousImuHeading = cachedImuInputs.headingRadians
+        previousImuValid = cachedImuInputs.timestampMs > 0L && previousImuHeading.isFinite()
+        fallbackOdometry.reset(pose)
     }
 
     fun getPoseUpdate(
@@ -47,11 +45,6 @@ internal class FtcMecanumFallbackCoordinator(
         configuredTicksPerMeter: Double,
         cachedImuInputs: ImuInputs,
     ): RobotAction.PoseUpdate {
-        if (!allEncodersFinite()) {
-            // A slow Pinpoint I2C timeout (>100 ms) can age out the frame's motor encoder samples
-            // before fallback runs; re-reading once prevents spurious NaN rejections mid-match.
-            mecanumIO.refresh()
-        }
         val flPos = mecanumIO.flIO.position
         val frPos = mecanumIO.frIO.position
         val rlPos = mecanumIO.rlIO.position
@@ -60,6 +53,8 @@ internal class FtcMecanumFallbackCoordinator(
         if (!flPos.isFinite() || !frPos.isFinite() || !rlPos.isFinite() || !rrPos.isFinite() ||
             (hasValidImu && !cachedImuInputs.headingRadians.isFinite())
         ) {
+            // Never integrate through a gap in encoder feedback or mix pose epochs.
+            prepare(estimatedPose, cachedImuInputs)
             return RobotAction.PoseUpdate(
                 xMeters = estimatedPose.x,
                 yMeters = estimatedPose.y,
@@ -73,50 +68,38 @@ internal class FtcMecanumFallbackCoordinator(
         } else {
             defaultTicksPerMeter
         }
-        val rawHeading: Double
-        val angularVelocity: Double
-        if (hasValidImu) {
-            rawHeading = cachedImuInputs.headingRadians
-            angularVelocity = cachedImuInputs.yawVelocityRadPerSec
-        } else {
-            if (hasWheelFallbackHeadingBaseline && timestampMs > lastFallbackHeadingTimestampMs) {
-                val effectiveRadius = (trackWidthMeters + wheelBaseMeters) * 0.5
-                if (effectiveTpm.isFinite() && effectiveTpm > 0.0 && effectiveRadius.isFinite() && effectiveRadius > 1e-6) {
-                    val dFl = (flPos - lastFallbackFlTicks) / effectiveTpm
-                    val dFr = (frPos - lastFallbackFrTicks) / effectiveTpm
-                    val dRl = (rlPos - lastFallbackRlTicks) / effectiveTpm
-                    val dRr = (rrPos - lastFallbackRrTicks) / effectiveTpm
-                    val deltaTheta = (-dFl + dFr - dRl + dRr) / (4.0 * effectiveRadius)
-                    val dtSeconds = (timestampMs - lastFallbackHeadingTimestampMs) / 1000.0
-                    if (deltaTheta.isFinite()) {
-                        wheelFallbackHeadingRadians = wrapAngle(wheelFallbackHeadingRadians + deltaTheta)
-                        cachedImuInputs.headingRadians = wheelFallbackHeadingRadians
-                        cachedImuInputs.yawVelocityRadPerSec = if (dtSeconds > 0.0) deltaTheta / dtSeconds else 0.0
-                    }
+        if (!hasWheelFallbackHeadingBaseline || timestampMs > lastFallbackHeadingTimestampMs) {
+            val delta = when {
+                hasValidImu && previousImuValid -> wrapAngle(cachedImuInputs.headingRadians - previousImuHeading)
+                !hasWheelFallbackHeadingBaseline -> 0.0
+                else -> {
+                    val radius = (trackWidthMeters + wheelBaseMeters) * 0.5
+                    require(radius.isFinite() && radius > 1e-6 && effectiveTpm.isFinite() && effectiveTpm > 0.0)
+                    val left = (flPos - lastFallbackFlTicks) + (rlPos - lastFallbackRlTicks)
+                    val right = (frPos - lastFallbackFrTicks) + (rrPos - lastFallbackRrTicks)
+                    (right - left) / (4.0 * effectiveTpm * radius)
                 }
-            } else {
-                cachedImuInputs.headingRadians = wheelFallbackHeadingRadians
-                cachedImuInputs.yawVelocityRadPerSec = 0.0
             }
+            require(delta.isFinite())
+            wheelFallbackHeadingRadians = wrapAngle(wheelFallbackHeadingRadians + delta)
+            if (!hasValidImu) {
+                cachedImuInputs.yawVelocityRadPerSec = if (hasWheelFallbackHeadingBaseline) {
+                    delta * 1000.0 / (timestampMs - lastFallbackHeadingTimestampMs)
+                } else 0.0
+            }
+            previousImuValid = hasValidImu
+            previousImuHeading = cachedImuInputs.headingRadians
             lastFallbackFlTicks = flPos
             lastFallbackFrTicks = frPos
             lastFallbackRlTicks = rlPos
             lastFallbackRrTicks = rrPos
             lastFallbackHeadingTimestampMs = timestampMs
             hasWheelFallbackHeadingBaseline = true
-            rawHeading = wheelFallbackHeadingRadians
-            angularVelocity = cachedImuInputs.yawVelocityRadPerSec
         }
         return fallbackOdometry.getFallbackPoseUpdate(
             timestampMs, flPos, frPos, rlPos, rrPos,
             configuredTicksPerMeter, defaultTicksPerMeter,
-            rawHeading, angularVelocity,
+            wheelFallbackHeadingRadians, cachedImuInputs.yawVelocityRadPerSec,
         )
     }
-
-    private fun allEncodersFinite(): Boolean =
-        mecanumIO.flIO.position.isFinite() &&
-            mecanumIO.frIO.position.isFinite() &&
-            mecanumIO.rlIO.position.isFinite() &&
-            mecanumIO.rrIO.position.isFinite()
 }

@@ -17,6 +17,7 @@ public class ShotCalibFrameGate(
 ) {
     private var hasSession: Boolean = false
     private var sessionNonce: Long = 0L
+    private var highestMissionId = 0L
     private var lastSequence: Long = -1L
     private var lastClientTimeMs: Long = -1L
     private var lastLeaseRenewalMs: Long = 0L
@@ -41,6 +42,13 @@ public class ShotCalibFrameGate(
         require(timeoutMs > 0L) { "timeoutMs must be positive" }
     }
 
+    /** Revoke control across OpMode stops. Keep sequence history to reject retained frames. */
+    public fun reset() {
+        disarm(ShotCalibReceiverStatus.WAITING_FOR_NEUTRAL)
+        missionId = 0L
+        lastLeaseRenewalMs = 0L
+    }
+
     /** Reads parameter slot `0..9` of the currently authorized mission (0.0 when disarmed). */
     public fun param(index: Int): Double {
         require(index in 0 until ShotCalibProtocol.CMD_PARAM_COUNT)
@@ -54,17 +62,17 @@ public class ShotCalibFrameGate(
         maxLinearSpeedMps: Double = ShotCalibProtocol.MAX_LINEAR_SPEED_MPS,
     ): Boolean {
         if (timestampMs < 0L || timestampMs < lastLeaseRenewalMs) {
-            return reject(ShotCalibReceiverStatus.OUT_OF_ORDER, clearSession = timestampMs < 0L)
+            return reject(ShotCalibReceiverStatus.OUT_OF_ORDER)
         }
         if (neutralHandshakeComplete && !isFresh(timestampMs)) {
-            disarm(ShotCalibReceiverStatus.EXPIRED, clearSession = false)
+            disarm(ShotCalibReceiverStatus.EXPIRED)
         }
         if (
             encodedFrame == null ||
             encodedFrame.size != ShotCalibProtocol.COMMAND_VALUE_COUNT ||
             !maxLinearSpeedMps.isFinite() || maxLinearSpeedMps <= 0.0
         ) {
-            return reject(ShotCalibReceiverStatus.INVALID_FRAME, clearSession = true)
+            return reject(ShotCalibReceiverStatus.INVALID_FRAME)
         }
 
         val session = exactInteger(encodedFrame[ShotCalibProtocol.CMD_SESSION_INDEX], positive = true)
@@ -84,24 +92,25 @@ public class ShotCalibFrameGate(
             session < 0L || sequence < 0L || clientTime < 0L || parsedMissionId < 0L ||
             parsedType == null || !validateParams(parsedType, encodedFrame, speedCap)
         ) {
-            return reject(ShotCalibReceiverStatus.INVALID_FRAME, clearSession = false)
+            return reject(ShotCalibReceiverStatus.INVALID_FRAME)
         }
 
         if (!hasSession || session != sessionNonce) {
-            disarm(ShotCalibReceiverStatus.WAITING_FOR_NEUTRAL, clearSession = false)
+            disarm(ShotCalibReceiverStatus.WAITING_FOR_NEUTRAL)
             hasSession = true
+            highestMissionId = 0L
             sessionNonce = session
             lastSequence = -1L
             lastClientTimeMs = -1L
         }
         if (sequence < lastSequence || clientTime < lastClientTimeMs) {
-            return reject(ShotCalibReceiverStatus.OUT_OF_ORDER, clearSession = false)
+            return reject(ShotCalibReceiverStatus.OUT_OF_ORDER)
         }
         if (sequence == lastSequence) {
-            return if (sameRawFrame(encodedFrame) && isFresh(timestampMs)) {
+            return if (neutralHandshakeComplete && sameRawFrame(encodedFrame) && isFresh(timestampMs)) {
                 true
             } else {
-                reject(ShotCalibReceiverStatus.OUT_OF_ORDER, clearSession = false)
+                reject(ShotCalibReceiverStatus.OUT_OF_ORDER)
             }
         }
 
@@ -121,10 +130,26 @@ public class ShotCalibFrameGate(
         }
 
         if (!neutralHandshakeComplete) {
-            disarm(ShotCalibReceiverStatus.WAITING_FOR_NEUTRAL, clearSession = false)
+            disarm(ShotCalibReceiverStatus.WAITING_FOR_NEUTRAL)
             return false
         }
 
+        // An ID belongs to exactly one immutable mission in a session. Only a
+        // byte-identical payload may renew it. A neutral or fault retires the ID.
+        if (parsedMissionId <= 0L || parsedMissionId < highestMissionId) {
+            return reject(ShotCalibReceiverStatus.OUT_OF_ORDER)
+        }
+        if (parsedMissionId == highestMissionId) {
+            if (!motionAuthorized || parsedType != missionType) {
+                return reject(ShotCalibReceiverStatus.INVALID_FRAME)
+            }
+            for (i in activeParams.indices) {
+                if (activeParams[i] != encodedFrame[ShotCalibProtocol.CMD_PARAM_OFFSET + i]) {
+                    return reject(ShotCalibReceiverStatus.INVALID_FRAME)
+                }
+            }
+        }
+        highestMissionId = parsedMissionId
         lastLeaseRenewalMs = timestampMs
         missionId = parsedMissionId
         missionType = parsedType
@@ -193,23 +218,17 @@ public class ShotCalibFrameGate(
         return elapsed in 0L..timeoutMs
     }
 
-    private fun reject(newStatus: ShotCalibReceiverStatus, clearSession: Boolean): Boolean {
-        disarm(newStatus, clearSession)
+    private fun reject(newStatus: ShotCalibReceiverStatus): Boolean {
+        disarm(newStatus)
         return false
     }
 
-    private fun disarm(newStatus: ShotCalibReceiverStatus, clearSession: Boolean) {
+    private fun disarm(newStatus: ShotCalibReceiverStatus) {
         motionAuthorized = false
         neutralHandshakeComplete = false
         missionType = ShotCalibMissionType.IDLE_NEUTRAL
         activeParams.fill(0.0)
         status = newStatus
-        if (clearSession) {
-            hasSession = false
-            sessionNonce = 0L
-            lastSequence = -1L
-            lastClientTimeMs = -1L
-        }
     }
 
     private fun sameRawFrame(encodedFrame: DoubleArray): Boolean {
