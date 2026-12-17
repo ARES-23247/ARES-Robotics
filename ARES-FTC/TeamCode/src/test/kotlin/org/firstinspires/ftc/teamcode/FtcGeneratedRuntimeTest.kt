@@ -366,10 +366,11 @@ class GeneratedDriveCommandTest {
         assertTrue(runtime.contains("GeneratedProjectControlRuntime"))
         assertTrue(runtime.contains("GeneratedAresProject.runtimeDefinition"))
         assertFalse(runtime.contains("private val directTaskExecutor"))
-        val autoHost = java.io.File(
-            root,
-            "TeamCode/src/main/java/org/firstinspires/ftc/teamcode/dsl/AresAutoDSL.kt",
-        ).readText()
+        val adapters = requireNotNull(runtimeFile.parentFile)
+        val autoHost = adapters.resolve("AresAutoDSL.kt").readText()
+        val teleOpHost = adapters.resolve("AresTeleOpDSL.kt").readText()
+        assertTrue(teleOpHost.contains("FtcTeleOpBase<AresRobot>"))
+        assertFalse(teleOpHost.contains("override fun loop()"))
         assertTrue(autoHost.contains("FtcGeneratedAutonomousOpMode"))
         assertFalse(autoHost.contains("override fun loop()"))
         assertFalse(java.io.File(root, "TeamCode/src/main/java/org/firstinspires/ftc/teamcode/generated").exists())

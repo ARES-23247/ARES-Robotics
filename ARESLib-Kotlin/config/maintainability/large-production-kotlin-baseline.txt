@@ -12,5 +12,3 @@ ftc-hardware/src/main/kotlin/com/areslib/ftc/FtcBaseRobot.kt=573
 ftc-hardware/src/main/kotlin/com/areslib/ftc/runtime/FtcGeneratedAutonomousOpMode.kt=541
 project-schema/src/main/kotlin/com/areslib/subsystem/SubsystemDocument.kt=595
 project-schema/src/main/kotlin/com/areslib/superstructure/SuperstructureDocument.kt=723
-simulator/src/main/kotlin/com/areslib/sim/DesktopSimLauncher.kt=653
-simulator/src/main/kotlin/com/areslib/sim/infra/SimGamepadManager.kt=582

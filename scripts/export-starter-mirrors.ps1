@@ -46,8 +46,8 @@ $templates = @(
     @{ Name = 'ARES-Lightbot-Example'; Source = Join-Path $workspaceRoot 'ARES-FTC' },
     @{ Name = 'ARES-BIOBUZZ-Example'; Source = Join-Path $workspaceRoot 'ARES-FTC-Starter'; Overlay = Join-Path $workspaceRoot 'ARES-FTC/biobuzz' }
 )
-$ftcRuntimeRelativePath = 'TeamCode/src/main/java/org/firstinspires/ftc/teamcode/dsl/FtcGeneratedProjectRuntime.kt'
-$ftcRuntimeSource = Join-Path $workspaceRoot 'templates/ftc/runtime/src/main/kotlin/org/firstinspires/ftc/teamcode/dsl/FtcGeneratedProjectRuntime.kt'
+$ftcDsl = 'org/firstinspires/ftc/teamcode/dsl'
+$ftcRuntimeRoot = Join-Path $workspaceRoot "templates/ftc/runtime/src/main/kotlin/$ftcDsl"
 $biobuzzFieldSource = Join-Path $workspaceRoot 'ARES-FTC/biobuzz/shared/src/main/resources/field-presets/ftc/2026-2027-biobuzz.json'
 $xrpRuntimeSource = Join-Path $workspaceRoot 'ARESLib-Kotlin/ares-micro/ares_micro'
 
@@ -109,7 +109,11 @@ foreach ($template in $templates) {
     }
     if ($template.Name -in @('ARES-FTC-Starter', 'ARES-Lightbot-Example', 'ARES-BIOBUZZ-Example')) {
         $sharedInputs['build-logic/ftc-teamcode.gradle'] = Join-Path $workspaceRoot 'build-logic/ftc-teamcode.gradle'
-        $sharedInputs[$ftcRuntimeRelativePath] = $ftcRuntimeSource
+        foreach ($adapter in @('FtcGeneratedProjectRuntime.kt', 'AresAutoDSL.kt', 'AresTeleOpDSL.kt')) {
+            $entry = "TeamCode/src/main/java/$ftcDsl/$adapter"
+            if ($sourceHashes.Contains($entry)) { throw "Duplicate FTC lifecycle adapter: $entry" }
+            $sharedInputs[$entry] = Join-Path $ftcRuntimeRoot $adapter
+        }
     }
     if ($template.Name -eq 'ARES-BIOBUZZ-Example') {
         $sharedInputs['TeamCode/src/main/assets/paths/field.json'] = $biobuzzFieldSource

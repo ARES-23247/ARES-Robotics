@@ -437,6 +437,48 @@ class RobotProjectTemplateServiceTest {
     }
 
     @Test
+    fun `archive byte limit applies across entries and allows an exact fit`() {
+        val root = Files.createTempDirectory("ares-byte-limit").toFile()
+        try {
+            val first = File(root, "first")
+            val second = File(root, "second")
+            val bytes = byteArrayOf(1, 2, 3)
+            val remaining = 5L - bytes.inputStream().copyBounded(first, 5L, "too large")
+            assertEquals(2L, remaining)
+            val failure = assertFailsWith<IllegalStateException> {
+                bytes.inputStream().copyBounded(second, remaining, "too large")
+            }
+            assertEquals("too large", failure.message)
+            assertEquals(0L, second.length())
+            assertEquals(2L, byteArrayOf(4, 5).inputStream().copyBounded(second, remaining, "too large"))
+            assertEquals(5L, first.length() + second.length())
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `damaged bundled archive cannot enter the offline cache or fall through to a download`() {
+        val root = Files.createTempDirectory("ares-bundle-check").toFile()
+        try {
+            val cache = File(root, "cache")
+            val template = template(validFtcArchive()).copy(bundledResourcePath = "/fixture.zip")
+            val archives = VerifiedTemplateArchives(
+                cache,
+                archiveDownloader = { _, _ -> error("Unexpected download") },
+                bundledResourceLoader = { "corrupt".byteInputStream() },
+            )
+            val failure = assertFailsWith<IllegalStateException> {
+                archives.unpack(template, File(root, "staging")) {}
+            }
+            assertTrue(failure.message.orEmpty().contains("SHA-256"))
+            assertTrue(cache.listFiles().orEmpty().isEmpty())
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
     fun `hash mismatch and zip slip both leave destination absent`() = runBlocking {
         val root = Files.createTempDirectory("ares-project-reject-test").toFile()
         try {

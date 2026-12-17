@@ -609,3 +609,16 @@ the follower, not a timed or angularly constrained turn trajectory. Parsed paths
 their explicit rotation-anchor/zone precedence; coincident parsed anchors do not define
 a temporal rotation sequence. Spatial sample, arc-length and continuous curvature limits
 remain as documented on the spline profiler.
+
+## FTC simulation startup and verification
+
+TeleOp starts at the configured physics spawn. Autonomous starts at its authored pose, including
+the origin. Reset the robot once per synchronization through FtcBaseRobot.resetPose so Pinpoint,
+fallback odometry and the Redux estimator share the same reference. During motion, compare the
+pre-step truth with the estimate in the same packed simulator frame. The run summary reports
+the RMS errors for those paired samples in meters and wrapped radians. Missing samples and
+unavailable motor current produce JSON null values.
+
+The red FTC driver faces field +Y. To request field (x, y), the verification runner sends
+(forward, left) = (y, -x) in the leased drive frame and preserves CCW rotation. The OpMode
+applies its own alliance mapping. Direct OpMode launch owns INIT and START.

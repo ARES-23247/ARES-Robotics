@@ -38,6 +38,8 @@ class StarterExportTest(unittest.TestCase):
         self.write('build-logic/ares-versioning.gradle', '// shared version resolution\n')
         self.write('build-logic/ftc-teamcode.gradle', '// FTC build logic\n')
         self.write(FTC_RUNTIME, '// canonical FTC runtime\n')
+        for name in ('AresAutoDSL.kt', 'AresTeleOpDSL.kt'):
+            self.write(str(Path(FTC_RUNTIME).with_name(name)), f'// shared {name}\n')
         self.write(RUNTIME + '/__init__.py', '# canonical XRP runtime\n')
         self.write(RUNTIME + '/controller.py', 'VALUE = 1\n')
         for template in ('ARES-FTC-Starter', 'ARES-FRC-Starter', 'ARES-XRP-Starter', 'ARES-FTC'):
@@ -92,6 +94,16 @@ class StarterExportTest(unittest.TestCase):
             self.assertFalse((self.output / name / relative).exists())
         self.export(check=True)
         (self.output / 'ARES-BIOBUZZ-Example' / relative).write_text('// drift\n')
+        self.export(check=True, succeeds=False)
+
+    def test_ftc_lifecycle_adapters_export_once_without_overwriting_consumer_files(self):
+        self.export()
+        dsl = Path('TeamCode/src/main/java/org/firstinspires/ftc/teamcode/dsl')
+        for name in ('AresAutoDSL.kt', 'AresTeleOpDSL.kt'):
+            for product in ('ARES-FTC-Starter', 'ARES-Lightbot-Example', 'ARES-BIOBUZZ-Example'):
+                self.assertEqual((self.output / product / dsl / name).read_text(), f'// shared {name}\n')
+        self.write(f'ARES-FTC/biobuzz/{dsl.as_posix()}/AresTeleOpDSL.kt', '// season conflict\n')
+        self.git('add', '.')
         self.export(check=True, succeeds=False)
 
     def test_tracked_unicode_and_space_paths_survive_git_enumeration(self):

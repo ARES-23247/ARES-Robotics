@@ -22,22 +22,12 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import java.io.BufferedInputStream
-import java.io.BufferedOutputStream
 import java.io.File
-import java.io.FileOutputStream
-import java.io.IOException
 import java.io.InputStream
-import java.net.HttpURLConnection
-import java.net.URL
-import java.nio.file.CopyOption
-import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.Path
-import java.nio.file.StandardCopyOption
 import java.nio.file.StandardOpenOption
-import java.util.zip.ZipInputStream
 
 private val PROJECT_TEMPLATE_JSON = Json {
     prettyPrint = true
@@ -125,9 +115,9 @@ internal data class RobotProjectTemplateProvenance(
  * existing directory or user-owned source is ever merged, deleted, or overwritten.
  */
 class RobotProjectTemplateService(
-    private val cacheDirectory: File = AppDataPaths.file("project-templates"),
+    cacheDirectory: File = AppDataPaths.file("project-templates"),
     templates: List<RobotProjectTemplate> = OFFICIAL_PROJECT_TEMPLATES,
-    private val archiveDownloader: (RobotProjectTemplate, File) -> Unit = ::downloadArchive,
+    archiveDownloader: (RobotProjectTemplate, File) -> Unit = ::downloadTemplateArchive,
     private val bundledResourceLoader: (String) -> InputStream? = { resourcePath ->
         RobotProjectTemplateService::class.java.getResourceAsStream(resourcePath)
     },
@@ -136,6 +126,7 @@ class RobotProjectTemplateService(
         publishProjectDirectory(staging, destination)
     },
 ) {
+    private val archives = VerifiedTemplateArchives(cacheDirectory, archiveDownloader, bundledResourceLoader)
     private val templatesByLeagueAndKind = templates.associateBy { it.league to it.kind }.also { indexed ->
         require(indexed.size == templates.size) { "Each league/template-kind pair must be unique." }
     }
@@ -191,9 +182,7 @@ class RobotProjectTemplateService(
         var published = false
         try {
             onProgress("Checking the verified ${initialPlan.template.displayName} starter…")
-            val (archive, source) = obtainVerifiedArchive(initialPlan.template, onProgress)
-            onProgress("Unpacking the starter into a protected staging folder…")
-            extractArchive(archive, staging)
+            val source = archives.unpack(initialPlan.template, staging, onProgress)
             validateTemplateAresVersion(staging, initialPlan.template)
             personalizeProject(staging, request, initialPlan.template)
             request.initialFieldPresetResourcePath?.let { resourcePath ->
@@ -220,58 +209,6 @@ class RobotProjectTemplateService(
         } finally {
             if (!published && staging.exists()) staging.deleteRecursively()
         }
-    }
-
-    private fun obtainVerifiedArchive(
-        template: RobotProjectTemplate,
-        onProgress: (String) -> Unit,
-    ): Pair<File, RobotProjectTemplateSource> {
-        cacheDirectory.mkdirs()
-        check(cacheDirectory.isDirectory) { "ARES could not create its project-template cache." }
-        val cacheFile = File(cacheDirectory, "${template.id}-${template.revision}.zip")
-        if (cacheFile.isFile && Sha256.fileHex(cacheFile) == template.archiveSha256) {
-            return cacheFile to RobotProjectTemplateSource.VERIFIED_CACHE
-        }
-        if (cacheFile.exists() && !cacheFile.delete()) {
-            error("A damaged cached starter could not be removed. Delete ${cacheFile.path}, then try again.")
-        }
-
-        template.bundledResourcePath?.let { resourcePath ->
-            val bundled = bundledResourceLoader(resourcePath)
-            if (bundled != null) {
-                onProgress("Preparing the installer-bundled ${template.displayName} starter…")
-                writeFileAtomically(cacheFile) { temporary ->
-                    bundled.use { input ->
-                        BufferedOutputStream(FileOutputStream(temporary)).use { output ->
-                            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                            var total = 0L
-                            while (true) {
-                                val read = input.read(buffer)
-                                if (read < 0) break
-                                total += read
-                                check(total <= MAX_ARCHIVE_BYTES) { "The bundled starter exceeded the safe archive limit." }
-                                output.write(buffer, 0, read)
-                            }
-                        }
-                    }
-                    val actualHash = Sha256.fileHex(temporary)
-                    check(actualHash == template.archiveSha256) {
-                        "The installer-bundled starter did not match its reviewed SHA-256. Reinstall ARES Robotics Studio before creating a project."
-                    }
-                }
-                return cacheFile to RobotProjectTemplateSource.VERIFIED_BUNDLED
-            }
-        }
-
-        onProgress("Downloading the pinned ${template.displayName} starter once for offline reuse…")
-        writeFileAtomically(cacheFile) { temporary ->
-            archiveDownloader(template, temporary)
-            val actualHash = Sha256.fileHex(temporary)
-            check(actualHash == template.archiveSha256) {
-                "The downloaded starter did not match its reviewed SHA-256. Expected ${template.archiveSha256}; got $actualHash."
-            }
-        }
-        return cacheFile to RobotProjectTemplateSource.VERIFIED_DOWNLOAD
     }
 
     private fun personalizeProject(
@@ -506,37 +443,6 @@ class RobotProjectTemplateService(
             return "team${teamId.filter(Char::isDigit)}-${robot.ifBlank { "robot" }}".take(64)
         }
 
-        private fun downloadArchive(template: RobotProjectTemplate, destination: File) {
-            val connection = URL(template.archiveUrl).openConnection() as HttpURLConnection
-            connection.instanceFollowRedirects = true
-            connection.connectTimeout = 15_000
-            connection.readTimeout = 60_000
-            connection.setRequestProperty("Accept", "application/zip")
-            connection.setRequestProperty("User-Agent", "ARES-Analytics/${template.aresVersion}")
-            try {
-                check(connection.responseCode in 200..299) {
-                    "The official starter download failed with HTTP ${connection.responseCode}. Check the internet connection and try again."
-                }
-                val announcedLength = connection.contentLengthLong
-                check(announcedLength < 0 || announcedLength <= MAX_ARCHIVE_BYTES) { "The starter archive is unexpectedly large." }
-                connection.inputStream.use { input ->
-                    BufferedOutputStream(FileOutputStream(destination)).use { output ->
-                        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                        var total = 0L
-                        while (true) {
-                            val read = input.read(buffer)
-                            if (read < 0) break
-                            total += read
-                            check(total <= MAX_ARCHIVE_BYTES) { "The starter archive exceeded the safe download limit." }
-                            output.write(buffer, 0, read)
-                        }
-                    }
-                }
-            } finally {
-                connection.disconnect()
-            }
-        }
-
         private fun locateAndroidSdk(): File? {
             val candidates = buildList {
                 System.getenv("ANDROID_HOME")?.let { add(File(it)) }
@@ -549,145 +455,12 @@ class RobotProjectTemplateService(
             return candidates.firstOrNull(File::isDirectory)
         }
 
-        private fun extractArchive(archive: File, destination: File) {
-            var entryCount = 0
-            var extractedBytes = 0L
-            var archiveRoot: String? = null
-            ZipInputStream(BufferedInputStream(archive.inputStream())).use { zip ->
-                while (true) {
-                    val entry = zip.nextEntry ?: break
-                    entryCount++
-                    check(entryCount <= MAX_ARCHIVE_ENTRIES) { "The starter archive contains too many files." }
-                    val rawName = entry.name
-                    check(rawName.isNotBlank() && !rawName.contains('\\')) { "The starter archive contains an invalid path." }
-                    val parts = rawName.split('/').filter(String::isNotEmpty)
-                    if (parts.isEmpty()) continue
-                    val root = parts.first()
-                    if (archiveRoot == null) archiveRoot = root
-                    check(root == archiveRoot) { "The starter archive contains multiple roots." }
-                    if (parts.size == 1) continue
-                    val relative = parts.drop(1).joinToString(File.separator)
-                    val target = File(destination, relative).canonicalFile
-                    check(target.toPath().startsWith(destination.canonicalFile.toPath())) {
-                        "The starter archive attempted to write outside the new project."
-                    }
-                    if (entry.isDirectory) {
-                        check(target.mkdirs() || target.isDirectory) { "Could not create ${target.path}." }
-                    } else {
-                        check(target.parentFile.mkdirs() || target.parentFile.isDirectory) { "Could not create ${target.parent}." }
-                        BufferedOutputStream(FileOutputStream(target)).use { output ->
-                            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                            while (true) {
-                                val read = zip.read(buffer)
-                                if (read < 0) break
-                                extractedBytes += read
-                                check(extractedBytes <= MAX_EXTRACTED_BYTES) { "The starter expanded beyond its safe size limit." }
-                                output.write(buffer, 0, read)
-                            }
-                        }
-                    }
-                    zip.closeEntry()
-                }
-            }
-            check(entryCount > 0 && archiveRoot != null) { "The starter archive was empty." }
-            listOf("gradlew", "ares").forEach { scriptName ->
-                File(destination, scriptName).takeIf(File::isFile)?.let { wrapper ->
-                    // Official starter ZIPs are also consumed on Windows and may carry CRLF. A CR in
-                    // the shebang makes macOS look for an executable literally named `bash\r`.
-                    val bytes = wrapper.readBytes()
-                    if (bytes.contains('\r'.code.toByte())) {
-                        wrapper.writeBytes(bytes.filterNot { it == '\r'.code.toByte() }.toByteArray())
-                    }
-                    wrapper.setExecutable(true, false)
-                }
-            }
-        }
-
         private val WINDOWS_RESERVED_NAMES = buildSet {
             addAll(listOf("CON", "PRN", "AUX", "NUL"))
             (1..9).forEach { index ->
                 add("COM$index")
                 add("LPT$index")
             }
-        }
-    }
-}
-
-/**
- * Publishes a fully validated sibling directory without replacing an existing path.
- *
- * Local filesystems normally support the atomic rename. Cloud-backed providers such as
- * OneDrive can reject `ATOMIC_MOVE` even for siblings, sometimes with a generic filesystem
- * exception. In that case a plain, non-replacing move is the narrow fallback. No recursive
- * copy is used, so ARES never merges into a destination.
- */
-internal fun publishProjectDirectory(staging: Path, destination: Path) {
-    publishProjectDirectory(staging, destination) { source, target, options ->
-        Files.move(source, target, *options)
-    }
-}
-
-internal fun publishProjectDirectory(
-    staging: Path,
-    destination: Path,
-    mover: (Path, Path, Array<out CopyOption>) -> Path,
-) {
-    val normalizedStaging = staging.toAbsolutePath().normalize()
-    val normalizedDestination = destination.toAbsolutePath().normalize()
-    require(normalizedStaging.parent == normalizedDestination.parent) {
-        "Project staging and destination directories must be siblings."
-    }
-    if (Files.exists(normalizedDestination, LinkOption.NOFOLLOW_LINKS)) {
-        throw FileAlreadyExistsException(
-            normalizedDestination.toString(),
-            null,
-            "The destination appeared while the project was being created; nothing was replaced.",
-        )
-    }
-
-    try {
-        mover(
-            normalizedStaging,
-            normalizedDestination,
-            arrayOf(StandardCopyOption.ATOMIC_MOVE),
-        )
-        return
-    } catch (atomicFailure: IOException) {
-        if (Files.exists(normalizedDestination, LinkOption.NOFOLLOW_LINKS)) {
-            throw FileAlreadyExistsException(
-                normalizedDestination.toString(),
-                null,
-                "The destination appeared while the project was being created; nothing was replaced.",
-            ).also { it.addSuppressed(atomicFailure) }
-        }
-
-        try {
-            mover(normalizedStaging, normalizedDestination, emptyArray())
-            return
-        } catch (fallbackFailure: IOException) {
-            val stagingStillExists = Files.exists(normalizedStaging, LinkOption.NOFOLLOW_LINKS)
-            val destinationNowExists = Files.exists(normalizedDestination, LinkOption.NOFOLLOW_LINKS)
-            // Some cloud providers can report an error after completing the rename. Reconcile
-            // that ambiguous result only when our unique staging entry disappeared and the
-            // previously absent destination now exists.
-            if (!stagingStillExists && Files.isDirectory(normalizedDestination, LinkOption.NOFOLLOW_LINKS)) {
-                return
-            }
-            if (stagingStillExists && destinationNowExists) {
-                throw FileAlreadyExistsException(
-                    normalizedDestination.toString(),
-                    null,
-                    "The destination appeared while the project was being created; nothing was replaced.",
-                ).also {
-                    it.addSuppressed(atomicFailure)
-                    it.addSuppressed(fallbackFailure)
-                }
-            }
-            throw IOException(
-                "ARES could not publish the completed project folder. If this location is managed by OneDrive " +
-                    "or another cloud provider, wait for it to finish syncing or choose a local folder, then try again.",
-                fallbackFailure,
-            ).also { it.addSuppressed(atomicFailure) }
         }
     }
 }
