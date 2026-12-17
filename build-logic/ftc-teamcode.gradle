@@ -1,0 +1,305 @@
+// One TeamCode build for the FTC starter and season examples. Exported projects
+// carry this script under their own build-logic directory.
+apply from: rootProject.file('build.common.gradle')
+apply from: rootProject.file('build.dependencies.gradle')
+apply plugin: 'kotlin-android'
+apply plugin: 'org.jetbrains.kotlinx.kover'
+
+// Mechanical subsystem registration and contract tests are disposable build products. Editable
+// starters stay under src/ and are protected by the generator's ownership/diff contract.
+def generatedAresSubsystemMainDir = file("${buildDir}/generated/ares/main/kotlin")
+def generatedAresSubsystemTestDir = file("${buildDir}/generated/ares/test/kotlin")
+def generatedAresDrivebaseMainDir = file("${buildDir}/generated/ares/drivebase/kotlin")
+def canonicalMonorepoFtcRuntimeDir = new File(
+    rootProject.projectDir.parentFile,
+    "templates/ftc/runtime/src/main/kotlin"
+)
+
+android {
+    namespace = 'org.firstinspires.ftc.teamcode'
+
+    compileOptions {
+        // Control Hubs run API 25. ARES logging/tuning use java.nio.file and File.toPath (API 26).
+        coreLibraryDesugaringEnabled true
+    }
+
+    sourceSets {
+        main.java.srcDir generatedAresSubsystemMainDir
+        main.java.srcDir generatedAresDrivebaseMainDir
+        if (canonicalMonorepoFtcRuntimeDir.isDirectory()) {
+            main.java.srcDir canonicalMonorepoFtcRuntimeDir
+        }
+        test.java.srcDir generatedAresSubsystemTestDir
+    }
+
+    packagingOptions {
+        jniLibs.useLegacyPackaging true
+        excludes += ['META-INF/**/*.sha1', 'META-INF/**/*.dylib', 'META-INF/**/*.dll', 'META-INF/**/*.so']
+        resources.pickFirsts += [
+            'META-INF/LICENSE',
+            'META-INF/NOTICE',
+            'META-INF/THIRD_PARTY_NOTICES.md',
+        ]
+    }
+
+    kotlinOptions {
+        jvmTarget = "1.8"
+    }
+
+    testOptions {
+        unitTests.returnDefaultValues = true
+    }
+
+    lint {
+        abortOnError = true
+        warningsAsErrors = false
+        disable += [
+            'ExpiredTargetSdkVersion',
+            'OldTargetApi',
+            'GradleDependency',
+            'AndroidGradlePluginVersion',
+            'NewerVersionAvailable',
+            'ObsoleteSdkInt',
+            'AllowBackup',
+            'DataExtractionRules',
+            'UsesCleartextTraffic',
+            'ProtectedPermissions',
+        ]
+    }
+}
+
+configurations {
+    simRun {
+        attributes {
+            attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, Usage.JAVA_RUNTIME))
+        }
+    }
+    aresCodegen
+}
+
+// Released builds resolve the immutable version declared by this starter. Source substitution is
+// opt-in through -ParesUseSiblingLib=true; the mere presence of a sibling checkout must not change
+// dependency identity.
+def aresVersion = rootProject.ext.aresReleaseVersion
+def aresSimulatorRuntime = System.getProperty('os.name').toLowerCase().contains('windows')
+    ? 'simulator-runtime-windows'
+    : (System.getProperty('os.name').toLowerCase().contains('mac')
+        ? 'simulator-runtime-macos'
+        : 'simulator-runtime-linux')
+
+dependencies {
+    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs_nio:2.1.5'
+    implementation project(':FtcRobotController')
+    implementation platform("org.aresfirst.ares:ares-bom:$aresVersion")
+    implementation 'org.aresfirst.ares:core'
+    implementation 'org.aresfirst.ares:ftc-hardware'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0'
+    simRun platform("org.aresfirst.ares:ares-bom:$aresVersion")
+    simRun 'org.aresfirst.ares:simulator'
+    simRun "org.aresfirst.ares:$aresSimulatorRuntime"
+    // RobotCore carries an older Gson on the Android compile classpath. The desktop simulator
+    // decodes current ARES descriptors and therefore needs the current Gson API first on its
+    // isolated runtime classpath; this dependency is not packaged into the Robot Controller APK.
+    simRun 'com.google.code.gson:gson:2.15.0'
+    aresCodegen platform("org.aresfirst.ares:ares-bom:$aresVersion")
+    aresCodegen 'org.aresfirst.ares:codegen'
+    aresCodegen 'com.google.code.gson:gson:2.15.0'
+
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.mockito:mockito-core:5.23.0'
+}
+
+// A long-running JavaExec process must not load TeamCode/FtcRobotController classes from mutable
+// build/ output. On Windows those open jars block later verification builds; replacing class
+// directories concurrently can also produce delayed missing-class crashes. Snapshot only
+// workspace-owned entries (Gradle/Android caches are immutable inputs) before starting the JVM.
+def activeSimRuntimeSnapshot = [dir: null]
+def cleanupRunSimRuntimeSnapshot = tasks.register("cleanupRunSimRuntimeSnapshot") {
+    doLast {
+        def snapshotDir = activeSimRuntimeSnapshot.dir as File
+        if (snapshotDir != null && snapshotDir.exists()) {
+            project.delete(snapshotDir)
+        }
+        activeSimRuntimeSnapshot.dir = null
+    }
+}
+
+// The season can supply its own launcher. Verification always runs against
+// the debug variant with mocks first, including when the dashboard uses a custom launcher.
+def seasonSimulator = project.ext.has('configureSeasonSimulator') ? project.ext.configureSeasonSimulator : null
+def verificationOpMode = project.ext.has('verificationOpMode') ? project.ext.verificationOpMode : null
+
+android.applicationVariants.all { variant ->
+    if (variant.name == "debug") {
+        def debugRuntime = files(
+            configurations.simRun,
+            variant.javaCompileProvider.get().destinationDirectory,
+            "${buildDir}/tmp/kotlin-classes/debug",
+            variant.getCompileClasspath(null),
+            project.android.bootClasspath
+        )
+        def useDebugRuntime = { JavaExec launcher ->
+            launcher.dependsOn variant.javaCompileProvider, "compileDebugKotlin"
+            launcher.classpath = debugRuntime
+        }
+        def runSimTask = task("runSim", type: JavaExec) { JavaExec launcher ->
+            if (seasonSimulator != null) {
+                seasonSimulator(launcher)
+            } else {
+                useDebugRuntime(launcher)
+                mainClass = 'com.areslib.sim.DesktopSimLauncher'
+            }
+
+            // Convert the split array to a List before concatenation. Otherwise Groovy appends the
+            // String[] as one Java object and the launcher receives "[Ljava.lang.String;@...".
+            def appArgs = project.hasProperty("appArgs")
+                ? project.property("appArgs").toString().split(" ").toList()
+                : []
+            args(["--headless"] + appArgs)
+            def summaryFile = file("${buildDir}/sim-run/ares_run_summary.json")
+            systemProperty 'ares.sim.summary.path', summaryFile.absolutePath
+            doFirst {
+                summaryFile.parentFile.mkdirs()
+                def ownedRuntimeRoot = System.getenv('ARES_SIM_RUNTIME_ROOT')
+                def snapshotDir = (ownedRuntimeRoot
+                    ? java.nio.file.Files.createTempDirectory(file(ownedRuntimeRoot).toPath(), "ares-ftc-sim-run-")
+                    : java.nio.file.Files.createTempDirectory("ares-ftc-sim-run-")).toFile()
+                activeSimRuntimeSnapshot.dir = snapshotDir
+                def workspaceRoot = rootProject.projectDir.parentFile.canonicalFile.toPath()
+                def isolatedEntries = []
+
+                launcher.classpath.files.eachWithIndex { source, index ->
+                    if (!source.exists()) return
+                    def sourcePath = source.canonicalFile.toPath()
+                    if (!sourcePath.startsWith(workspaceRoot)) {
+                        isolatedEntries.add(source)
+                        return
+                    }
+
+                    def target = new File(snapshotDir, String.format("%03d-%s", index, source.name))
+                    if (source.isDirectory()) {
+                        project.copy {
+                            from source
+                            into target
+                        }
+                    } else {
+                        target.parentFile.mkdirs()
+                        java.nio.file.Files.copy(
+                            source.toPath(),
+                            target.toPath(),
+                            java.nio.file.StandardCopyOption.REPLACE_EXISTING
+                        )
+                    }
+                    isolatedEntries.add(target)
+                }
+
+                classpath = files(isolatedEntries)
+                println "[ARES-FTC] Isolated simulator runtime classpath at ${snapshotDir.absolutePath}"
+            }
+        }
+        runSimTask.finalizedBy(cleanupRunSimRuntimeSnapshot)
+
+        task("runVerification", type: JavaExec) { JavaExec launcher ->
+            useDebugRuntime(launcher)
+            mainClass = 'com.areslib.sim.VerificationAppKt'
+            if (verificationOpMode != null) {
+                systemProperty 'ares.sim.verification.opmode', verificationOpMode
+            }
+            def summaryFile = file("${buildDir}/verification/ares_run_summary.json")
+            systemProperty 'ares.sim.summary.path', summaryFile.absolutePath
+            doFirst { summaryFile.parentFile.mkdirs() }
+        }
+    }
+}
+
+configurations.configureEach { configuration ->
+    if (configuration.name != 'aresCodegen' && configuration.name != 'simRun') {
+        exclude group: 'org.slf4j', module: 'slf4j-api'
+        exclude group: 'org.java-websocket', module: 'Java-WebSocket'
+        exclude group: 'com.google.code.gson', module: 'gson'
+        exclude group: 'org.nanohttpd', module: 'nanohttpd'
+    }
+}
+
+// The build-time generator runs on the desktop JVM and needs its full transitive classpath. Robot
+// packaging exclusions above remain unchanged for every Android/runtime configuration.
+
+def generatedAresSource = file(
+    "${generatedAresSubsystemMainDir}/org/firstinspires/ftc/teamcode/generated/GeneratedAresProject.kt"
+)
+def subsystemStarterSource = file(
+    "src/main/java/org/firstinspires/ftc/teamcode/subsystems"
+)
+// Keep split roots configured even with no subsystem documents: generation then removes stale
+// manifests/sources and emits the empty registry deterministically after the final definition is
+// deleted. No ordinary build task creates or replaces editable starters.
+def codegenArgs = [
+    "--project", rootProject.projectDir.absolutePath,
+    "--output", generatedAresSource.absolutePath,
+    "--package", "org.firstinspires.ftc.teamcode.generated",
+    "--platform", "FTC",
+    "--subsystems-starter-output", subsystemStarterSource.absolutePath,
+    "--subsystems-generated-output", generatedAresSubsystemMainDir.absolutePath,
+    "--subsystems-generated-test-output", generatedAresSubsystemTestDir.absolutePath,
+    "--subsystems-package", "org.firstinspires.ftc.teamcode.subsystems",
+    "--drivebase-output", generatedAresDrivebaseMainDir.absolutePath,
+    "--drivebase-package", "org.firstinspires.ftc.teamcode.generated.drivebase",
+    "--ftc-zero-code-runtime",
+]
+
+def registerCodegen = { String taskName, String taskGroup, String purpose, List flags = [] ->
+    tasks.register(taskName, JavaExec) {
+        group = taskGroup
+        description = purpose
+        classpath = configurations.aresCodegen
+        mainClass = "com.areslib.codegen.AresProjectCodegenCli"
+        args codegenArgs
+        args flags
+    }
+}
+
+registerCodegen("generateAresProject", "ARES",
+    "Generate disposable project Kotlin, subsystem plumbing, and contract tests without replacing starters.")
+def preparePlumbing = registerCodegen("prepareAresSubsystemPlumbing", "build setup",
+    "Materialize disposable project/runtime plumbing and tests without modifying editable starters.")
+registerCodegen("verifyAresProject", "verification",
+    "Check canonical documents, protected starters, and generated plumbing.", ["--check"]).configure {
+    dependsOn preparePlumbing
+}
+
+registerCodegen("previewSubsystemChanges", "ARES",
+    "Preview starter changes and safety warnings without writing files.",
+    ["--subsystems-only", "--preview-subsystem-starters"])
+def applyStarters = ["--subsystems-only", "--apply-subsystem-starters"]
+registerCodegen("generateSubsystemStarters", "ARES",
+    "Create missing editable starters and generated plumbing without replacing files.", applyStarters)
+registerCodegen("replaceSubsystemStarters", "ARES",
+    "Replace changed generated starters only with the exact token printed by preview.", applyStarters).configure {
+    doFirst {
+        def token = providers.gradleProperty("ares.subsystemReplacementToken").orNull
+        if (token == null || token.trim().isEmpty()) {
+            throw new GradleException(
+                "Run previewSubsystemChanges, review its structured diff, then pass " +
+                    "-Pares.subsystemReplacementToken=<exact-token>."
+            )
+        }
+        args "--subsystems-confirmation-token", token
+    }
+}
+
+tasks.matching { task -> task.name.startsWith("compile") && task.name.endsWith("Kotlin") }.configureEach {
+    dependsOn tasks.named("verifyAresProject")
+}
+tasks.matching { task -> task.name.toLowerCase(java.util.Locale.ROOT).contains("lint") }.configureEach {
+    dependsOn tasks.named("verifyAresProject")
+}
+
+kover {
+    reports {
+        filters {
+            excludes {
+                classes("org.firstinspires.ftc.teamcode.opmodes.*")
+            }
+        }
+    }
+}

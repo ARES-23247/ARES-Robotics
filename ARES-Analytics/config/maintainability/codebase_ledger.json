@@ -1122,7 +1122,7 @@
     {
       "path": "ARES-Analytics/app/src/main/kotlin/com/ares/analytics/service/ProjectDependencyPreflight.kt",
       "product": "ARES-Analytics",
-      "lines": 111,
+      "lines": 112,
       "lineLimit": 750,
       "effectiveLimit": 750,
       "grandfathered": false,

@@ -117,11 +117,15 @@ class ProjectBuildServiceTest {
                 "maven { url 'https://raw.githubusercontent.com/ARES-23247/ARESLib-Kotlin/maven' }\n",
             )
 
+            val shared = File(root, "build-logic/ftc-teamcode.gradle")
+            shared.parentFile.mkdirs()
+            File(root, "build.gradle").copyTo(shared)
             val result = ProjectDependencyPreflight.inspect(root, "13.0.0", "12.0.0")
 
             assertFalse(result.isCompatible)
             assertTrue(result.problems.any { it.contains("declares ARES 12.0.0") })
             assertTrue(result.problems.any { it.contains("Retired ARESLib-Kotlin") })
+            assertTrue(result.problems.any { it.contains("build-logic/ftc-teamcode.gradle") })
             val failure = assertFailsWith<IllegalArgumentException> { result.requireCompatible() }
             assertTrue(failure.message!!.contains("Export a current standalone project"))
         } finally {

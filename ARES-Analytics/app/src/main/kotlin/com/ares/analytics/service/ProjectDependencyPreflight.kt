@@ -43,6 +43,7 @@ internal object ProjectDependencyPreflight {
         "settings.gradle.kts",
         "build.gradle",
         "build.gradle.kts",
+        "build-logic/ftc-teamcode.gradle",
         "TeamCode/build.gradle",
         "TeamCode/build.gradle.kts",
         "simulator/build.gradle",

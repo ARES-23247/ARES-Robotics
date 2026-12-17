@@ -314,6 +314,8 @@ class RepresentativeZeroCodeStarterIntegrationTest {
         manifest.parentFile.mkdirs()
         manifest.writeText("aresVersion=$version\ngithubMavenRepository=$repository\n")
         if (league == League.FTC) {
+            val teamCode = "build-logic/ftc-teamcode.gradle"
+            File(workspace, teamCode).copyTo(File(project, teamCode), overwrite = true)
             copySourceTree(File(workspace, "templates/ftc/runtime/src/main/kotlin"), File(project, "TeamCode/src/main/java"))
         }
     }
