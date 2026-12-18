@@ -1,0 +1,143 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "org.aresfirst.ares",
+    "module": "project-model",
+    "version": "20.0.12",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "8.14.5"
+    }
+  },
+  "variants": [
+    {
+      "name": "apiElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 17,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.aresfirst.ares",
+          "module": "project-schema",
+          "version": {
+            "requires": "20.0.12"
+          }
+        },
+        {
+          "group": "org.aresfirst.ares",
+          "module": "simulation-foundation",
+          "version": {
+            "requires": "20.0.12"
+          }
+        },
+        {
+          "group": "org.aresfirst.ares",
+          "module": "core",
+          "version": {
+            "requires": "20.0.12"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "project-model-20.0.12.jar",
+          "url": "project-model-20.0.12.jar",
+          "size": 93653,
+          "sha512": "3c65f4f407df0e7dc5536f9c7da74c162876daaf21d8d4e2597a3f216b3c8f0ba33768fd42e968019efa8fac58e5c8877625b7110029d8c5c541d9d2cbc74394",
+          "sha256": "3030cac32f10f6de248fee00ffac5f1e1dc8f9c60d9e39c316fb750e177740d6",
+          "sha1": "ed01bbadf31d046e3f19399d0a002e2a42d0e76e",
+          "md5": "d07d11903aa4a92e826e4312bace23ca"
+        }
+      ]
+    },
+    {
+      "name": "runtimeElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 17,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib"
+        },
+        {
+          "group": "org.aresfirst.ares",
+          "module": "project-schema",
+          "version": {
+            "requires": "20.0.12"
+          }
+        },
+        {
+          "group": "org.aresfirst.ares",
+          "module": "simulation-foundation",
+          "version": {
+            "requires": "20.0.12"
+          }
+        },
+        {
+          "group": "org.aresfirst.ares",
+          "module": "core",
+          "version": {
+            "requires": "20.0.12"
+          }
+        }
+      ],
+      "dependencyConstraints": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "project-model-20.0.12.jar",
+          "url": "project-model-20.0.12.jar",
+          "size": 93653,
+          "sha512": "3c65f4f407df0e7dc5536f9c7da74c162876daaf21d8d4e2597a3f216b3c8f0ba33768fd42e968019efa8fac58e5c8877625b7110029d8c5c541d9d2cbc74394",
+          "sha256": "3030cac32f10f6de248fee00ffac5f1e1dc8f9c60d9e39c316fb750e177740d6",
+          "sha1": "ed01bbadf31d046e3f19399d0a002e2a42d0e76e",
+          "md5": "d07d11903aa4a92e826e4312bace23ca"
+        }
+      ]
+    },
+    {
+      "name": "sourcesElements",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "project-model-20.0.12-sources.jar",
+          "url": "project-model-20.0.12-sources.jar",
+          "size": 17452,
+          "sha512": "7d5c679b164a45e7d814ec079af2ccd62b7ffea5c9f8b48f851e3bc768f68110815a528faa4de5bd130f77d2257032a71e927259a0f2c9a15770de278e220604",
+          "sha256": "81e52c90f370332bf34b73e77932cf9fdfd6652d433f214fe6d65b179038c647",
+          "sha1": "c46955dbacaeb84f615863cc1a407c51e1939e3c",
+          "md5": "f44ff3581e671c3844a9555c78617abb"
+        }
+      ]
+    }
+  ]
+}

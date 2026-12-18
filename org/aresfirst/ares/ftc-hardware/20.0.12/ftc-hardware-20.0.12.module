@@ -1,0 +1,122 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "org.aresfirst.ares",
+    "module": "ftc-hardware",
+    "version": "20.0.12",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "8.14.5"
+    }
+  },
+  "variants": [
+    {
+      "name": "apiElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 17,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.aresfirst.ares",
+          "module": "core",
+          "version": {
+            "requires": "20.0.12"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "ftc-hardware-20.0.12.jar",
+          "url": "ftc-hardware-20.0.12.jar",
+          "size": 483094,
+          "sha512": "179ae59e17b138afe7fc72ff6a694baacf757bda4143e399c5ebc4ff38c2ce0e5a7fe8db38369f80a0a4dc3b8ca29da185f570ab533700f09f48a06eea1f0808",
+          "sha256": "46c8d874083f9dfc7bbdaa3916e039d8fe31d4892ff6b7afa2fa75e6d86a6cad",
+          "sha1": "01e92f7ea0382226c35f1f78a492ff75ae72f83b",
+          "md5": "7b00768af55c319a0aaadc496d5ee1ab"
+        }
+      ]
+    },
+    {
+      "name": "runtimeElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 17,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib"
+        },
+        {
+          "group": "org.jetbrains.kotlinx",
+          "module": "kotlinx-coroutines-core",
+          "version": {
+            "requires": "1.11.0"
+          }
+        },
+        {
+          "group": "org.aresfirst.ares",
+          "module": "core",
+          "version": {
+            "requires": "20.0.12"
+          }
+        }
+      ],
+      "dependencyConstraints": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "ftc-hardware-20.0.12.jar",
+          "url": "ftc-hardware-20.0.12.jar",
+          "size": 483094,
+          "sha512": "179ae59e17b138afe7fc72ff6a694baacf757bda4143e399c5ebc4ff38c2ce0e5a7fe8db38369f80a0a4dc3b8ca29da185f570ab533700f09f48a06eea1f0808",
+          "sha256": "46c8d874083f9dfc7bbdaa3916e039d8fe31d4892ff6b7afa2fa75e6d86a6cad",
+          "sha1": "01e92f7ea0382226c35f1f78a492ff75ae72f83b",
+          "md5": "7b00768af55c319a0aaadc496d5ee1ab"
+        }
+      ]
+    },
+    {
+      "name": "sourcesElements",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "ftc-hardware-20.0.12-sources.jar",
+          "url": "ftc-hardware-20.0.12-sources.jar",
+          "size": 182634,
+          "sha512": "9e34d7ed2e7bf596503a6352d085e5cd61af37db6cd60b0272b4a7b56d066bd568353523e4bc0c668da171c38ee69d92be4e7581e7c22853f97637a4caa69337",
+          "sha256": "3d2a1e383440b9913be4cf68901ecec324edb5de8616931b41e765b5539555a6",
+          "sha1": "9def92efb71efda26983647564d38dd9bb0cc63e",
+          "md5": "82504da90e3f654a09bdb17418615ab2"
+        }
+      ]
+    }
+  ]
+}

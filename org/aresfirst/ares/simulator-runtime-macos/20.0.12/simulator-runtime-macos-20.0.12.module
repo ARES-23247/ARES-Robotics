@@ -1,0 +1,203 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "org.aresfirst.ares",
+    "module": "simulator-runtime-macos",
+    "version": "20.0.12",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "8.14.5"
+    }
+  },
+  "variants": [
+    {
+      "name": "apiElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.version": 17,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "org.aresfirst.ares",
+          "module": "simulator",
+          "version": {
+            "requires": "20.0.12"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "simulator-runtime-macos-20.0.12.jar",
+          "url": "simulator-runtime-macos-20.0.12.jar",
+          "size": 5077,
+          "sha512": "c3f6bbd18fbf4f0ad460d7aed8dc31ef8c24af2c8d917b99a4321ac5c57cf2c9a100d86802353b78e14881d85ae0d0e8dca0198599441d0de2dc768707abb524",
+          "sha256": "5438ac2520749c24cefd513e9a5ab5c889ad18323768d502e93cd453c0888269",
+          "sha1": "b0cde677f05ffba3b4332da4ab41c15f9f794262",
+          "md5": "21f573bcccd30a5f861b5142dcfdc8dd"
+        }
+      ]
+    },
+    {
+      "name": "runtimeElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.version": 17,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "org.aresfirst.ares",
+          "module": "simulator",
+          "version": {
+            "requires": "20.0.12"
+          }
+        },
+        {
+          "group": "edu.wpi.first.wpinet",
+          "module": "wpinet-jni",
+          "version": {
+            "requires": "2024.3.2"
+          },
+          "thirdPartyCompatibility": {
+            "artifactSelector": {
+              "name": "wpinet-jni",
+              "type": "jar",
+              "extension": "jar",
+              "classifier": "osxuniversal"
+            }
+          }
+        },
+        {
+          "group": "edu.wpi.first.ntcore",
+          "module": "ntcore-jni",
+          "version": {
+            "requires": "2024.3.2"
+          },
+          "thirdPartyCompatibility": {
+            "artifactSelector": {
+              "name": "ntcore-jni",
+              "type": "jar",
+              "extension": "jar",
+              "classifier": "osxuniversal"
+            }
+          }
+        },
+        {
+          "group": "edu.wpi.first.wpiutil",
+          "module": "wpiutil-jni",
+          "version": {
+            "requires": "2024.3.2"
+          },
+          "thirdPartyCompatibility": {
+            "artifactSelector": {
+              "name": "wpiutil-jni",
+              "type": "jar",
+              "extension": "jar",
+              "classifier": "osxuniversal"
+            }
+          }
+        },
+        {
+          "group": "edu.wpi.first.wpimath",
+          "module": "wpimath-jni",
+          "version": {
+            "requires": "2024.3.2"
+          },
+          "thirdPartyCompatibility": {
+            "artifactSelector": {
+              "name": "wpimath-jni",
+              "type": "jar",
+              "extension": "jar",
+              "classifier": "osxuniversal"
+            }
+          }
+        },
+        {
+          "group": "edu.wpi.first.hal",
+          "module": "hal-jni",
+          "version": {
+            "requires": "2024.3.2"
+          },
+          "thirdPartyCompatibility": {
+            "artifactSelector": {
+              "name": "hal-jni",
+              "type": "jar",
+              "extension": "jar",
+              "classifier": "osxuniversal"
+            }
+          }
+        },
+        {
+          "group": "org.lwjgl",
+          "module": "lwjgl",
+          "version": {
+            "requires": "3.4.3"
+          },
+          "thirdPartyCompatibility": {
+            "artifactSelector": {
+              "name": "lwjgl",
+              "type": "jar",
+              "extension": "jar",
+              "classifier": "natives-macos"
+            }
+          }
+        },
+        {
+          "group": "org.lwjgl",
+          "module": "lwjgl-glfw",
+          "version": {
+            "requires": "3.4.3"
+          },
+          "thirdPartyCompatibility": {
+            "artifactSelector": {
+              "name": "lwjgl-glfw",
+              "type": "jar",
+              "extension": "jar",
+              "classifier": "natives-macos"
+            }
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "simulator-runtime-macos-20.0.12.jar",
+          "url": "simulator-runtime-macos-20.0.12.jar",
+          "size": 5077,
+          "sha512": "c3f6bbd18fbf4f0ad460d7aed8dc31ef8c24af2c8d917b99a4321ac5c57cf2c9a100d86802353b78e14881d85ae0d0e8dca0198599441d0de2dc768707abb524",
+          "sha256": "5438ac2520749c24cefd513e9a5ab5c889ad18323768d502e93cd453c0888269",
+          "sha1": "b0cde677f05ffba3b4332da4ab41c15f9f794262",
+          "md5": "21f573bcccd30a5f861b5142dcfdc8dd"
+        }
+      ]
+    },
+    {
+      "name": "sourcesElements",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "simulator-runtime-macos-20.0.12-sources.jar",
+          "url": "simulator-runtime-macos-20.0.12-sources.jar",
+          "size": 5077,
+          "sha512": "5f7a3f6b18a4045c641fefbcd2d3ccb1acf02c034823dfaa17cc680f4011bf655b2f3ec255af2bb56e88cc66b7bc44cd693e23795418a4e7bc432d72ac7bb76c",
+          "sha256": "f1a76d4d362679d52c3663e53b5de0bde4ee32053713966eef277a16f783a5ee",
+          "sha1": "2d0bf70130f3a5af10659658de1bbabc2cbf0e94",
+          "md5": "f893b0a886d2dd6f4d56264749473157"
+        }
+      ]
+    }
+  ]
+}

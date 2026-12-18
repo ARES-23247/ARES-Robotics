@@ -1,0 +1,143 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "org.aresfirst.ares",
+    "module": "xrp-hardware",
+    "version": "20.0.12",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "8.14.5"
+    }
+  },
+  "variants": [
+    {
+      "name": "apiElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 17,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.aresfirst.ares",
+          "module": "core",
+          "version": {
+            "requires": "20.0.12"
+          }
+        },
+        {
+          "group": "org.aresfirst.ares",
+          "module": "telemetry-schema",
+          "version": {
+            "requires": "20.0.12"
+          }
+        },
+        {
+          "group": "org.aresfirst.ares",
+          "module": "project-schema",
+          "version": {
+            "requires": "20.0.12"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "xrp-hardware-20.0.12.jar",
+          "url": "xrp-hardware-20.0.12.jar",
+          "size": 34320,
+          "sha512": "d518d53226e37802d35ae0a9c401af391ae021e9e43f4b1f32bbd00696af2d0ead46df7ff47ac11133eced431b77034323bfa4587b32a3fa473d87aa83fa79be",
+          "sha256": "e6bbeb825b63817312a5080330b38c32c865a7dafc56de36d64b546ea2c8365c",
+          "sha1": "7002510366a0262a481f86d63126bf5d0ef59ba3",
+          "md5": "483ef6c6a5186cce6130db92d0c01aa2"
+        }
+      ]
+    },
+    {
+      "name": "runtimeElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 17,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib"
+        },
+        {
+          "group": "org.aresfirst.ares",
+          "module": "core",
+          "version": {
+            "requires": "20.0.12"
+          }
+        },
+        {
+          "group": "org.aresfirst.ares",
+          "module": "telemetry-schema",
+          "version": {
+            "requires": "20.0.12"
+          }
+        },
+        {
+          "group": "org.aresfirst.ares",
+          "module": "project-schema",
+          "version": {
+            "requires": "20.0.12"
+          }
+        }
+      ],
+      "dependencyConstraints": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "xrp-hardware-20.0.12.jar",
+          "url": "xrp-hardware-20.0.12.jar",
+          "size": 34320,
+          "sha512": "d518d53226e37802d35ae0a9c401af391ae021e9e43f4b1f32bbd00696af2d0ead46df7ff47ac11133eced431b77034323bfa4587b32a3fa473d87aa83fa79be",
+          "sha256": "e6bbeb825b63817312a5080330b38c32c865a7dafc56de36d64b546ea2c8365c",
+          "sha1": "7002510366a0262a481f86d63126bf5d0ef59ba3",
+          "md5": "483ef6c6a5186cce6130db92d0c01aa2"
+        }
+      ]
+    },
+    {
+      "name": "sourcesElements",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "xrp-hardware-20.0.12-sources.jar",
+          "url": "xrp-hardware-20.0.12-sources.jar",
+          "size": 12214,
+          "sha512": "3e66fab733d533fe64c22b6687ae73bb609ec596294ba461be9fa4fc115694766ca2fcb6b98655c34d256b9137d795b451d9b571671a66c64018969e5caf8adc",
+          "sha256": "601ee4ffea2c13af6f57f32112790ad141ce6c5b11d419393350ae1acee61ab3",
+          "sha1": "ccd0fb9d7a227197a4fab0359d88e0e492c440e5",
+          "md5": "d3445d1b6cad7c77a5d2384f34504771"
+        }
+      ]
+    }
+  ]
+}

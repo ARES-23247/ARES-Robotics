@@ -1,0 +1,115 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "org.aresfirst.ares",
+    "module": "ftc-mocks",
+    "version": "20.0.12",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "8.14.5"
+    }
+  },
+  "variants": [
+    {
+      "name": "apiElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 17,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.aresfirst.ares",
+          "module": "core",
+          "version": {
+            "requires": "20.0.12"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "ftc-mocks-20.0.12.jar",
+          "url": "ftc-mocks-20.0.12.jar",
+          "size": 203011,
+          "sha512": "3e734143367e20874b2fc72aa530c086d099b4371707b5cb5caff264beb3bcbe5197dd3012554a62337d1c41841468627b7a40d48a0908ccc3ce40a8f03503eb",
+          "sha256": "735fa384de6ab06af2f2acebec9a5c48fa74ee3b20795a84be5e9081107aa59f",
+          "sha1": "a2dc725eb73f2c8dde926d0c8b34646a24e19fd4",
+          "md5": "4f7d27745719ef7c033f967519be7c96"
+        }
+      ]
+    },
+    {
+      "name": "runtimeElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 17,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib"
+        },
+        {
+          "group": "org.aresfirst.ares",
+          "module": "core",
+          "version": {
+            "requires": "20.0.12"
+          }
+        }
+      ],
+      "dependencyConstraints": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "ftc-mocks-20.0.12.jar",
+          "url": "ftc-mocks-20.0.12.jar",
+          "size": 203011,
+          "sha512": "3e734143367e20874b2fc72aa530c086d099b4371707b5cb5caff264beb3bcbe5197dd3012554a62337d1c41841468627b7a40d48a0908ccc3ce40a8f03503eb",
+          "sha256": "735fa384de6ab06af2f2acebec9a5c48fa74ee3b20795a84be5e9081107aa59f",
+          "sha1": "a2dc725eb73f2c8dde926d0c8b34646a24e19fd4",
+          "md5": "4f7d27745719ef7c033f967519be7c96"
+        }
+      ]
+    },
+    {
+      "name": "sourcesElements",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "ftc-mocks-20.0.12-sources.jar",
+          "url": "ftc-mocks-20.0.12-sources.jar",
+          "size": 50613,
+          "sha512": "a9f1264e68d6961486687591a3c7469198bd782950468799aa4477a0c998fde2c536efb6f4ff18a24a24a242c35d4542452c9d8721635667b08ae3f671d83624",
+          "sha256": "ccd802127f838fb070b7693b73c0a88568319ad2bc4420a02ecfd41c28e6c5be",
+          "sha1": "6811d7621fc69d4c5e42def8a17ee0a5dc192c78",
+          "md5": "e8f229ac94426ad6330a523131370b6a"
+        }
+      ]
+    }
+  ]
+}

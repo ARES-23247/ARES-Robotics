@@ -1,0 +1,144 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "org.aresfirst.ares",
+    "module": "codegen",
+    "version": "20.0.12",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "8.14.5"
+    }
+  },
+  "variants": [
+    {
+      "name": "apiElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 17,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.aresfirst.ares",
+          "module": "core",
+          "version": {
+            "requires": "20.0.12"
+          }
+        },
+        {
+          "group": "org.aresfirst.ares",
+          "module": "project-model",
+          "version": {
+            "requires": "20.0.12"
+          }
+        },
+        {
+          "group": "org.aresfirst.ares",
+          "module": "project-compiler",
+          "version": {
+            "requires": "20.0.12"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "codegen-20.0.12.jar",
+          "url": "codegen-20.0.12.jar",
+          "size": 492575,
+          "sha512": "7899c251ea8f69b1684c24366643420ac74e804a709ff1b2d287a5d339ea99e1f54dc5f1a6dace39919ebd613debed3e341129af04695c6ec9f324da99cb439c",
+          "sha256": "95d7f6dc2b510640d376c4b1dbc1ad5bd4763953d01328d92f917544fc42a82c",
+          "sha1": "512c0fecc6b9b3a22d2c9c442e3488700fbe5310",
+          "md5": "51c84b848455ab0201c6e80144028f00"
+        }
+      ]
+    },
+    {
+      "name": "runtimeElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 17,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.aresfirst.ares",
+          "module": "core",
+          "version": {
+            "requires": "20.0.12"
+          }
+        },
+        {
+          "group": "org.aresfirst.ares",
+          "module": "project-model",
+          "version": {
+            "requires": "20.0.12"
+          }
+        },
+        {
+          "group": "org.aresfirst.ares",
+          "module": "project-compiler",
+          "version": {
+            "requires": "20.0.12"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "codegen-20.0.12.jar",
+          "url": "codegen-20.0.12.jar",
+          "size": 492575,
+          "sha512": "7899c251ea8f69b1684c24366643420ac74e804a709ff1b2d287a5d339ea99e1f54dc5f1a6dace39919ebd613debed3e341129af04695c6ec9f324da99cb439c",
+          "sha256": "95d7f6dc2b510640d376c4b1dbc1ad5bd4763953d01328d92f917544fc42a82c",
+          "sha1": "512c0fecc6b9b3a22d2c9c442e3488700fbe5310",
+          "md5": "51c84b848455ab0201c6e80144028f00"
+        }
+      ]
+    },
+    {
+      "name": "sourcesElements",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "codegen-20.0.12-sources.jar",
+          "url": "codegen-20.0.12-sources.jar",
+          "size": 104092,
+          "sha512": "458143a4c902ff64afce222b9cf918851a203e4f255146402fc2d22ba28011110ab0f7912955b86f2ad7aba59d9190fabafcaff9c5d6df6a14b95eb3b426cb17",
+          "sha256": "7387d993452cb65a5cffd8ad1335912a1346084fbb01a424dd4696188cc2c66a",
+          "sha1": "710a642f9b066402259bce673e232debdeac0364",
+          "md5": "4930a5716012fd06001211eea9d39324"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,122 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "org.aresfirst.ares",
+    "module": "simulation-foundation",
+    "version": "20.0.12",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "8.14.5"
+    }
+  },
+  "variants": [
+    {
+      "name": "apiElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 17,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.aresfirst.ares",
+          "module": "project-schema",
+          "version": {
+            "requires": "20.0.12"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "simulation-foundation-20.0.12.jar",
+          "url": "simulation-foundation-20.0.12.jar",
+          "size": 36138,
+          "sha512": "ef0434798c0f5bddf458cca208f89684da41d8eb7c19a5624cce0d03ad27d39de1ad273f197cde6b94041bc420d1dd15238be3f1770f2323fd78bfb3527965ea",
+          "sha256": "e8b192420d1ebc18537c57f37eb4f81f708b482debfaac1ab1501778e9be0c30",
+          "sha1": "67ce8cbaa574548a3f6d8fc0f7f62cf78d172c70",
+          "md5": "daad5d50e6a6c95f0d7ff4fe6cdd5da6"
+        }
+      ]
+    },
+    {
+      "name": "runtimeElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 17,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.aresfirst.ares",
+          "module": "core",
+          "version": {
+            "requires": "20.0.12"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib"
+        },
+        {
+          "group": "org.aresfirst.ares",
+          "module": "project-schema",
+          "version": {
+            "requires": "20.0.12"
+          }
+        }
+      ],
+      "dependencyConstraints": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "simulation-foundation-20.0.12.jar",
+          "url": "simulation-foundation-20.0.12.jar",
+          "size": 36138,
+          "sha512": "ef0434798c0f5bddf458cca208f89684da41d8eb7c19a5624cce0d03ad27d39de1ad273f197cde6b94041bc420d1dd15238be3f1770f2323fd78bfb3527965ea",
+          "sha256": "e8b192420d1ebc18537c57f37eb4f81f708b482debfaac1ab1501778e9be0c30",
+          "sha1": "67ce8cbaa574548a3f6d8fc0f7f62cf78d172c70",
+          "md5": "daad5d50e6a6c95f0d7ff4fe6cdd5da6"
+        }
+      ]
+    },
+    {
+      "name": "sourcesElements",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "simulation-foundation-20.0.12-sources.jar",
+          "url": "simulation-foundation-20.0.12-sources.jar",
+          "size": 8970,
+          "sha512": "35d75ecb0682e196f2fd406727e7bdc8672166a44561f6d42b8481eebbf4f74a53bc93a54a615451da3fb31ad3b8ab87724ae789e45e35163c45bbc77c8384fb",
+          "sha256": "797ad576f6e0ab10e26fad68dd28d9e3a05526dc1eb6dd0d7ef164621da1629f",
+          "sha1": "5ac89ca503facd5dd5f56e7f5da5c6b45edf2eb4",
+          "md5": "b4bbce07faecd0c181b0ffc0039b94ba"
+        }
+      ]
+    }
+  ]
+}

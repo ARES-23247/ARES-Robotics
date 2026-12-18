@@ -1,0 +1,115 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "org.aresfirst.ares",
+    "module": "project-compiler",
+    "version": "20.0.12",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "8.14.5"
+    }
+  },
+  "variants": [
+    {
+      "name": "apiElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 17,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.aresfirst.ares",
+          "module": "project-model",
+          "version": {
+            "requires": "20.0.12"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "project-compiler-20.0.12.jar",
+          "url": "project-compiler-20.0.12.jar",
+          "size": 71981,
+          "sha512": "2294952009f093132c33a5791083a261d9d6d68406100fe68689ffd5c320dfe683ba7262c8671b8ca08cde3339f41bf16794dad7d8a97beb40f08aa7dbe855d0",
+          "sha256": "4f05b12820e19838c516dea7d080b61879f4896e7db793a26d4e8609f824e891",
+          "sha1": "11b468d15843569d69ecc4728f9d66c4b16fc260",
+          "md5": "592c318607078a9f86854ec9dcd9f56a"
+        }
+      ]
+    },
+    {
+      "name": "runtimeElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 17,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib"
+        },
+        {
+          "group": "org.aresfirst.ares",
+          "module": "project-model",
+          "version": {
+            "requires": "20.0.12"
+          }
+        }
+      ],
+      "dependencyConstraints": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "project-compiler-20.0.12.jar",
+          "url": "project-compiler-20.0.12.jar",
+          "size": 71981,
+          "sha512": "2294952009f093132c33a5791083a261d9d6d68406100fe68689ffd5c320dfe683ba7262c8671b8ca08cde3339f41bf16794dad7d8a97beb40f08aa7dbe855d0",
+          "sha256": "4f05b12820e19838c516dea7d080b61879f4896e7db793a26d4e8609f824e891",
+          "sha1": "11b468d15843569d69ecc4728f9d66c4b16fc260",
+          "md5": "592c318607078a9f86854ec9dcd9f56a"
+        }
+      ]
+    },
+    {
+      "name": "sourcesElements",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "project-compiler-20.0.12-sources.jar",
+          "url": "project-compiler-20.0.12-sources.jar",
+          "size": 10327,
+          "sha512": "cc679cce5b37e3e365e4d48584c3ff8811592c1ae0609ec2d8e08285745198ea87e1e97793bed63e288863d488f88ccca573c48e731dcd1cee3c114836535569",
+          "sha256": "33217e5bb7804df31ccb565e533f31ff1e6db75716d4fc5b53310274b3194de1",
+          "sha1": "e9ba14d2246d9838b0fb13936da2c58f4f2ef7e5",
+          "md5": "5991da027fc5895b84406f0ad7a6a727"
+        }
+      ]
+    }
+  ]
+}

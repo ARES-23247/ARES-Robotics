@@ -1,0 +1,115 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "org.aresfirst.ares",
+    "module": "telemetry-schema",
+    "version": "20.0.12",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "8.14.5"
+    }
+  },
+  "variants": [
+    {
+      "name": "apiElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 17,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlinx",
+          "module": "kotlinx-serialization-json",
+          "version": {
+            "requires": "1.13.0"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "telemetry-schema-20.0.12.jar",
+          "url": "telemetry-schema-20.0.12.jar",
+          "size": 55215,
+          "sha512": "255894bd490f1512305d5d3d937a90820e99503713a86f2b1bebe16063bc5616be7b9fd5adfc6b2750913e6ec83f7a360f9e8c4b4cb7dae1e1efe9f75a90a765",
+          "sha256": "58153eca977c151272d5621b8f8a5052e53ebe5afab4d388b8761c5046ff9a8c",
+          "sha1": "4490f9521dcec6cbd97f3d1459d4fd0316bb6122",
+          "md5": "f08ec7b8f0565fe43a90bf8552f070ed"
+        }
+      ]
+    },
+    {
+      "name": "runtimeElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 17,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib"
+        },
+        {
+          "group": "org.jetbrains.kotlinx",
+          "module": "kotlinx-serialization-json",
+          "version": {
+            "requires": "1.13.0"
+          }
+        }
+      ],
+      "dependencyConstraints": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "telemetry-schema-20.0.12.jar",
+          "url": "telemetry-schema-20.0.12.jar",
+          "size": 55215,
+          "sha512": "255894bd490f1512305d5d3d937a90820e99503713a86f2b1bebe16063bc5616be7b9fd5adfc6b2750913e6ec83f7a360f9e8c4b4cb7dae1e1efe9f75a90a765",
+          "sha256": "58153eca977c151272d5621b8f8a5052e53ebe5afab4d388b8761c5046ff9a8c",
+          "sha1": "4490f9521dcec6cbd97f3d1459d4fd0316bb6122",
+          "md5": "f08ec7b8f0565fe43a90bf8552f070ed"
+        }
+      ]
+    },
+    {
+      "name": "sourcesElements",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "telemetry-schema-20.0.12-sources.jar",
+          "url": "telemetry-schema-20.0.12-sources.jar",
+          "size": 15933,
+          "sha512": "83cef3b71974152e80b0bda7cb712f2f3b5d23d02ce8df434534e36ed28bbaafcadc4bbc96a64626e4e47e5d37d32e1c1db2b444c735cb88105eb0f84e2c3071",
+          "sha256": "57296b4a9f23ccd2069e4a4f7c9054e3e89e0bf4928f546f78fe6725636e15e7",
+          "sha1": "26d9e7bc44a1e31e0fb5d3bbd375d61dd425ce5f",
+          "md5": "8b428e2bec321c5c661a806b1c368975"
+        }
+      ]
+    }
+  ]
+}
