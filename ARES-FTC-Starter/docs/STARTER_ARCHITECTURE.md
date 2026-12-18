@@ -22,4 +22,4 @@ competition logic first.
 
 `ARES-FTC` remains Team 23247's production season repository and an advanced worked example.
 `ARESLib-Kotlin` owns reusable runtime/generator behavior. This repository is the independently
-versioned novice starting point distributed by ARES Analytics.
+versioned novice starting point distributed by ARES Robotics Studio.

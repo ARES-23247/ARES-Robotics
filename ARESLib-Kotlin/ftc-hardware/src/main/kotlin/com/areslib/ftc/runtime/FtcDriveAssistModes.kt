@@ -16,6 +16,34 @@ class FtcDriveAssistModes {
     @Volatile
     var positionHoldEnabled: Boolean = false
 
+    /** Linear/angular multiplier applied to scheme-authored TeleOp drive commands in `[0.1, 1.0]`. */
+    @Volatile
+    var driveSpeedScale: Double = 1.0
+
+    /** Multiplier used when `drivetrain.slowMode.enable` / `toggle` activates precision driving. */
+    @Volatile
+    var slowModeScale: Double = DEFAULT_SLOW_MODE_SCALE
+
+    fun effectiveDriveSpeedScale(): Double {
+        val raw = driveSpeedScale
+        return if (raw.isFinite()) raw.coerceIn(MIN_DRIVE_SPEED_SCALE, 1.0) else 1.0
+    }
+
+    fun isSlowModeEnabled(): Boolean = effectiveDriveSpeedScale() < 0.999
+
+    fun setSlowMode(enabled: Boolean) {
+        driveSpeedScale = if (enabled) {
+            val configured = slowModeScale
+            if (configured.isFinite()) configured.coerceIn(MIN_DRIVE_SPEED_SCALE, 1.0) else DEFAULT_SLOW_MODE_SCALE
+        } else {
+            1.0
+        }
+    }
+
+    fun toggleSlowMode() {
+        setSlowMode(!isSlowModeEnabled())
+    }
+
     fun positionHoldAllowed(
         state: RobotState,
         nowMs: Long,
@@ -26,5 +54,10 @@ class FtcDriveAssistModes {
         val observationMs = state.drive.poseEstimator.lastObservationTimestampMs
         if (observationMs < 0L || nowMs < observationMs) return false
         return nowMs - observationMs <= staleFeedbackTimeoutMs
+    }
+
+    companion object {
+        const val DEFAULT_SLOW_MODE_SCALE: Double = 0.4
+        const val MIN_DRIVE_SPEED_SCALE: Double = 0.1
     }
 }

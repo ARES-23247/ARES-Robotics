@@ -116,10 +116,12 @@ class ProjectArchiveExporter internal constructor(private val openArchive: (File
             var failure: Throwable? = null
             try {
                 extractInto(archive, staging)
-                File(staging, "gradlew").takeIf(File::isFile)?.let { wrapper ->
-                    normalizeUnixGradleWrapper(wrapper)
-                    check(wrapper.setExecutable(true, false) || wrapper.canExecute()) {
-                        "Could not make gradlew executable."
+                listOf("gradlew", "ares").forEach { scriptName ->
+                    File(staging, scriptName).takeIf(File::isFile)?.let { wrapper ->
+                        normalizeUnixGradleWrapper(wrapper)
+                        check(wrapper.setExecutable(true, false) || wrapper.canExecute()) {
+                            "Could not make $scriptName executable."
+                        }
                     }
                 }
                 currentCoroutineContext().ensureActive()

@@ -101,9 +101,7 @@ class NT4Server(
     }
 
     override fun stop() {
-        if (serverInstance == this) {
-            serverInstance = null
-        }
+        synchronized(lifecycleLock) { if (serverInstance === this) serverInstance = null }
         try {
             super.stop()
         } catch (e: Exception) {
@@ -804,23 +802,20 @@ class NT4Server(
             "boolean[]", "double[]", "int[]", "float[]", "string[]"
         )
 
-        private var serverInstance: NT4Server? = null
+        @Volatile private var serverInstance: NT4Server? = null
         private var shutdownHookAdded = false
+        private val lifecycleLock = Any()
         private val entries = ConcurrentHashMap<String, NT4Entry>()
         private val serverOwnedTopics = ConcurrentHashMap.newKeySet<String>()
         private val topicMutationLock = Any()
         private val nextTopicId = java.util.concurrent.atomic.AtomicInteger(1)
 
         @JvmStatic
-        fun createInstance(address: String, port: Int): NT4Server {
+        fun createInstance(address: String, port: Int): NT4Server = synchronized(lifecycleLock) {
             serverInstance?.let { existing ->
-                try {
-                    existing.stop()
-                } catch (_: Exception) {}
+                try { existing.stop() } catch (_: Exception) {}
             }
-            // The topic/entry maps and topic-id counter live in the companion object and
-            // would otherwise bleed across server instances. Reset them so a freshly created
-            // server starts from a clean slate.
+            // Reset shared companion state so stale topics do not bleed across server instances.
             resetSharedState()
             val protocols: MutableList<IProtocol> = ArrayList()
             protocols.add(Protocol("v4.1.networktables.first.wpi.edu"))
@@ -832,18 +827,14 @@ class NT4Server(
             server.isReuseAddr = true
             if (!shutdownHookAdded) {
                 Runtime.getRuntime().addShutdownHook(Thread {
-                    try {
-                        serverInstance?.stop()
-                    } catch (_: Exception) {}
+                    try { serverInstance?.stop() } catch (_: Exception) {}
                 })
                 shutdownHookAdded = true
             }
-            try {
-                server.start()
-            } catch (e: Exception) {
+            try { server.start() } catch (e: Exception) {
                 println("[NT4Server] Bind warning: ${e.message}")
             }
-            return server
+            server
         }
 
         @JvmStatic

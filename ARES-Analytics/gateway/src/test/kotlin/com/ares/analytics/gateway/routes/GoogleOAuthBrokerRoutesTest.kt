@@ -256,6 +256,33 @@ class GoogleOAuthBrokerRoutesTest {
         assertTrue("invalid_request" in response.bodyAsText())
     }
 
+    @Test
+    fun `upstream network failures return 502 Bad Gateway and close releases client`() = runBlocking {
+        val broker = brokerWith {
+            throw java.io.IOException("simulated upstream disconnect")
+        }
+        val authResult = assertIs<GoogleBrokerResult.Failure>(
+            broker.exchangeAuthorizationCode(
+                GoogleAuthorizationCodeExchangeRequest(
+                    code = "one-time-code",
+                    codeVerifier = validVerifier,
+                    redirectUri = ARES_GOOGLE_REDIRECT_URI,
+                ),
+            ),
+        )
+        assertEquals(HttpStatusCode.BadGateway, authResult.status)
+        assertEquals("upstream_unreachable", authResult.error.error)
+
+        val refreshResult = assertIs<GoogleBrokerResult.Failure>(
+            broker.refresh(
+                GoogleRefreshTokenExchangeRequest(refreshToken = "refresh-token-value"),
+            ),
+        )
+        assertEquals(HttpStatusCode.BadGateway, refreshResult.status)
+        assertEquals("upstream_unreachable", refreshResult.error.error)
+        broker.close()
+    }
+
     private fun brokerWith(handler: io.ktor.client.engine.mock.MockRequestHandler): GoogleOAuthBroker =
         GoogleOAuthBroker(
             clientId = clientId,

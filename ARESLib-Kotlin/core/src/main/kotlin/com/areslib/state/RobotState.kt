@@ -157,7 +157,7 @@ data class SuperstructureState(
  *   ## Target-Space Coordinate Frame
  *   Origin is at the center of the AprilTag face:
  *   - **X+**: to the right of the tag (when facing the tag)
- *   - **Y+**: upward from the tag (vertical axis)
+ *   - **Y+**: downward from the tag (vertical axis in Limelight target space)
  *   - **Z+**: outward from the tag face (toward the observer/camera) — this is the depth/distance axis
  *
  *   ## Translation Access
@@ -167,7 +167,7 @@ data class SuperstructureState(
  *
  *   ## ⚠️ CRITICAL: Rotation Axis Mapping (Limelight → Rotation3d)
  *   The Limelight SDK reports roll/pitch/yaw in FTC conventions, but target-space
- *   has a **different vertical axis** (Y-up) than FTC field space (Z-up). The raw
+ *   has a **different vertical axis** (Y-down) than FTC field space (Z-up). The raw
  *   Limelight euler angles are passed directly into `Rotation3d(roll, pitch, yaw)`
  *   WITHOUT a coordinate transform (see [FtcLimelightIO]). This creates a mismatch:
  *

@@ -70,12 +70,20 @@
       "required": true
     },
     {
+      "uid": "ftc.localization.pinpoint",
+      "displayName": "goBILDA Pinpoint Odometry Computer",
+      "role": "ODOMETRY_SENSOR",
+      "hardwareId": "pinpoint",
+      "controllerModel": "goBILDA Pinpoint Odometry Computer",
+      "required": true
+    },
+    {
       "uid": "ftc.localization.imu",
-      "displayName": "Control Hub IMU",
+      "displayName": "Control Hub IMU (fallback)",
       "role": "GYRO",
       "hardwareId": "imu",
       "controllerModel": "REV Control Hub IMU",
-      "required": true
+      "required": false
     },
     {
       "uid": "ftc.localization.limelight",
@@ -99,18 +107,14 @@
   },
   "localization": {
     "primaryOdometry": {
-      "uid": "ftc.localization.wheel-imu",
-      "source": "WHEEL_ENCODERS_IMU",
+      "uid": "ftc.localization.pinpoint-source",
+      "source": "PINPOINT",
       "componentUids": [
-        "ftc.motor.fl",
-        "ftc.motor.fr",
-        "ftc.motor.rl",
-        "ftc.motor.rr",
-        "ftc.localization.imu"
+        "ftc.localization.pinpoint"
       ],
-      "implementationClassName": "com.areslib.ftc.drivetrain.MecanumHardwareIO"
+      "implementationClassName": "com.areslib.ftc.drivetrain.PinpointIO"
     },
-    "headingSourceUid": "ftc.localization.wheel-imu",
+    "headingSourceUid": "ftc.localization.pinpoint",
     "visionFusion": [
       {
         "uid": "ftc.localization.limelight-source",
@@ -533,6 +537,93 @@
       },
       "enumOptions": [],
       "applyPolicy": "LIVE_SAFE"
+    },
+    {
+      "uid": "ftc.localization.pinpoint.ccw-positive",
+      "key": "localization.pinpointCcwPositive",
+      "componentUid": "ftc.localization.pinpoint",
+      "displayName": "Pinpoint heading CCW-positive",
+      "description": "True for standard upright Pinpoint mounting where counter-clockwise rotation increases heading.",
+      "type": "BOOLEAN",
+      "defaultValue": {
+        "booleanValue": true
+      },
+      "enumOptions": [],
+      "applyPolicy": "CALIBRATION_ONLY"
+    },
+    {
+      "uid": "ftc.localization.pinpoint.x-offset-mm",
+      "key": "localization.pinpointXOffsetMm",
+      "componentUid": "ftc.localization.pinpoint",
+      "displayName": "Pinpoint X pod offset",
+      "description": "Lateral offset of the forward (X) odometry pod from robot center in millimeters. Measure during pit bring-up.",
+      "type": "DOUBLE",
+      "unit": "mm",
+      "minimum": -500.0,
+      "maximum": 500.0,
+      "defaultValue": {
+        "doubleValue": 0.0
+      },
+      "enumOptions": [],
+      "applyPolicy": "CALIBRATION_ONLY"
+    },
+    {
+      "uid": "ftc.localization.pinpoint.y-offset-mm",
+      "key": "localization.pinpointYOffsetMm",
+      "componentUid": "ftc.localization.pinpoint",
+      "displayName": "Pinpoint Y pod offset",
+      "description": "Forward/aft offset of the strafe (Y) odometry pod from robot center in millimeters. Measure during pit bring-up.",
+      "type": "DOUBLE",
+      "unit": "mm",
+      "minimum": -500.0,
+      "maximum": 500.0,
+      "defaultValue": {
+        "doubleValue": 0.0
+      },
+      "enumOptions": [],
+      "applyPolicy": "CALIBRATION_ONLY"
+    },
+    {
+      "uid": "ftc.localization.pinpoint.encoder-resolution",
+      "key": "localization.pinpointEncoderResolution",
+      "componentUid": "ftc.localization.pinpoint",
+      "displayName": "Pinpoint encoder resolution",
+      "description": "Custom odometry pod resolution in ticks/mm; 0.0 selects the FTC SDK goBILDA 4-Bar Pod default (19.89436789 ticks/mm).",
+      "type": "DOUBLE",
+      "unit": "ticks/mm",
+      "minimum": 0.0,
+      "maximum": 200.0,
+      "defaultValue": {
+        "doubleValue": 0.0
+      },
+      "enumOptions": [],
+      "applyPolicy": "CALIBRATION_ONLY"
+    },
+    {
+      "uid": "ftc.localization.pinpoint.x-reversed",
+      "key": "localization.pinpointXReversed",
+      "componentUid": "ftc.localization.pinpoint",
+      "displayName": "Pinpoint X pod reversed",
+      "description": "Set true if pushing the robot forward (+X) makes Pinpoint X decrease.",
+      "type": "BOOLEAN",
+      "defaultValue": {
+        "booleanValue": false
+      },
+      "enumOptions": [],
+      "applyPolicy": "CALIBRATION_ONLY"
+    },
+    {
+      "uid": "ftc.localization.pinpoint.y-reversed",
+      "key": "localization.pinpointYReversed",
+      "componentUid": "ftc.localization.pinpoint",
+      "displayName": "Pinpoint Y pod reversed",
+      "description": "Set true if pushing the robot left (+Y) makes Pinpoint Y decrease.",
+      "type": "BOOLEAN",
+      "defaultValue": {
+        "booleanValue": false
+      },
+      "enumOptions": [],
+      "applyPolicy": "CALIBRATION_ONLY"
     },
     {
       "uid": "ftc.localization.ekf.qx",

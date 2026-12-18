@@ -18,7 +18,6 @@ import com.areslib.tuning.TuningApplyContext
 import com.areslib.tuning.TuningManager
 import com.areslib.tuning.TuningValue
 import com.areslib.tuning.TypedTuningConsumer
-import com.areslib.util.RobotClock
 import com.qualcomm.robotcore.hardware.HardwareMap
 import org.firstinspires.ftc.robotcore.external.Telemetry
 import org.firstinspires.ftc.teamcode.dsl.FtcAutoCapabilities
@@ -134,21 +133,27 @@ class AresRobot(
             )
             base.tuningManager = tuningManager
 
-            val fieldBytes = runCatching {
+            val fieldReadResult = runCatching {
                 hardwareMap.appContext.assets.open("paths/field.json").use { it.readBytes() }
-            }.getOrNull()
-            val fieldConfig = fieldBytes?.let(::loadStarterFtcFieldContract)
+            }
+            val fieldConfig = fieldReadResult.getOrNull()?.let(::loadStarterFtcFieldContract)
             if (fieldConfig != null) {
                 RobotFieldManager.setActiveConfig(fieldConfig)
                 com.areslib.math.estimation.PoseEstimator.activeTags = fieldConfig.aprilTagPoseMap()
                 hasCanonicalFieldContract = true
             } else {
+                val readFailure = fieldReadResult.exceptionOrNull()
+                val errorDetail = if (readFailure != null) {
+                    readFailure.message ?: readFailure::class.java.simpleName
+                } else {
+                    StarterFtcFieldContractLoader.error ?: "field file unavailable"
+                }
                 // Manual driving remains available, but localization must never inherit a stale tag map.
                 RobotFieldManager.setActiveConfig(emptyStarterField())
                 com.areslib.math.estimation.PoseEstimator.activeTags = emptyMap()
                 addTelemetry(
                     "Field",
-                    "Canonical field unavailable; AprilTag localization disabled: ${StarterFtcFieldContractLoader.error}",
+                    "Canonical field unavailable; AprilTag localization disabled: $errorDetail",
                 )
             }
 
@@ -170,7 +175,7 @@ class AresRobot(
     }
 
     fun addTelemetry(key: String, value: Any) {
-        localTelemetry?.addData(key, value)
+        base.telemetryManager.customDriverStationText[key] = value.toString().take(150)
     }
 
     private fun supportsRuntimeParameter(parameterUid: String): Boolean {
@@ -209,8 +214,8 @@ class AresRobot(
     ) {
         check(!closed) { "AresRobot is closed" }
         fatalUpdateFailure?.let { failure ->
-            runCatching { base.safeAll() }
-            runCatching { base.safeHardware() }
+            try { base.safeAll() } catch (cleanup: Throwable) { retainSuppressed(failure, cleanup) }
+            try { base.safeHardware() } catch (cleanup: Throwable) { retainSuppressed(failure, cleanup) }
             throw failure
         }
         try {
@@ -218,9 +223,10 @@ class AresRobot(
             // subsystems (readAllSensors/writeAllOutputs), publishes telemetry, and paces the loop.
             base.update(gamepad1, gamepad2)
         } catch (failure: Throwable) {
+            preserveInterrupt(failure)
             fatalFrameFailure = failure
-            runCatching { base.safeAll() }
-            runCatching { base.safeHardware() }
+            try { base.safeAll() } catch (cleanup: Throwable) { retainSuppressed(failure, cleanup) }
+            try { base.safeHardware() } catch (cleanup: Throwable) { retainSuppressed(failure, cleanup) }
             throw failure
         }
     }
@@ -233,9 +239,10 @@ class AresRobot(
             try {
                 block()
             } catch (failure: Throwable) {
+                preserveInterrupt(failure)
                 val prior = firstFailure
                 if (prior == null) firstFailure = failure
-                else if (prior !== failure) prior.addSuppressed(failure)
+                else retainSuppressed(prior, failure)
             }
         }
         attempt { base.safeAll() }

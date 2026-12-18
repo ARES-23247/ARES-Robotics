@@ -23,10 +23,10 @@ def _strip_yaml_comment(line: str) -> str:
                 i += 2
                 continue
             in_single = not in_single
+        elif ch == "\\" and in_double:
+            i += 2
+            continue
         elif ch == '"' and not in_single:
-            if in_double and i + 1 < len(line) and line[i + 1] == "\\":
-                i += 2
-                continue
             in_double = not in_double
         elif ch == "#" and not in_single and not in_double:
             if i == 0 or line[i - 1].isspace():
@@ -257,22 +257,45 @@ class MonorepoPolicyContractsTest(unittest.TestCase):
         self.assertIs(parsed["jobs"]["build"]["steps"][0]["with"]["persist-credentials"], False)
         self.assertIn("${{", parsed["jobs"]["build"]["steps"][1]["run"])
 
+    def test_strip_yaml_comment_handles_escaped_double_quotes(self):
+        self.assertEqual(
+            _strip_yaml_comment(r'run: "echo \"hello # not a comment\"" # trailing comment'),
+            r'run: "echo \"hello # not a comment\""',
+        )
+        self.assertEqual(
+            _strip_yaml_comment(r'msg: "escaped backslash \\" # real comment'),
+            r'msg: "escaped backslash \\"',
+        )
+
+    def _all_workflow_files(self) -> list[Path]:
+        dirs = [
+            WORKFLOWS,
+            ROOT / "ARES-FTC-Starter" / ".github" / "workflows",
+            ROOT / "ARES-FRC-Starter" / ".github" / "workflows",
+        ]
+        found: list[Path] = []
+        for d in dirs:
+            if d.is_dir():
+                found.extend(sorted(p for p in d.iterdir() if p.is_file() and p.suffix in (".yml", ".yaml")))
+        return found
+
     def test_workflows_pin_external_actions_and_timeouts_and_avoid_run_interpolation(self):
         sha_pattern = re.compile(r"^[^/]+/[^@]+@[0-9a-f]{40}$")
-        for workflow in sorted(WORKFLOWS.glob("*.yml")):
-            with self.subTest(workflow=workflow.name):
+        for workflow in self._all_workflow_files():
+            rel = workflow.relative_to(ROOT).as_posix()
+            with self.subTest(workflow=rel):
                 data = parse_workflow_yaml(workflow.read_text(encoding="utf-8"))
                 for job_name, job in data.get("jobs", {}).items():
                     if "uses" in job:
                         self.assertTrue(
                             job["uses"].startswith("./.github/workflows/"),
-                            f"{workflow.name}:{job_name} external reusable workflow must be pinned",
+                            f"{rel}:{job_name} external reusable workflow must be pinned",
                         )
                         continue
                     self.assertIn(
                         "timeout-minutes",
                         job,
-                        f"{workflow.name}:{job_name} is missing timeout-minutes",
+                        f"{rel}:{job_name} is missing timeout-minutes",
                     )
                     for step in job.get("steps", []):
                         uses = step.get("uses")
@@ -280,18 +303,19 @@ class MonorepoPolicyContractsTest(unittest.TestCase):
                             self.assertRegex(
                                 uses,
                                 sha_pattern,
-                                f"{workflow.name}:{job_name} must SHA-pin {uses}",
+                                f"{rel}:{job_name} must SHA-pin {uses}",
                             )
                         run = step.get("run")
                         if run:
                             self.assertNotIn(
                                 "${{",
                                 run,
-                                f"{workflow.name}:{job_name} must bind expressions via env:",
+                                f"{rel}:{job_name} must bind expressions via env:",
                             )
 
     def test_checkout_credentials_and_concurrency_hardening(self):
-        for workflow in sorted(WORKFLOWS.glob("*.yml")):
+        for workflow in self._all_workflow_files():
+            rel = workflow.relative_to(ROOT).as_posix()
             data = parse_workflow_yaml(workflow.read_text(encoding="utf-8"))
             for job_name, job in data.get("jobs", {}).items():
                 for step in job.get("steps", []):
@@ -304,7 +328,7 @@ class MonorepoPolicyContractsTest(unittest.TestCase):
                         self.assertIs(
                             with_cfg.get("persist-credentials"),
                             False,
-                            f"{workflow.name}:{job_name} checkout must set persist-credentials: false",
+                            f"{rel}:{job_name} checkout must set persist-credentials: false",
                         )
 
         verify_autos = parse_workflow_yaml((WORKFLOWS / "verify-autos.yml").read_text(encoding="utf-8"))
@@ -349,22 +373,38 @@ class MonorepoPolicyContractsTest(unittest.TestCase):
         self.assertIn("Get-FileHash", promote)
         self.assertIn("shasum -a 256 -c", promote)
 
-    def test_non_starter_wrappers_pin_sha256_and_analytics_has_toolchain_17(self):
-        # ARES-FTC, ARES-FTC-Starter, ARES-FRC-Starter wrappers feed release/starter-artifacts.properties
-        # and are deferred to the next coordinated starter/Studio release bump; ARES-Analytics and ARES-FRC pin now.
+    def test_all_six_gradle_wrappers_pin_sha256_and_analytics_has_toolchain_17(self):
         expected = {
+            "ARESLib-Kotlin": "6f74b601422d6d6fc4e1f9a1ab6522f642c2fdcbc15ae33ebd30ba3d7198e854",
             "ARES-Analytics": "6f74b601422d6d6fc4e1f9a1ab6522f642c2fdcbc15ae33ebd30ba3d7198e854",
             "ARES-FRC": "6f74b601422d6d6fc4e1f9a1ab6522f642c2fdcbc15ae33ebd30ba3d7198e854",
+            "ARES-FRC-Starter": "6f74b601422d6d6fc4e1f9a1ab6522f642c2fdcbc15ae33ebd30ba3d7198e854",
+            "ARES-FTC": "a17ddd85a26b6a7f5ddb71ff8b05fc5104c0202c6e64782429790c933686c806",
+            "ARES-FTC-Starter": "a17ddd85a26b6a7f5ddb71ff8b05fc5104c0202c6e64782429790c933686c806",
         }
         for product, digest in expected.items():
             wrapper = (ROOT / product / "gradle" / "wrapper" / "gradle-wrapper.properties").read_text(encoding="utf-8")
             self.assertIn(f"distributionSha256Sum={digest}", wrapper, product)
-        analytics_wrapper = (ROOT / "ARES-Analytics" / "gradle" / "wrapper" / "gradle-wrapper.properties").read_text(encoding="utf-8")
-        self.assertIn("networkTimeout=10000", analytics_wrapper)
-        self.assertIn("validateDistributionUrl=true", analytics_wrapper)
+            self.assertIn("networkTimeout=10000", wrapper, product)
+            self.assertIn("validateDistributionUrl=true", wrapper, product)
 
         analytics_build = (ROOT / "ARES-Analytics" / "build.gradle.kts").read_text(encoding="utf-8")
         self.assertIn("jvmToolchain(17)", analytics_build)
+
+    def test_verify_autos_scripts_target_existing_areslib_module_tests(self):
+        for script_name in ("verify-autos.ps1", "verify-autos.sh"):
+            text = (ROOT / script_name).read_text(encoding="utf-8")
+            module_blocks = re.findall(r":(core|project-schema|codegen|ftc-hardware|frc-runtime):test(.*?)(?:--console=plain)", text, re.S)
+            self.assertGreaterEqual(len(module_blocks), 5, f"{script_name} should invoke all ARESLib test modules")
+            for module, block in module_blocks:
+                classes = re.findall(r"--tests[\"',\s]+(com\.areslib\.[A-Za-z0-9_.]+)", block)
+                self.assertTrue(classes, f"{script_name} :{module}:test had no --tests classes")
+                for fqcn in classes:
+                    rel_kt = Path("ARESLib-Kotlin") / module / "src/test/kotlin" / (fqcn.replace(".", "/") + ".kt")
+                    self.assertTrue(
+                        (ROOT / rel_kt).is_file(),
+                        f"{script_name} lists {fqcn} under :{module}:test, but {rel_kt.as_posix()} does not exist",
+                    )
 
     def test_frc_starter_namespace_policy_and_setup_sh_checks(self):
         policy_script = (ROOT / "scripts" / "verify-monorepo-policy.ps1").read_text(encoding="utf-8")

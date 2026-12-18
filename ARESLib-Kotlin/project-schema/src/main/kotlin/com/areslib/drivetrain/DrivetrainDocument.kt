@@ -1,5 +1,6 @@
 package com.areslib.drivetrain
 
+import com.areslib.subsystem.SubsystemHubFacingDirection
 import com.areslib.tuning.TuningParameterDeclaration
 import com.areslib.tuning.validateTuningParameterDeclarations
 import com.google.gson.GsonBuilder
@@ -44,6 +45,10 @@ data class DrivetrainComponentDocument(
     val required: Boolean = true,
     /** Optional direct leader for a hardware-controller follower; follower inversion remains [inverted]. */
     val leaderUid: String? = null,
+    /** Optional REV Control Hub logo orientation for an FTC GYRO component (defaults to UP when omitted). */
+    val imuLogoFacingDirection: SubsystemHubFacingDirection? = null,
+    /** Optional REV Control Hub USB orientation for an FTC GYRO component (defaults to FORWARD when omitted). */
+    val imuUsbFacingDirection: SubsystemHubFacingDirection? = null,
 )
 
 /** Physical module/group association, required for swerve and available to custom drivebases. */
@@ -190,6 +195,19 @@ fun validateDrivetrainDocument(document: DrivetrainDocument): List<DrivetrainVal
                     issue("$path.leaderUid", "Leader/follower relationships are supported only between drive motors")
                 }
                 if (leader.leaderUid != null) issue("$path.leaderUid", "Follower chains are not supported; choose a direct leader")
+            }
+        }
+        val imuLogo = component.imuLogoFacingDirection
+        val imuUsb = component.imuUsbFacingDirection
+        if (imuLogo != null || imuUsb != null) {
+            if (component.role != DrivetrainComponentRole.GYRO) {
+                issue("$path.imuLogoFacingDirection", "Control Hub IMU orientation is only valid on GYRO components")
+            } else {
+                if (imuLogo == null) issue("$path.imuLogoFacingDirection", "Control Hub logo and USB directions must both be specified")
+                if (imuUsb == null) issue("$path.imuUsbFacingDirection", "Control Hub logo and USB directions must both be specified")
+                if (imuLogo != null && imuUsb != null && hubFacingAxis(imuLogo) == hubFacingAxis(imuUsb)) {
+                    issue("$path.imuUsbFacingDirection", "Control Hub logo and USB directions must be perpendicular")
+                }
             }
         }
     }
@@ -368,3 +386,8 @@ private val CLASS_NAME = Regex("[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*
 private val SHA = Regex("[a-f0-9]{64}")
 private fun duplicate(values: List<String>) = values.groupingBy { it }.eachCount().filterValues { it > 1 }.keys
 private fun String.safeRelative() = isNotBlank() && !startsWith('/') && '\\' !in this && split('/').none { it.isBlank() || it == "." || it == ".." }
+private fun hubFacingAxis(direction: SubsystemHubFacingDirection): Int = when (direction) {
+    SubsystemHubFacingDirection.UP, SubsystemHubFacingDirection.DOWN -> 0
+    SubsystemHubFacingDirection.FORWARD, SubsystemHubFacingDirection.BACKWARD -> 1
+    SubsystemHubFacingDirection.LEFT, SubsystemHubFacingDirection.RIGHT -> 2
+}

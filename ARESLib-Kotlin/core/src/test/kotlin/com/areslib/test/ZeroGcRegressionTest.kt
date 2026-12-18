@@ -51,12 +51,10 @@ class ZeroGcRegressionTest {
     }
 
     private fun getAllocatedBytes(): Long {
-        val mxBean = ManagementFactory.getThreadMXBean()
-        return if (mxBean is ThreadMXBean) {
-            mxBean.getThreadAllocatedBytes(Thread.currentThread().id)
-        } else {
-            0L
-        }
+        val mxBean = AllocationTrackingTestSupport.requireBean()
+        val allocated = mxBean.getThreadAllocatedBytes(Thread.currentThread().id)
+        assertTrue(allocated >= 0L, "ThreadMXBean returned invalid allocated bytes: $allocated")
+        return allocated
     }
 
     @Test
@@ -177,7 +175,7 @@ class ZeroGcRegressionTest {
     fun testMatrix3x3InPlaceZeroGcExecution() {
         val target = com.areslib.math.geometry.Matrix3x3()
         val source = com.areslib.math.geometry.Matrix3x3(1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0)
-        val allocationBean = ManagementFactory.getThreadMXBean() as? ThreadMXBean ?: return
+        val allocationBean = AllocationTrackingTestSupport.requireBean()
         val threadId = Thread.currentThread().id
 
         fun runMeasuredWindow(): Long {

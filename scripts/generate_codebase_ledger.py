@@ -3,9 +3,11 @@
 
 import argparse
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 DEST = ROOT / "ARES-Analytics" / "config" / "maintainability" / "codebase_ledger.json"
@@ -47,9 +49,9 @@ def compute_ledger(root: Path):
         lines = len(p.read_text(encoding="utf-8").splitlines())
 
         product = rel.split("/")[0] if "/" in rel else "root"
-        if product == "ARESLib-Kotlin":
+        if product in ("ARESLib-Kotlin", "ARES-FRC"):
             limit = 500
-        elif product in ("templates", "ARES-FRC"):
+        elif product == "templates":
             limit = 1000
         else:
             limit = 750
@@ -139,12 +141,27 @@ def main():
         print(f"Ledger verified: {summary.get('totalProductionKotlinFiles')} files, 0 violations, ratchet {summary.get('maintainabilityRatchet')}.")
         sys.exit(0)
 
-    # Generate
+    # Generate atomically
     ledger = compute_ledger(ROOT)
     ledger_path.parent.mkdir(parents=True, exist_ok=True)
-    with open(ledger_path, "w", encoding="utf-8", newline="\n") as f:
-        json.dump(ledger, f, indent=2)
-        f.write("\n")
+    tmp_path = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            newline="\n",
+            dir=ledger_path.parent,
+            prefix=ledger_path.name + ".",
+            suffix=".tmp",
+            delete=False,
+        ) as f:
+            tmp_path = Path(f.name)
+            json.dump(ledger, f, indent=2)
+            f.write("\n")
+        os.replace(tmp_path, ledger_path)
+    finally:
+        if tmp_path is not None:
+            tmp_path.unlink(missing_ok=True)
 
     summary = ledger["summary"]
     print(f"Generated {ledger_path} with {summary['totalProductionKotlinFiles']} production files.")

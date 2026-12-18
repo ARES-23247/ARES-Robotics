@@ -53,7 +53,7 @@ class FRCClimberHardwareIO(
             // Gearing / Sensor scaling
             Feedback.SensorToMechanismRatio = 80.0
 
-            // Supply and Stator current limits matching SystemConstants.java
+            // Supply and Stator current limits matching MarvinConfig mechanism specs
             CurrentLimits.SupplyCurrentLimit = 70.0
             CurrentLimits.SupplyCurrentLimitEnable = true
             CurrentLimits.StatorCurrentLimit = 120.0

@@ -54,7 +54,3 @@ ktor {
         localImageName.set("ares-analytics-gateway")
     }
 }
-
-tasks.test {
-    environment("DEV_MODE", "true")
-}

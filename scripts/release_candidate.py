@@ -58,7 +58,7 @@ def _require_text(value: Any, label: str) -> str:
 
 
 def _validate_identity(manifest: dict[str, Any]) -> None:
-    if manifest.get("schemaVersion") != SCHEMA_VERSION:
+    if type(manifest.get("schemaVersion")) is not int or manifest.get("schemaVersion") != SCHEMA_VERSION:
         raise CandidateError(f"unsupported candidate schema {manifest.get('schemaVersion')!r}")
 
     source = manifest.get("source")
@@ -76,9 +76,9 @@ def _validate_identity(manifest: dict[str, Any]) -> None:
 
     run_id = source.get("runId")
     run_attempt = source.get("runAttempt")
-    if not isinstance(run_id, int) or run_id <= 0:
+    if type(run_id) is not int or run_id <= 0:
         raise CandidateError("source.runId must be a positive integer")
-    if not isinstance(run_attempt, int) or run_attempt <= 0:
+    if type(run_attempt) is not int or run_attempt <= 0:
         raise CandidateError("source.runAttempt must be a positive integer")
 
     event = _require_text(source.get("event"), "source.event")
@@ -146,10 +146,10 @@ def verify(args: argparse.Namespace) -> dict[str, Any]:
         "repository": (source["repository"], args.expected_repository),
         "tree": (source["tree"], args.expected_tree),
         "event": (source["event"], args.expected_event),
-        "run ID": (str(source["runId"]), str(args.expected_run_id) if args.expected_run_id else None),
+        "run ID": (str(source["runId"]), str(args.expected_run_id) if args.expected_run_id is not None else None),
         "run attempt": (
             str(source["runAttempt"]),
-            str(args.expected_run_attempt) if args.expected_run_attempt else None,
+            str(args.expected_run_attempt) if args.expected_run_attempt is not None else None,
         ),
         "ARES version": (versions["ares"], args.expected_ares_version),
         "Studio version": (versions["studio"], args.expected_studio_version),
@@ -173,7 +173,7 @@ def verify(args: argparse.Namespace) -> dict[str, Any]:
         if path in declared_paths:
             raise CandidateError(f"duplicate candidate path: {path}")
         declared_paths.add(path)
-        if not isinstance(size, int) or size < 0:
+        if type(size) is not int or size < 0:
             raise CandidateError(f"files[{index}].size must be a non-negative integer")
         if not isinstance(digest, str) or not SHA256_PATTERN.fullmatch(digest):
             raise CandidateError(f"files[{index}].sha256 is invalid")
@@ -200,6 +200,8 @@ def verify_provenance(args: argparse.Namespace) -> None:
     workflow-controlled SLSA predicate. No candidate-provided code is executed.
     """
     manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
+    if not isinstance(manifest, dict):
+        raise CandidateError("candidate manifest must contain a JSON object")
     _validate_identity(manifest)
     source = manifest["source"]
     workflow = args.expected_repository + "/.github/workflows/build-distributions.yml"

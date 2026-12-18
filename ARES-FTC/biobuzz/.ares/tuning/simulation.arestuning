@@ -33,6 +33,12 @@
     {"parameterUid":"ftc.drive.path-rotation.kd","value":{"doubleValue":0.0}},
     {"parameterUid":"ftc.drive.path.velocity-scale","value":{"doubleValue":0.25}},
     {"parameterUid":"ftc.drive.path.acceleration-limit","value":{"doubleValue":0.5}},
+    {"parameterUid":"ftc.localization.pinpoint.ccw-positive","value":{"booleanValue":true}},
+    {"parameterUid":"ftc.localization.pinpoint.x-offset-mm","value":{"doubleValue":0.0}},
+    {"parameterUid":"ftc.localization.pinpoint.y-offset-mm","value":{"doubleValue":0.0}},
+    {"parameterUid":"ftc.localization.pinpoint.encoder-resolution","value":{"doubleValue":0.0}},
+    {"parameterUid":"ftc.localization.pinpoint.x-reversed","value":{"booleanValue":false}},
+    {"parameterUid":"ftc.localization.pinpoint.y-reversed","value":{"booleanValue":false}},
     {"parameterUid":"ftc.localization.ekf.qx","value":{"doubleValue":0.02}},
     {"parameterUid":"ftc.localization.ekf.qy","value":{"doubleValue":0.02}},
     {"parameterUid":"ftc.localization.ekf.qtheta","value":{"doubleValue":0.02}}

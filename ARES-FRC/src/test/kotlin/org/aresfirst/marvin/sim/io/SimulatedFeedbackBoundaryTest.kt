@@ -16,8 +16,7 @@ class SimulatedFeedbackBoundaryTest {
 
     @Test fun `every direct voltage boundary clamps finite values and neutralizes nonfinite values`() {
         Dyn4jSimulation().use { sim ->
-            val outputs: List<Pair<(Double) -> Unit, () -> Double>> = listOf(
-                sim.flywheelIO::setAppliedVoltage to { sim.simFlywheelVoltage },
+            val bidirectionalOutputs: List<Pair<(Double) -> Unit, () -> Double>> = listOf(
                 sim.cowlIO::setAppliedVoltage to { sim.simCowlVoltage },
                 sim.climberIO::setAppliedVoltage to { sim.simClimberVoltage },
                 sim.intakeIO::setPivotVoltage to { sim.simIntakePivotVoltage },
@@ -27,9 +26,16 @@ class SimulatedFeedbackBoundaryTest {
             )
             val cases = listOf(Double.NEGATIVE_INFINITY to 0.0, -20.0 to -12.0, -3.5 to -3.5,
                 0.0 to 0.0, 3.5 to 3.5, 20.0 to 12.0, Double.POSITIVE_INFINITY to 0.0, Double.NaN to 0.0)
-            for ((write, read) in outputs) for ((input, expected) in cases) {
+            for ((write, read) in bidirectionalOutputs) for ((input, expected) in cases) {
                 write(input)
                 assertEquals(expected, read())
+            }
+            // Shooter flywheel enforces forward-only 0..12V parity with FRCFlywheelHardwareIO.
+            val flywheelCases = listOf(Double.NEGATIVE_INFINITY to 0.0, -20.0 to 0.0, -3.5 to 0.0,
+                0.0 to 0.0, 3.5 to 3.5, 20.0 to 12.0, Double.POSITIVE_INFINITY to 0.0, Double.NaN to 0.0)
+            for ((input, expected) in flywheelCases) {
+                sim.flywheelIO.setAppliedVoltage(input)
+                assertEquals(expected, sim.simFlywheelVoltage)
             }
         }
     }

@@ -1,0 +1,4 @@
+# Local live-camera grading. Optional cloud grading also needs google-genai.
+websockets>=15
+numpy>=2
+opencv-python>=4.10

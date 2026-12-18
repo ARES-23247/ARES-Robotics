@@ -33,7 +33,7 @@ class DesktopDriveInputPublisherTest {
     @Test
     fun `receiver acknowledgement prevents false armed session after accepted queue stalls`() {
         var nowMs = 1_000L
-        val session = DesktopDriveFrameSession(sessionNonce = 44.0) { nowMs }
+        val session = DesktopDriveFrameSession(sessionNonce = 44.0, league = League.FRC) { nowMs }
         session.markTransmitted()
 
         assertFalse(session.needsReceiverRehandshake(acknowledgementContractAvailable = true))
@@ -47,7 +47,7 @@ class DesktopDriveInputPublisherTest {
     @Test
     fun `receiver acknowledgement contract is mandatory before motion`() {
         var nowMs = 1_000L
-        val session = DesktopDriveFrameSession(sessionNonce = 45.0) { nowMs }
+        val session = DesktopDriveFrameSession(sessionNonce = 45.0, league = League.FRC) { nowMs }
         session.markTransmitted()
         nowMs += RECEIVER_ACK_STARTUP_TIMEOUT_MS * 2
 
@@ -57,7 +57,7 @@ class DesktopDriveInputPublisherTest {
     @Test
     fun `inactive simulator waiting for teleop does not churn neutral sessions`() {
         var nowMs = 1_000L
-        val session = DesktopDriveFrameSession(sessionNonce = 46.0) { nowMs }
+        val session = DesktopDriveFrameSession(sessionNonce = 46.0, league = League.FRC) { nowMs }
         session.markTransmitted()
         nowMs += RECEIVER_ACK_STARTUP_TIMEOUT_MS * 4
 
@@ -98,7 +98,7 @@ class DesktopDriveInputPublisherTest {
     @Test
     fun `publisher gap forces a fresh neutral handshake session`() {
         var now = 1_000L
-        val session = DesktopDriveFrameSession(sessionNonce = 88.0, clockMs = { now })
+        val session = DesktopDriveFrameSession(sessionNonce = 88.0, league = League.FRC, clockMs = { now })
         val intent = DesktopDriveIntent(
             command = DesktopFieldDriveCommand(1.0, 0.0, 0.0),
             modeFlags = desktopDriveModeFlags(isRedAlliance = true),
@@ -114,7 +114,7 @@ class DesktopDriveInputPublisherTest {
         assertEquals(REHANDSHAKE_AFTER_GAP_MS, session.successfulTransmissionAgeMs())
         assertTrue(session.needsRehandshake())
 
-        val replacement = DesktopDriveFrameSession(sessionNonce = 89.0, clockMs = { now })
+        val replacement = DesktopDriveFrameSession(sessionNonce = 89.0, league = League.FRC, clockMs = { now })
         assertEquals(listOf(0.0, 0.0, 0.0), replacement.frameFor(intent).slice(4..6))
     }
 
@@ -125,7 +125,7 @@ class DesktopDriveInputPublisherTest {
             modeFlags = desktopDriveModeFlags(isRedAlliance = true),
             actuationFlags = (1L shl 0) or (1L shl 6),
         )
-        val session = DesktopDriveFrameSession(sessionNonce = 77.0, clockMs = { 1234L })
+        val session = DesktopDriveFrameSession(sessionNonce = 77.0, league = League.FRC, clockMs = { 1234L })
 
         val neutral = session.frameFor(intent).copyOf()
         assertEquals(listOf(0.0, 0.0, 0.0), neutral.slice(4..6))
@@ -145,7 +145,7 @@ class DesktopDriveInputPublisherTest {
 
     @Test
     fun `unaccepted transport attempt neither arms nor advances sequence`() {
-        val session = DesktopDriveFrameSession(sessionNonce = 9.0, clockMs = { 50L })
+        val session = DesktopDriveFrameSession(sessionNonce = 9.0, league = League.FRC, clockMs = { 50L })
         val intent = DesktopDriveIntent(
             command = DesktopFieldDriveCommand(4.0, 0.0, 0.0),
             modeFlags = desktopDriveModeFlags(isRedAlliance = false),
@@ -185,5 +185,39 @@ class DesktopDriveInputPublisherTest {
         assertTrue(intent.command.vxMetersPerSecond > 0.0)
         assertTrue(intent.actuationFlags and DesktopDriveProtocol.FLAG_INTAKE != 0L)
         assertTrue(intent.actuationFlags and DesktopDriveProtocol.FLAG_BUTTON_A != 0L)
+    }
+
+    @Test
+    fun `FTC field input reaches SDK sticks as forward and left on either alliance`() {
+        for (red in listOf(true, false)) {
+            val session = DesktopDriveFrameSession(42.0, League.FTC)
+            val keyboard = KeyboardDriveState().apply { enabled = true; isWPressed = true }
+            fun frame(gamepad: GamepadState = GamepadState()) =
+                session.frameFor(desktopDriveIntent(keyboard, gamepad, true, League.FTC, red))
+
+            repeat(NEUTRAL_HANDSHAKE_FRAME_COUNT) {
+                assertEquals(listOf(0.0, 0.0, 0.0), frame().slice(4..6))
+                session.markTransmitted()
+            }
+            assertEquals(listOf(0.0, 0.0, 0.0), frame().slice(4..6))
+            session.observeReceiverAcknowledgement(42L, 4L)
+            assertEquals(listOf(4.0, 0.0, 0.0), frame().slice(4..6))
+            assertEquals(desktopDriveModeFlags(red).toDouble(), frame()[7])
+
+            keyboard.isWPressed = false
+            keyboard.isDPressed = true
+            keyboard.isLeftPressed = true
+            assertEquals(listOf(0.0, -4.0, 4.0), frame().slice(4..6))
+
+            keyboard.useGamepad = true
+            val pad = GamepadState(connected = true, leftStickX = -1f, leftStickY = -1f)
+            val axes = frame(pad)
+            assertEquals(-4.0, axes[4], 1e-6)
+            assertEquals(4.0, axes[5], 1e-6)
+            assertEquals(listOf(0.0, 0.0, 0.0), frame().slice(4..6))
+
+            val chassis = DesktopDriveIntent(DesktopFieldDriveCommand(1.0, 2.0, 3.0), 0L, 0L)
+            assertEquals(listOf(1.0, 2.0, 3.0), session.frameFor(chassis).slice(4..6))
+        }
     }
 }

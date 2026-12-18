@@ -13,6 +13,7 @@ import io.ktor.server.application.*
 import io.ktor.server.auth.*
 import io.ktor.server.engine.*
 import io.ktor.server.netty.*
+import io.ktor.server.plugins.*
 import io.ktor.server.plugins.contentnegotiation.*
 import io.ktor.server.plugins.bodylimit.*
 import io.ktor.server.plugins.cors.routing.*
@@ -51,6 +52,11 @@ fun main() {
     )
 
     embeddedServer(Netty, port = port) {
+        configureGateway(googleOAuthBroker)
+    }.start(wait = true)
+}
+
+internal fun Application.configureGateway(googleOAuthBroker: GoogleOAuthBroker) {
         install(ContentNegotiation) {
             json(Json {
                 prettyPrint = false
@@ -84,6 +90,15 @@ fun main() {
         install(StatusPages) {
             exception<RequestValidationException> { call, cause ->
                 call.respondText(text = "400: Bad Request: ${cause.reasons.joinToString()}", status = HttpStatusCode.BadRequest)
+            }
+            exception<PayloadTooLargeException> { call, _ ->
+                call.respondText(text = "413: Payload Too Large", status = HttpStatusCode.PayloadTooLarge)
+            }
+            exception<BadRequestException> { call, _ ->
+                call.respondText(text = "400: Bad Request", status = HttpStatusCode.BadRequest)
+            }
+            exception<io.ktor.server.request.ContentTransformationException> { call, _ ->
+                call.respondText(text = "400: Bad Request: Invalid JSON payload.", status = HttpStatusCode.BadRequest)
             }
             exception<Throwable> { call, cause ->
                 call.application.environment.log.error("Internal Server Error", cause)
@@ -134,6 +149,10 @@ fun main() {
             }
         }
 
+        monitor.subscribe(ApplicationStopping) {
+            googleOAuthBroker.close()
+        }
+
         routing {
             // Cloud Run reserves some paths ending in "z" and can intercept them before Ktor.
             get("/health") {
@@ -146,7 +165,6 @@ fun main() {
             googleOAuthBrokerRoutes(googleOAuthBroker)
             diagnosticsRoutes()
         }
-    }.start(wait = true)
 }
 
 private const val MAX_REQUEST_BODY_BYTES = 1L * 1024 * 1024

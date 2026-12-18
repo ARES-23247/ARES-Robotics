@@ -7,7 +7,7 @@ import com.areslib.sequencer.Task
 import com.areslib.state.RobotState
 import com.areslib.state.RoutineExecutionStatus
 import com.areslib.util.RobotClock
-import com.sun.management.ThreadMXBean
+import com.areslib.test.AllocationTrackingTestSupport
 import java.lang.management.ManagementFactory
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertDoesNotThrow
@@ -85,9 +85,7 @@ class RoutineManagerTest {
 
     @Test
     fun `steady running routine manager update allocates zero bytes after warmup`() {
-        val allocationBean = ManagementFactory.getThreadMXBean() as? ThreadMXBean ?: return
-        if (!allocationBean.isThreadAllocatedMemorySupported) return
-        if (!allocationBean.isThreadAllocatedMemoryEnabled) allocationBean.isThreadAllocatedMemoryEnabled = true
+        val allocationBean = AllocationTrackingTestSupport.requireBean()
         manager.register(
             RoutineDocument(
                 documentId = "allocation-hold",

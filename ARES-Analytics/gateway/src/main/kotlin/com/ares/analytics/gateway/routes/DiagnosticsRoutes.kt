@@ -111,6 +111,8 @@ fun Route.diagnosticsRoutes() {
                     }
                     val parsed = parseForensicsResponse(response.text() ?: "{}")
                     call.respond(parsed)
+                } catch (_: kotlinx.coroutines.TimeoutCancellationException) {
+                    call.respond(HttpStatusCode.GatewayTimeout, "AI diagnostics timed out")
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {

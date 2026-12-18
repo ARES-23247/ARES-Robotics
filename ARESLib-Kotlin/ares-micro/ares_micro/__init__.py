@@ -21,4 +21,7 @@ __all__ = [
     "PidPoseFollower",
     "AutonomousRoutine",
     "XrpRobot",
+    "GeneratedXrpSubsystem",
+    "MockXrpDevice",
+    "mock_hardware_factory",
 ]

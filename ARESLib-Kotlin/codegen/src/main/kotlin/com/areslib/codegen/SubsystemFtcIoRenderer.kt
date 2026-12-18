@@ -108,12 +108,12 @@ internal object SubsystemFtcIoRenderer {
             val read = when (measurement.source) {
                 SubsystemMeasurementSource.MOTOR_POSITION_NATIVE ->
                     if (device.hardwareId in homedMotorIds) {
-                        "((${device.hardwareId}?.currentPosition?.toDouble() ?: 0.0) + ${device.hardwareId}HomeOffsetNative)"
+                        "((${device.hardwareId}?.currentPosition?.toDouble() ?: Double.NaN) + ${device.hardwareId}HomeOffsetNative)"
                     } else {
-                        "${device.hardwareId}?.currentPosition?.toDouble() ?: 0.0"
+                        "${device.hardwareId}?.currentPosition?.toDouble() ?: Double.NaN"
                     }
                 SubsystemMeasurementSource.MOTOR_VELOCITY_NATIVE_PER_SECOND ->
-                    "${device.hardwareId}?.velocity ?: 0.0"
+                    "${device.hardwareId}?.velocity ?: Double.NaN"
                 SubsystemMeasurementSource.MOTOR_CURRENT_AMPS ->
                     "${device.hardwareId}?.getCurrent(CurrentUnit.AMPS) ?: Double.NaN"
                 SubsystemMeasurementSource.ENCODER_POSITION_TURNS -> when (device.kind) {
@@ -126,7 +126,7 @@ internal object SubsystemFtcIoRenderer {
                 SubsystemMeasurementSource.ENCODER_VELOCITY_TURNS_PER_SECOND ->
                     "${device.hardwareId}?.velocity?.div(${requireNotNull(device.encoderCountsPerRevolution).kotlinDouble()}) ?: Double.NaN"
                 SubsystemMeasurementSource.DIGITAL_STATE -> "${device.hardwareId}?.state ?: false"
-                SubsystemMeasurementSource.ANALOG_VOLTAGE -> "${device.hardwareId}?.voltage ?: 0.0"
+                SubsystemMeasurementSource.ANALOG_VOLTAGE -> "${device.hardwareId}?.voltage ?: Double.NaN"
                 SubsystemMeasurementSource.REFLECTANCE_NORMALIZED,
                 SubsystemMeasurementSource.IMU_PITCH_RADIANS,
                 SubsystemMeasurementSource.IMU_ROLL_RADIANS,
@@ -319,8 +319,8 @@ $telemetry
 
                 override fun close() {
                     if (closed) return
-                    closed = true
                     safe()
+                    closed = true
                 }
             }
         """.trimIndent() + "\n"

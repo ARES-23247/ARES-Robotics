@@ -257,4 +257,105 @@ class PinpointIOTest {
         assertThrows(IllegalArgumentException::class.java) { PinpointIO(GoBildaPinpointDriver(), xOffsetMm = Double.NaN) }
         assertThrows(IllegalArgumentException::class.java) { PinpointIO(GoBildaPinpointDriver(), encoderResolution = Double.NaN) }
     }
+
+    @Test
+    fun `NOT_READY placeholder read is rejected without poisoning pose or initialize offset`() {
+        RobotClock.useMockTime(4_000L)
+        try {
+            val rawDriver = GoBildaPinpointDriver()
+            val pinpointIO = PinpointIO(rawDriver)
+            rawDriver.posX = 0.8
+            rawDriver.posY = -0.3
+            rawDriver.heading = 0.9
+            val healthy = pinpointIO.getPoseUpdate()
+            assertTrue(pinpointIO.isHealthy(4_000L))
+            assertEquals(0.9, healthy.headingRadians, 1e-6)
+
+            // Simulate LynxI2cDeviceSynch all-zero placeholder read (NOT_READY, loopTime=0, pose=0)
+            RobotClock.useMockTime(4_090L)
+            rawDriver.deviceStatusValue = GoBildaPinpointDriver.DeviceStatus.NOT_READY
+            rawDriver.loopTimeMicros = 0
+            rawDriver.posX = 0.0
+            rawDriver.posY = 0.0
+            rawDriver.heading = 0.0
+            val duringGlitch = pinpointIO.getPoseUpdate()
+
+            assertFalse(pinpointIO.isHealthy(4_090L))
+            assertEquals(PinpointIO.HealthStatus.COMMUNICATION_FAILURE, pinpointIO.healthStatus)
+            assertEquals(0.9, duringGlitch.headingRadians, 1e-6, "All-zero placeholder must never overwrite heading")
+
+            // initialize(resetHardware=false) during NOT_READY must fail cleanly without corrupting offsetHeading
+            pinpointIO.initialize(Pose2d(0.8, -0.3, Rotation2d(0.9)), resetHardware = false)
+            assertFalse(pinpointIO.lastInitializeSucceeded)
+            assertEquals(PinpointIO.HealthStatus.COMMUNICATION_FAILURE, pinpointIO.healthStatus)
+
+            // Real READY packet returns cleanly with true heading intact
+            RobotClock.useMockTime(4_110L)
+            rawDriver.deviceStatusValue = GoBildaPinpointDriver.DeviceStatus.READY
+            rawDriver.loopTimeMicros = 500
+            rawDriver.posX = 0.82
+            rawDriver.posY = -0.31
+            rawDriver.heading = 0.95
+            val recovered = pinpointIO.getPoseUpdate()
+            assertTrue(pinpointIO.isHealthy(4_110L))
+            assertEquals(0.95, recovered.headingRadians, 1e-6)
+        } finally {
+            RobotClock.useSystemTime()
+        }
+    }
+
+    @Test
+    fun `v3 pinpoint auto-configures trimmed bulk read scope and CRC while v2 skips them`() {
+        val v3Driver = GoBildaPinpointDriver().apply { deviceVersionValue = 3 }
+        PinpointIO(v3Driver)
+        assertEquals(
+            GoBildaPinpointDriver.ErrorDetectionType.CRC,
+            v3Driver.configuredErrorDetectionType,
+        )
+        assertEquals(8, v3Driver.configuredBulkReadScope?.size)
+        assertTrue(v3Driver.configuredBulkReadScope!!.contains(GoBildaPinpointDriver.Register.DEVICE_STATUS))
+        assertTrue(v3Driver.configuredBulkReadScope!!.contains(GoBildaPinpointDriver.Register.H_ORIENTATION))
+
+        val v2Driver = GoBildaPinpointDriver().apply { deviceVersionValue = 2 }
+        PinpointIO(v2Driver)
+        assertEquals(GoBildaPinpointDriver.ErrorDetectionType.LOCAL_TEST, v2Driver.configuredErrorDetectionType)
+        assertNull(v2Driver.configuredBulkReadScope)
+    }
+
+    @Test
+    fun `mid-match CALIBRATING to READY reboot flags hardware reset and reapplies offsets and transport`() {
+        RobotClock.useMockTime(5_000L)
+        try {
+            val rawDriver = GoBildaPinpointDriver().apply { deviceVersionValue = 3 }
+            val pinpointIO = PinpointIO(rawDriver, xOffsetMm = -15.8, yOffsetMm = -176.6)
+            assertEquals(-15.8, pinpointIO.configuredXOffsetMm, 1e-6)
+            assertEquals(-176.6, pinpointIO.configuredYOffsetMm, 1e-6)
+            rawDriver.posX = 0.4
+            rawDriver.heading = 0.6
+            pinpointIO.getPoseUpdate()
+            assertTrue(pinpointIO.isHealthy(5_000L))
+            assertFalse(pinpointIO.sawHardwareResetOrCalibration)
+
+            // Simulate mid-match brownout/reboot: driver enters CALIBRATING and resets error detection
+            RobotClock.useMockTime(5_040L)
+            rawDriver.deviceStatusValue = GoBildaPinpointDriver.DeviceStatus.CALIBRATING
+            rawDriver.setErrorDetectionType(GoBildaPinpointDriver.ErrorDetectionType.LOCAL_TEST)
+            rawDriver.posX = 0.0
+            rawDriver.heading = 0.0
+            pinpointIO.getPoseUpdate()
+            assertFalse(pinpointIO.isHealthy(5_040L))
+            assertTrue(pinpointIO.sawHardwareResetOrCalibration)
+
+            // Recovery to READY must re-apply v3 transport & configuration
+            RobotClock.useMockTime(5_320L)
+            rawDriver.deviceStatusValue = GoBildaPinpointDriver.DeviceStatus.READY
+            rawDriver.loopTimeMicros = 500
+            pinpointIO.getPoseUpdate()
+            assertTrue(pinpointIO.isHealthy(5_320L))
+            assertEquals(GoBildaPinpointDriver.ErrorDetectionType.CRC, rawDriver.configuredErrorDetectionType)
+            assertEquals(8, rawDriver.configuredBulkReadScope?.size)
+        } finally {
+            RobotClock.useSystemTime()
+        }
+    }
 }

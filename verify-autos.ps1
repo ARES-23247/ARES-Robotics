@@ -48,14 +48,22 @@ if ($Full) {
 } else {
     Invoke-AresGradle "ARESLib-Kotlin" @(
         ":core:test",
-        "--tests", "com.areslib.routine.RoutineDocumentTest",
         "--tests", "com.areslib.routine.RoutineManagerTest",
-        "--tests", "com.areslib.routine.AutonomousCatalogTest",
-        "--tests", "com.areslib.controls.ControlSchemeValidationTest",
-        "--tests", "com.areslib.controls.ControllerProfileDocumentTest",
         "--tests", "com.areslib.input.DigitalBindingTest",
         "--tests", "com.areslib.input.AnalogBindingTest",
         "--tests", "com.areslib.input.ButtonSuppressionTest",
+        "--console=plain"
+    )
+    Invoke-AresGradle "ARESLib-Kotlin" @(
+        ":project-schema:test",
+        "--tests", "com.areslib.routine.RoutineDocumentTest",
+        "--tests", "com.areslib.routine.AutonomousCatalogTest",
+        "--tests", "com.areslib.controls.ControlSchemeValidationTest",
+        "--tests", "com.areslib.controls.ControllerProfileDocumentTest",
+        "--console=plain"
+    )
+    Invoke-AresGradle "ARESLib-Kotlin" @(
+        ":codegen:test",
         "--tests", "com.areslib.codegen.AresKotlinProjectGeneratorTest",
         "--tests", "com.areslib.codegen.AresProjectCodegenCliTest",
         "--console=plain"

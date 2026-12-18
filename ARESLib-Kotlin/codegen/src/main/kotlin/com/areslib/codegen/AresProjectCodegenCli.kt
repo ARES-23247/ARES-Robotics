@@ -39,7 +39,9 @@ object AresProjectCodegenCli {
 
     fun run(args: Array<String>): GeneratedKotlinSource {
         val options = AresProjectCodegenOptions.parse(args)
-        val projectRoot = options.project.toRealPath()
+        // Keep the same lexical root for project and outputs, including Windows short paths.
+        // GeneratedOutputPaths separately resolves both physical paths to catch linked escapes.
+        val projectRoot = options.project.toAbsolutePath().normalize()
         val aresRoot = projectRoot.resolve(".ares")
         require(Files.isDirectory(aresRoot)) { "Missing project directory: $aresRoot" }
         val output = options.output.toAbsolutePath().normalize()

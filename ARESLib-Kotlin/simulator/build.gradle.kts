@@ -36,15 +36,12 @@ dependencies {
 
     // Java APIs are platform-neutral. JNI and LWJGL natives are supplied by one of the
     // simulator-runtime-{windows,linux,macos} artifacts.
+    // The FTC simulator uses the NetworkTables and Struct APIs directly.
     val wpiVersion = "2024.3.2"
 
-    implementation("edu.wpi.first.wpilibj:wpilibj-java:$wpiVersion")
-    implementation("edu.wpi.first.cameraserver:cameraserver-java:$wpiVersion")
     implementation("edu.wpi.first.wpinet:wpinet-java:$wpiVersion")
     implementation("edu.wpi.first.ntcore:ntcore-java:$wpiVersion")
     implementation("edu.wpi.first.wpiutil:wpiutil-java:$wpiVersion")
-    implementation("edu.wpi.first.wpimath:wpimath-java:$wpiVersion")
-    implementation("edu.wpi.first.hal:hal-java:$wpiVersion")
     
     // Slf4j for logging (optional, usually good to have)
     implementation("org.slf4j:slf4j-simple:2.0.19")

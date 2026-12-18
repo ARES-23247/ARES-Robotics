@@ -3,7 +3,6 @@ package com.ares.analytics.mcp.tools
 import com.ares.analytics.mcp.engine.HeadlessProjectEngine
 import com.ares.analytics.mcp.engine.HeadlessProjectMutators
 import io.modelcontextprotocol.kotlin.sdk.server.Server
-import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.putJsonObject
 
 /**
@@ -35,20 +34,18 @@ internal object ConfigAndFieldTools {
         ) { request ->
             guardedTool {
                 val args = request.arguments
+                val root = engine.resolveTargetRoot(args.optStr("projectPath"))
                 okJsonResult(
-                    runBlocking {
-                        val root = engine.resolveTargetRoot(args.optStr("projectPath"))
-                        mutators.configAndField.mutateProjectConfig(
-                            projectRoot = root,
-                            configKindRaw = args.reqStr("configKind"),
-                            operationRaw = args.reqStr("operation"),
-                            documentJson = args.optStr("documentJson"),
-                            patchJson = args.optStr("patchJson"),
-                            targetKeyOrEntryId = args.optStr("targetKeyOrEntryId"),
-                            confirmationToken = args.optStr("confirmationToken"),
-                            expectedRevision = args.optStr("expectedRevision"),
-                        )
-                    },
+                    mutators.configAndField.mutateProjectConfig(
+                        projectRoot = root,
+                        configKindRaw = args.reqStr("configKind"),
+                        operationRaw = args.reqStr("operation"),
+                        documentJson = args.optStr("documentJson"),
+                        patchJson = args.optStr("patchJson"),
+                        targetKeyOrEntryId = args.optStr("targetKeyOrEntryId"),
+                        confirmationToken = args.optStr("confirmationToken"),
+                        expectedRevision = args.optStr("expectedRevision"),
+                    ),
                 )
             }
         }
@@ -81,22 +78,20 @@ internal object ConfigAndFieldTools {
         ) { request ->
             guardedTool {
                 val args = request.arguments
+                val root = engine.resolveTargetRoot(args.optStr("projectPath"))
                 okJsonResult(
-                    runBlocking {
-                        val root = engine.resolveTargetRoot(args.optStr("projectPath"))
-                        mutators.configAndField.mutateField(
-                            projectRoot = root,
-                            operationRaw = args.reqStr("operation"),
-                            presetName = args.optStr("presetName"),
-                            aprilTagSourceJson = args.optStr("aprilTagSourceJson"),
-                            aprilTagSourcePath = args.optStr("aprilTagSourcePath"),
-                            defaultFamily = args.optStr("defaultFamily"),
-                            defaultTagSizeMeters = args.optDouble("defaultTagSizeMeters"),
-                            documentJson = args.optStr("documentJson"),
-                            patchJson = args.optStr("patchJson"),
-                            expectedRevision = args.optStr("expectedRevision"),
-                        )
-                    },
+                    mutators.configAndField.mutateField(
+                        projectRoot = root,
+                        operationRaw = args.reqStr("operation"),
+                        presetName = args.optStr("presetName"),
+                        aprilTagSourceJson = args.optStr("aprilTagSourceJson"),
+                        aprilTagSourcePath = args.optStr("aprilTagSourcePath"),
+                        defaultFamily = args.optStr("defaultFamily"),
+                        defaultTagSizeMeters = args.optDouble("defaultTagSizeMeters"),
+                        documentJson = args.optStr("documentJson"),
+                        patchJson = args.optStr("patchJson"),
+                        expectedRevision = args.optStr("expectedRevision"),
+                    ),
                 )
             }
         }

@@ -19,11 +19,30 @@ import java.io.File
 
 /** Builds the configured `io.modelcontextprotocol` [Server] with tools, resources, and prompts. */
 object AresMcpServerFactory {
+    internal data class ManagedMcpServer(
+        val server: Server,
+        private val bridgeClient: StudioBridgeClient,
+    ) : AutoCloseable {
+        override fun close() {
+            runCatching { bridgeClient.close() }
+        }
+    }
+
     fun create(
         toolset: McpToolsetMode = McpToolsetMode.FULL,
         bridgeDir: File = StudioBridgeClient.resolveBridgeDir(),
         templateDir: File? = null,
-    ): Server {
+    ): Server = createManaged(
+        toolset = toolset,
+        bridgeDir = bridgeDir,
+        templateDir = templateDir,
+    ).server
+
+    internal fun createManaged(
+        toolset: McpToolsetMode = McpToolsetMode.FULL,
+        bridgeDir: File = StudioBridgeClient.resolveBridgeDir(),
+        templateDir: File? = null,
+    ): ManagedMcpServer {
         val bridgeClient = StudioBridgeClient(bridgeDir = bridgeDir)
         val tokens = ConfirmationTokenManager()
         val engine = HeadlessProjectEngine(
@@ -58,6 +77,6 @@ object AresMcpServerFactory {
 
         AresMcpResources.register(server, engine)
         AresMcpPrompts.register(server)
-        return server
+        return ManagedMcpServer(server = server, bridgeClient = bridgeClient)
     }
 }

@@ -19,18 +19,14 @@ const daemonDir = __dirname;
 const nodeModulesDir = path.join(daemonDir, "node_modules");
 
 if (!fs.existsSync(nodeModulesDir)) {
-  console.log("[Daemon] node_modules not found. Executing automatic dependencies installation...");
-  try {
-    execSync("npm install", { cwd: daemonDir, stdio: "inherit" });
-    console.log("[Daemon] Dependencies installed successfully.");
-  } catch (err) {
-    console.error("[Daemon] Failed to install dependencies. Make sure npm is installed and on your PATH:", err);
-    process.exit(1);
-  }
+  console.error("[Daemon] Dependencies are missing. Run 'npm ci' inside tools/sim-launcher-daemon before starting the daemon.");
+  process.exit(1);
 }
 
 // Now we can safely import ws
 const WebSocket = require("ws");
+const MAX_PROXY_QUEUE_SIZE = 256;
+const BIND_HOST = "127.0.0.1";
 
 // Constants & Configurations
 const PORT = process.env.PORT || 8080;
@@ -178,10 +174,10 @@ if (hasSSL) {
       const url = new URL(req.url || "", "http://localhost");
       const hostParam = url.searchParams.get("host");
       if (hostParam) {
-        if (/^(localhost|127\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3})$/.test(hostParam)) {
+        if (/^(localhost|127\.\d{1,3}\.\d{1,3}\.\d{1,3})$/.test(hostParam)) {
           targetHost = hostParam;
         } else {
-          console.warn(`[Proxy] Rejected untrusted targetHost: ${hostParam}, defaulting to 127.0.0.1`);
+          console.warn(`[Proxy] Rejected non-loopback targetHost: ${hostParam}, defaulting to 127.0.0.1`);
         }
       }
     } catch (e) {}
@@ -208,8 +204,11 @@ if (hasSSL) {
     clientWs.on("message", (data, isBinary) => {
       if (simWs.readyState === WebSocket.OPEN) {
         simWs.send(data, { binary: isBinary });
-      } else {
+      } else if (messageQueue.length < MAX_PROXY_QUEUE_SIZE) {
         messageQueue.push({ data, isBinary });
+      } else {
+        console.warn("[Proxy] Queue limit exceeded before upstream opened; closing client.");
+        clientWs.close(1008, "Proxy buffer full");
       }
     });
 
@@ -317,7 +316,9 @@ const onConnection = (ws) => {
 
         ws.send(JSON.stringify({ type: "log", line: "[Daemon] Spawning Gradle simulator task..." }));
 
-        const gradlewCmd = process.platform === "win32" ? "gradlew.bat" : "./gradlew";
+        const gradlewCmd = process.platform === "win32"
+          ? path.join(REPO_ROOT, "gradlew.bat")
+          : path.join(REPO_ROOT, "gradlew");
         const args = [":simulator:run"];
         if (msg.params && msg.params.configId) {
           const configId = String(msg.params.configId);
@@ -329,9 +330,11 @@ const onConnection = (ws) => {
         }
 
         try {
-          activeProcess = spawn(gradlewCmd, args, {
+          const spawnCmd = process.platform === "win32" ? "cmd.exe" : gradlewCmd;
+          const spawnArgs = process.platform === "win32" ? ["/d", "/s", "/c", gradlewCmd, ...args] : args;
+          activeProcess = spawn(spawnCmd, spawnArgs, {
             cwd: REPO_ROOT,
-            shell: true,
+            shell: false,
             env: { ...process.env, JAVA_OPTS: "-XX:+UseG1GC" }
           });
 
@@ -458,19 +461,19 @@ if (wssSecure) {
   wssSecure.on("connection", onConnection);
 }
 
-httpServer.listen(PORT, () => {
-  console.log(`[Daemon] Unsecure server listening on port ${PORT} (ws://localhost:${PORT})`);
+httpServer.listen(PORT, BIND_HOST, () => {
+  console.log(`[Daemon] Unsecure server listening on ${BIND_HOST}:${PORT} (ws://127.0.0.1:${PORT})`);
 });
 
 if (httpsServer) {
-  httpsServer.listen(PORT_SECURE, () => {
-    console.log(`[Daemon] Secure server listening on port ${PORT_SECURE} (wss://localhost:${PORT_SECURE})`);
+  httpsServer.listen(PORT_SECURE, BIND_HOST, () => {
+    console.log(`[Daemon] Secure server listening on ${BIND_HOST}:${PORT_SECURE} (wss://127.0.0.1:${PORT_SECURE})`);
   });
 }
 
 if (httpsProxyServer) {
   const PORT_PROXY = 5811;
-  httpsProxyServer.listen(PORT_PROXY, () => {
-    console.log(`[Daemon] Secure NT4 proxy listening on port ${PORT_PROXY} (wss://localhost:${PORT_PROXY})`);
+  httpsProxyServer.listen(PORT_PROXY, BIND_HOST, () => {
+    console.log(`[Daemon] Secure NT4 proxy listening on ${BIND_HOST}:${PORT_PROXY} (wss://127.0.0.1:${PORT_PROXY})`);
   });
 }

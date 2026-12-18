@@ -79,6 +79,13 @@ allprojects {
 }
 
 subprojects {
+    val requireAllocationTracking = rootProject.providers.gradleProperty("aresRequireAllocationTracking")
+        .map { it.equals("true", ignoreCase = true) }
+        .orElse(false)
+    tasks.withType<Test>().configureEach {
+        systemProperty("ares.requireAllocationTracking", requireAllocationTracking.get().toString())
+    }
+
     // The documented release matrix intentionally runs apiDump and apiCheck in one invocation.
     // Order them without making apiCheck depend on apiDump: standalone apiCheck must continue to
     // compare source against the committed baseline instead of rewriting that baseline first.

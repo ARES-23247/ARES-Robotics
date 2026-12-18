@@ -20,6 +20,16 @@ open class LynxSetMotorConstantPowerCommand : LynxCommand<LynxAck> {
 }
 
 /**
+ * Class implementation for [LynxSetMotorTargetVelocityCommand].
+ *
+ * Transmits a closed-loop target velocity command (`RUN_USING_ENCODER`) to an Expansion Hub motor channel.
+ */
+open class LynxSetMotorTargetVelocityCommand : LynxCommand<LynxAck> {
+    /** Constructs a default [LynxSetMotorTargetVelocityCommand]. */
+    constructor()
+}
+
+/**
  * Class implementation for [LynxSetServoPulseWidthCommand].
  *
  * Hardware IO abstraction layer bridging physical robot sensors and actuators

@@ -25,10 +25,69 @@ This is a simulation-only reference until its hardware is reviewed and validated
 
 The example also configures an optional `limelight` camera for the four official BioBuzz AprilTag
 clusters. Its preset uses 3.25-inch tags (82.55 mm) with IDs 30–45 and the SDK 12.0 cell-opening
-offsets. Set the camera to a Classic 36h11, Full 3D pipeline. The runtime reconstructs the shared
-aiming point from whichever members remain visible and publishes camera-relative targets in
-`robot.base.store.state.vision.clusterTargets`. Configured targeting cameras cannot feed moving
-tags into field localization. Automatic aiming/firing is not bound to any button by this change.
-Check freshness and enable, select a cluster/camera, and apply measured shooter mounting offsets
-before using the targets in a controller. The simulator integration test injects optical poses;
-real camera detection, calibration, range, and motion latency remain hardware checkpoints.
+offsets. Set the camera to a Classic 36h11, Full 3D pipeline. Two Limelight cluster modes are
+supported and publish identical camera-relative targets into
+`robot.base.store.state.vision.clusterTargets`:
+
+- **Default single-pipeline mode (`configureTargetClusters`):** Reconstructs the shared aiming
+  point from individual per-tag 3D poses across all four clusters in one pipeline.
+- **Multi-pipeline MegaTag 1 joint-PnP mode (`configureMegaTagClusterPipelines`):** Maps each
+  Hive cell to its own Limelight pipeline slot (`1..4`, see `BiobuzzTagClusters.pipelines` and
+  `docs/limelight-fmaps/*.fmap`) with a cell-local `.fmap` centered on the cell opening, so
+  Limelight's onboard MegaTag 1 solves all visible tags jointly across the 13-inch strip. Enable by
+  setting `useMegaTagClusterPipelines = true` on `ARESStarterTeleOp` (or calling
+  `configureMegaTagClusterPipelines(BiobuzzTagClusters.pipelinesForAlliance(isRed))`).
+
+Configured targeting cameras cannot feed moving tags into field localization.
+Check freshness and enable, select a cluster/camera, and apply measured shooter/camera mounting
+offsets once before using the targets in a controller. The simulator integration tests inject
+optical and MegaTag poses; real camera detection, calibration, range, and motion latency remain
+hardware checkpoints.
+
+## Autonomous routines & Axon turret support
+
+`ARESStarterAuto` (`@Autonomous(name = "BIOBUZZ Auto")`) wires `BiobuzzAutoCapabilities` and
+four field-geometry routines authored in `.ares/autonomous-catalog.json` and `.ares/routines/`:
+
+- `biobuzz-red-scoring` — Red `-X/+Y` quadrant: shoot preloads at `(-1.49, 1.49)`, sweep Red Garden pollen (`x = -1.76`), shoot again, and park clear of the Hive frame foot.
+- `biobuzz-red-audience` — Red `+X/+Y` quadrant: shoot preloads at `(1.49, 1.49)`, sweep Red wall pollen (`y = +1.75`), shoot again, and park clear of the Hive frame foot.
+- `biobuzz-blue-scoring` — Blue `+X/-Y` quadrant: 180° rotational mirror of Red Scoring.
+- `biobuzz-blue-audience` — Blue `-X/-Y` quadrant: 180° rotational mirror of Red Audience.
+
+`BiobuzzAutoCapabilities` registers `biobuzz.intake.start`, `biobuzz.intake.stop`,
+`biobuzz.shoot.hive`, `biobuzz.shoot.flower`, and `biobuzz.shooter.stop`. Aiming uses two-stage
+odometry field-half targeting plus Limelight fine-tune (`BiobuzzAutoAimController`) and supports
+either a fixed chassis or a positional-servo Axon turret with goBILDA overdrive and analog
+position feedback (`AxonTurretServoController` + `BiobuzzTurretHardware`, which gates the feeder
+until the turret reports close-to-position and fails closed on stale/disconnected analog feedback).
+All routine paths are validated in simulation against rotated robot bounds, Hermite spline sweeps,
+and all six blocking BIOBUZZ field obstacles.
+
+## Pre-hardware configuration & Pit Bring-Up
+
+- **Pinpoint odometry:** `.ares/drivetrains/starter-mecanum.aresdrivetrain` uses `PINPOINT`
+  (`"pinpoint"`, goBILDA 4-Bar Pod default) as primary odometry with `"imu"` as optional failover.
+  Enter measured X/Y pod offsets (mm) and encoder directions in `.ares/tuning/simulation.arestuning`.
+- **Single calibration hub (`BiobuzzHardwareConfig`):** Centralizes Axon turret servo/analog names
+  (`"turret_servo"`, `"turret_analog"`), center/span/soft-stop calibration, on-turret Limelight 3A
+  mounting offsets, closed-loop flywheel PIDF + `BiobuzzShotTable`, and `allowPhysicalHardware`.
+- **Dual-flywheel closed-loop sync & shot table (`BiobuzzFlywheelController` + `BiobuzzShotTable`):**
+  Drives two independent opposing flywheel motors (`"flywheel"` + inverted `"flywheel2"` in
+  `.ares/subsystems/biobuzz-shooter.aressubsystem`) with battery-compensated feedforward +
+  proportional RPM control, cross-coupling sync trim, piecewise-linear Hive/Flower distance lookup
+  tables, dual-wheel sync gating (`isReadyToFire`), and stall/divergence fault detection (`hasSyncFault`).
+- **Pit Bring-Up Diagnostic (`BIOBUZZ Pit Bring-Up` / `BiobuzzBringupDiagnosticOpMode`):**
+  Drivetrain disabled, deadman-gated (`left_bumper`) Axon turret jog (`dpad_left`/`dpad_right`/`dpad_up`)
+  and flywheel bench test (`B`/`X`), Pinpoint zeroing (`Y`), and Limelight MegaTag slot cycling
+  (`dpad_down`) with live Driver Station telemetry. Run on a restrained chassis before setting
+  `BiobuzzHardwareConfig.allowPhysicalHardware = true`.
+- **TeleOp Odometry Resets, Turret Tag Search & goBILDA Prism Underbody LEDs:**
+  In `BIOBUZZ TeleOp`, tap `Y` for a quick heading-only reset (facing away from your driver wall) or
+  square against your alliance's Scoring (`dpad_left`) / Audience (`dpad_right`) corner for a full
+  `(X, Y, Heading)` reset without recalibrating the IMU. While turret-aiming, if no upright tag locks
+  within `350 ms` (drifted odometry), the turret runs a slow `+/-35 deg` search sweep (cancelling on
+  lock, or redirecting immediately to the opposite cell when a cell is seen `CELL_UPSIDE_DOWN`).
+  A goBILDA Prism RGB driver connected over **I2C** (`"prism"`, address `0x38`) shows
+  live underbody status (`SOLID_GREEN` locked & ready, `PULSE_GREEN` camera locked / spinning up,
+  `PULSE_YELLOW` searching, `SOLID_YELLOW` odometry aim, `SOLID_CYAN` passive Hive in view,
+  `SOLID_WHITE` reset confirmed, `EMERGENCY_LIGHTS` sync/analog fault, `SOLID_RED`/`SOLID_BLUE` idle).

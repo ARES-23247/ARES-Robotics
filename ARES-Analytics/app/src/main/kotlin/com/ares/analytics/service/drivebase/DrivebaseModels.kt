@@ -2,6 +2,7 @@ package com.ares.analytics.service.drivebase
 
 import com.ares.analytics.shared.models.League
 import com.areslib.drivetrain.*
+import com.areslib.subsystem.SubsystemHubFacingDirection
 
 enum class DrivebaseKind { FTC_MECANUM, FRC_CTRE_SWERVE, DIFFERENTIAL, CUSTOM }
 
@@ -114,6 +115,10 @@ data class DriveHardwareDeclaration(
     val yawDegrees: Double? = null,
     /** Camera roll angle in degrees. */
     val rollDegrees: Double? = null,
+    /** Optional REV Control Hub logo facing direction for FTC GYRO components. */
+    val imuLogoFacingDirection: SubsystemHubFacingDirection? = null,
+    /** Optional REV Control Hub USB port facing direction for FTC GYRO components. */
+    val imuUsbFacingDirection: SubsystemHubFacingDirection? = null,
 )
 
 data class DriveGeometry(
@@ -338,6 +343,8 @@ fun DrivetrainDocument.toUiDrivebase(): DrivebaseDocument = DrivebaseDocument(
             pitchDegrees = component.pitchDegrees,
             yawDegrees = component.yawDegrees,
             rollDegrees = component.rollDegrees,
+            imuLogoFacingDirection = component.imuLogoFacingDirection,
+            imuUsbFacingDirection = component.imuUsbFacingDirection,
         )
     },
     geometry = DriveGeometry(
@@ -425,6 +432,8 @@ fun DrivebaseDocument.toCanonicalDrivebase(): DrivetrainDocument {
             pitchDegrees = edit.pitchDegrees,
             yawDegrees = edit.yawDegrees,
             rollDegrees = edit.rollDegrees,
+            imuLogoFacingDirection = if (role == DrivetrainComponentRole.GYRO) edit.imuLogoFacingDirection else null,
+            imuUsbFacingDirection = if (role == DrivetrainComponentRole.GYRO) edit.imuUsbFacingDirection else null,
         )
     }
     val editedCanBuses = hardware.mapNotNull { it.canBus?.takeIf(String::isNotBlank) }.distinct()

@@ -95,6 +95,7 @@ internal fun KeyboardDriveState.driveSnapshot() = DesktopKeyboardDriveSnapshot(
  */
 internal class DesktopDriveFrameSession(
     val sessionNonce: Double,
+    private val league: League,
     private val clockMs: () -> Long = { System.nanoTime() / 1_000_000L },
 ) {
     private val frame = DoubleArray(DesktopDriveProtocol.VALUE_COUNT)
@@ -115,8 +116,12 @@ internal class DesktopDriveFrameSession(
         this[DesktopDriveProtocol.SESSION_INDEX] = sessionNonce
         this[DesktopDriveProtocol.SEQUENCE_INDEX] = sequence.toDouble()
         this[DesktopDriveProtocol.CLIENT_TIME_INDEX] = clockMs().toDouble()
-        this[DesktopDriveProtocol.VX_INDEX] = if (actuationAuthorized) intent.command.vxMetersPerSecond else 0.0
-        this[DesktopDriveProtocol.VY_INDEX] = if (actuationAuthorized) intent.command.vyMetersPerSecond else 0.0
+        // The FTC simulator injects forward/left into SDK sticks. The OpMode owns alliance mirroring.
+        val ftcField = league == League.FTC && intent.modeFlags and DesktopDriveProtocol.FLAG_FIELD_CENTRIC != 0L
+        val x = if (actuationAuthorized) intent.command.vxMetersPerSecond else 0.0
+        val y = if (actuationAuthorized) intent.command.vyMetersPerSecond else 0.0
+        this[DesktopDriveProtocol.VX_INDEX] = if (ftcField) y else x
+        this[DesktopDriveProtocol.VY_INDEX] = if (ftcField) 0.0 - x else y
         this[DesktopDriveProtocol.OMEGA_INDEX] = if (actuationAuthorized) intent.command.omegaRadiansPerSecond else 0.0
         this[DesktopDriveProtocol.FLAGS_INDEX] = (
             intent.modeFlags or if (actuationAuthorized) intent.actuationFlags else 0L
@@ -297,7 +302,7 @@ internal fun DesktopDriveInputPublisher(
             var activeSession: DesktopDriveFrameSession? = null
             try {
                 while (currentCoroutineContext().isActive) {
-                    val session = DesktopDriveFrameSession(nt4ClientService.nextDriveSessionNonce())
+                    val session = DesktopDriveFrameSession(nt4ClientService.nextDriveSessionNonce(), league)
                     activeSession = session
                     try {
                         while (currentCoroutineContext().isActive) {
@@ -405,9 +410,10 @@ internal fun XrpDriveInputPublisher(
             try {
                 while (currentCoroutineContext().isActive) {
                     val keyboard = keyboardSnapshot.value
+                    val keyboardEnabled = keyboardState.enabledAtomic
                     var request = xrpLinkService.controlRequest.value
                     val mustLatchStop = when (request.mode) {
-                        XrpRequestedMode.TELEOP -> !latestControlSurfaceActive || !keyboard.enabled
+                        XrpRequestedMode.TELEOP -> !latestControlSurfaceActive || !keyboardEnabled
                         XrpRequestedMode.AUTONOMOUS -> latestRequireActiveSurfaceForAuto && !latestControlSurfaceActive
                         else -> false
                     }
@@ -419,7 +425,7 @@ internal fun XrpDriveInputPublisher(
                         request = xrpLinkService.controlRequest.value
                     }
                     val teleOpArmed = request.mode == XrpRequestedMode.TELEOP &&
-                        latestControlSurfaceActive && keyboard.enabled
+                        latestControlSurfaceActive && keyboardEnabled
                     val autonomousArmed = request.mode == XrpRequestedMode.AUTONOMOUS &&
                         (!latestRequireActiveSurfaceForAuto || latestControlSurfaceActive)
                     val armed = teleOpArmed || autonomousArmed
@@ -451,7 +457,9 @@ internal fun XrpDriveInputPublisher(
                 }
             } finally {
                 withContext(NonCancellable) {
-                    xrpLinkService.requestStop()
+                    if (xrpLinkService.controlRequest.value.mode != XrpRequestedMode.STOPPED) {
+                        xrpLinkService.requestStop()
+                    }
                     val stopRequest = xrpLinkService.controlRequest.value
                     xrpLinkService.publishControl(
                         sessionId = sessionId,

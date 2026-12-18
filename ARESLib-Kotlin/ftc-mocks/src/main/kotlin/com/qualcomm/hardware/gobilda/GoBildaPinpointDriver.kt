@@ -30,6 +30,28 @@ open class GoBildaPinpointDriver {
         private set
     @Volatile var configuredPod: GoBildaOdometryPods? = null
         private set
+    @Volatile var deviceStatusValue: DeviceStatus = DeviceStatus.READY
+    @Volatile var loopTimeMicros: Int = 500
+    @Volatile var deviceVersionValue: Int = 3
+    @Volatile var configuredBulkReadScope: List<Register>? = null
+        private set
+    @Volatile var configuredErrorDetectionType: ErrorDetectionType = ErrorDetectionType.LOCAL_TEST
+        private set
+
+    fun getDeviceStatus(): DeviceStatus = deviceStatusValue
+    fun getLoopTime(): Int = loopTimeMicros
+    fun getDeviceVersion(): Int = deviceVersionValue
+
+    fun setBulkReadScope(vararg registers: Register) {
+        if (deviceVersionValue < 3) {
+            throw RuntimeException(".setBulkReadScope is not supported by this device firmware.")
+        }
+        configuredBulkReadScope = registers.toList()
+    }
+
+    fun setErrorDetectionType(type: ErrorDetectionType) {
+        configuredErrorDetectionType = type
+    }
 
     @Volatile private var rawOffsetX: Double = 0.0
     @Volatile private var rawOffsetY: Double = 0.0
@@ -107,6 +129,54 @@ open class GoBildaPinpointDriver {
     }
     /** Compatibility no-op; the mock has no modeled IMU calibration state. */
     fun recalibrateIMU() {}
+
+    /** SDK-compatible device health/calibration status values. */
+    enum class DeviceStatus {
+        NOT_READY,
+        READY,
+        CALIBRATING,
+        FAULT_X_POD_NOT_DETECTED,
+        FAULT_Y_POD_NOT_DETECTED,
+        FAULT_NO_PODS_DETECTED,
+        FAULT_IMU_RUNAWAY,
+        FAULT_BAD_READ,
+    }
+
+    /** SDK-compatible v3 error-detection modes. */
+    enum class ErrorDetectionType {
+        NONE,
+        CRC,
+        LOCAL_TEST,
+    }
+
+    /** SDK-compatible Pinpoint register identifiers for v3 flexible bulk reads. */
+    enum class Register {
+        DEVICE_ID,
+        DEVICE_VERSION,
+        DEVICE_STATUS,
+        DEVICE_CONTROL,
+        LOOP_TIME,
+        X_ENCODER_VALUE,
+        Y_ENCODER_VALUE,
+        X_POSITION,
+        Y_POSITION,
+        H_ORIENTATION,
+        X_VELOCITY,
+        Y_VELOCITY,
+        H_VELOCITY,
+        MM_PER_TICK,
+        X_POD_OFFSET,
+        Y_POD_OFFSET,
+        YAW_SCALAR,
+        BULK_READ,
+        QUATERNION_W,
+        QUATERNION_X,
+        QUATERNION_Y,
+        QUATERNION_Z,
+        PITCH,
+        ROLL,
+        SET_BULK_READ,
+    }
 
     /** SDK-compatible pod encoder direction values. */
     enum class EncoderDirection { FORWARD, REVERSE }

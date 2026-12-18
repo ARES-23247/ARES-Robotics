@@ -158,6 +158,38 @@ class CompositeVisionIO(ios: List<VisionIO>) : VisionIO, AutoCloseable {
         for (child in children) child.configureTargetClusters(clusters)
     }
 
+    override fun configureMegaTagClusterPipelines(
+        pipelines: List<AprilTagClusterPipeline>,
+        uploadMaps: Boolean,
+        autoSwitch: Boolean,
+        cameraPitchUpRadians: Double,
+        minUprightAlignment: Double,
+        blindToggleAfterEmptyMs: Long,
+    ) {
+        check(!closed && !busy) { "Vision configuration requires an open, idle source" }
+        invalidate()
+        for (child in children) {
+            child.configureMegaTagClusterPipelines(
+                pipelines,
+                uploadMaps,
+                autoSwitch,
+                cameraPitchUpRadians,
+                minUprightAlignment,
+                blindToggleAfterEmptyMs,
+            )
+        }
+    }
+
+    override fun selectTargetCluster(clusterId: String): Boolean {
+        if (closed) return false
+        check(!busy) { "composite vision forwarding must not be reentrant" }
+        var selectedAny = false
+        for (child in children) {
+            if (child.selectTargetCluster(clusterId)) selectedAny = true
+        }
+        return selectedAny
+    }
+
     /** Closes each owned child once, even after failures; a closed composite cannot resume polling. */
     override fun close() {
         if (closed) return

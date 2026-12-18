@@ -1,5 +1,6 @@
 package com.areslib.drivetrain
 
+import com.areslib.subsystem.SubsystemHubFacingDirection
 import com.areslib.tuning.TuningApplyPolicy
 import com.areslib.tuning.TuningParameterDeclaration
 import com.areslib.tuning.TuningParameterType
@@ -124,6 +125,55 @@ class DrivetrainDocumentTest {
         assertTrue(issues.any { it.contains("duplicated in the module") })
         assertTrue(issues.any { it.contains("exactly one absolute encoder") })
         assertTrue(issues.any { it.contains("appear exactly once") })
+    }
+
+    @Test
+    fun `GYRO component validates perpendicular IMU hub orientation and rejects invalid axes`() {
+        val base = mecanum()
+        val verticalImu = DrivetrainComponentDocument(
+            uid = "drive.gyro.imu",
+            displayName = "Control Hub IMU",
+            role = DrivetrainComponentRole.GYRO,
+            hardwareId = "imu",
+            imuLogoFacingDirection = SubsystemHubFacingDirection.RIGHT,
+            imuUsbFacingDirection = SubsystemHubFacingDirection.UP,
+        )
+        val validDoc = base.copy(components = base.components + verticalImu)
+        val roundTripped = DrivetrainDocumentCodec.decode(DrivetrainDocumentCodec.encode(validDoc))
+        val roundTrippedImu = roundTripped.components.first { it.uid == "drive.gyro.imu" }
+        assertEquals(SubsystemHubFacingDirection.RIGHT, roundTrippedImu.imuLogoFacingDirection)
+        assertEquals(SubsystemHubFacingDirection.UP, roundTrippedImu.imuUsbFacingDirection)
+        assertTrue(validateDrivetrainDocument(validDoc).isEmpty())
+
+        // Half-specified orientation fails closed
+        val halfSpec = base.copy(
+            components = base.components + verticalImu.copy(imuUsbFacingDirection = null),
+        )
+        assertTrue(validateDrivetrainDocument(halfSpec).any { it.message.contains("must both be specified") })
+
+        // Parallel or opposite faces fail closed
+        val opposite = base.copy(
+            components = base.components + verticalImu.copy(
+                imuLogoFacingDirection = SubsystemHubFacingDirection.UP,
+                imuUsbFacingDirection = SubsystemHubFacingDirection.DOWN,
+            ),
+        )
+        assertTrue(validateDrivetrainDocument(opposite).any { it.message.contains("perpendicular") })
+
+        // Non-GYRO component carrying IMU orientation fails closed
+        val motorWithImu = base.copy(
+            components = base.components.mapIndexed { idx, c ->
+                if (idx == 0) {
+                    c.copy(
+                        imuLogoFacingDirection = SubsystemHubFacingDirection.RIGHT,
+                        imuUsbFacingDirection = SubsystemHubFacingDirection.UP,
+                    )
+                } else {
+                    c
+                }
+            },
+        )
+        assertTrue(validateDrivetrainDocument(motorWithImu).any { it.message.contains("only valid on GYRO") })
     }
 
     companion object {

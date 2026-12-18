@@ -9,6 +9,24 @@ import org.junit.Test
 
 class VerificationRotationControlTest {
     @Test
+    fun redFieldCommandsReachForwardLeftAndCcwWithoutChangingLease() {
+        val frame = doubleArrayOf(2.0, 3.0, 8.0, 160.0, 0.0, 0.0, 0.0, 56.0)
+        writeVerificationAxes(frame, 1.2, -0.6, 0.4)
+        org.junit.Assert.assertArrayEquals(
+            doubleArrayOf(2.0, 3.0, 8.0, 160.0, -0.6, -1.2, 0.4, 56.0), frame, 0.0,
+        )
+    }
+
+    @Test
+    fun estimateUsesOnlyThePackedReduxPoseEvenAtOrigin() {
+        val frame = doubleArrayOf(3.0, 4.0, 5.0, 0.0, 0.0, 0.0, 6.0, 7.0, 8.0, 99.0)
+        assertEquals(Triple(0.0, 0.0, 0.0), verificationEstimate(frame))
+        assertEquals(null, verificationEstimate(frame.copyOf(9)))
+        frame[4] = Double.NaN
+        assertEquals(null, verificationEstimate(frame))
+    }
+
+    @Test
     fun `verification opmode uses explicit generic starter entry point`() {
         assertEquals(
             "org.example.StarterTeleOp",

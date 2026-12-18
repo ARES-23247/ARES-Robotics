@@ -4,58 +4,10 @@ import com.areslib.math.geometry.ChassisSpeeds
 import java.awt.event.KeyEvent
 import org.lwjgl.glfw.GLFW.*
 
-internal interface GlfwLifecycleBackend {
-    fun initialize(): Boolean
-    fun terminate()
-}
-
-internal class GlfwLifecycleCoordinator(private val backend: GlfwLifecycleBackend) {
-    internal class Lease internal constructor(internal val generation: Long) {
-        internal var released = false
-    }
-
-    private var generation = 0L
-    private var activeLeases = 0
-
-    @Synchronized
-    fun acquire(): Lease? {
-        if (activeLeases == 0) {
-            if (!backend.initialize()) return null
-            generation++
-        }
-        activeLeases++
-        return Lease(generation)
-    }
-
-    @Synchronized
-    fun release(lease: Lease) {
-        if (lease.released) return
-        check(lease.generation == generation && activeLeases > 0) {
-            "GLFW lease belongs to an inactive runtime generation"
-        }
-        lease.released = true
-        activeLeases--
-        if (activeLeases == 0) backend.terminate()
-    }
-}
-
-internal fun interface SimGamepadPollingLoop {
-    fun run(shouldContinue: () -> Boolean, onRepaint: () -> Unit)
-}
-
-private val sharedGlfwLifecycle = GlfwLifecycleCoordinator(object : GlfwLifecycleBackend {
-    override fun initialize(): Boolean = glfwInit()
-    override fun terminate() = glfwTerminate()
-})
-
-/**
- * Class implementation for Sim Gamepad Manager.
- *
- * Robotics framework control component.
- */
+/** Resolves local and leased remote inputs and writes both FTC gamepad snapshots. */
 class SimGamepadManager private constructor(
-    private val glfwLifecycle: GlfwLifecycleCoordinator,
-    private val injectedPollingLoop: SimGamepadPollingLoop?,
+    glfwLifecycle: GlfwLifecycleCoordinator,
+    injectedPollingLoop: SimGamepadPollingLoop?,
     @Suppress("UNUSED_PARAMETER") injected: Boolean,
 ) : AutoCloseable {
     constructor() : this(sharedGlfwLifecycle, null, false)
@@ -146,53 +98,18 @@ class SimGamepadManager private constructor(
     @Volatile var lastRy = 0f
     @Volatile var lastGamepadEnter = false
     @Volatile var lastRawButtons: ByteArray? = null
-    private val pollingLock = Any()
-    @Volatile private var polling = false
-    @Volatile private var pollingThread: Thread? = null
+    private val pollingSession = GamepadPollingSession(
+        glfwLifecycle,
+        injectedPollingLoop ?: SimGamepadPollingLoop(::pollGamepad),
+        POLLING_STOP_JOIN_MS,
+    )
 
-    fun startPolling(onRepaint: () -> Unit) {
-        synchronized(pollingLock) {
-            if (pollingThread?.isAlive == true || polling) return
-            val lease = glfwLifecycle.acquire()
-            if (lease == null) {
-                println("Failed to initialize GLFW. Gamepad support disabled.")
-                return
-            }
-            polling = true
-            val worker = Thread({
-                try {
-                    val pollingLoop = injectedPollingLoop
-                    if (pollingLoop == null) {
-                        pollGamepad(onRepaint)
-                    } else {
-                        pollingLoop.run({ polling }, onRepaint)
-                    }
-                } finally {
-                    polling = false
-                    glfwLifecycle.release(lease)
-                    synchronized(pollingLock) {
-                        if (pollingThread === Thread.currentThread()) pollingThread = null
-                    }
-                }
-            }, "ARES-SimGamepad-Poller").apply {
-                isDaemon = true
-            }
-            pollingThread = worker
-            try {
-                worker.start()
-            } catch (failure: Throwable) {
-                pollingThread = null
-                polling = false
-                glfwLifecycle.release(lease)
-                throw failure
-            }
-        }
-    }
+    fun startPolling(onRepaint: () -> Unit) = pollingSession.start(onRepaint)
 
-    private fun pollGamepad(onRepaint: () -> Unit) {
+    private fun pollGamepad(shouldContinue: () -> Boolean, onRepaint: () -> Unit) {
         val gamepadState = org.lwjgl.glfw.GLFWGamepadState.malloc()
         try {
-            while (polling) {
+            while (shouldContinue()) {
                 try {
                     var activeJoy = -1
                     for (i in GLFW_JOYSTICK_1..GLFW_JOYSTICK_16) {
@@ -317,9 +234,6 @@ class SimGamepadManager private constructor(
                         if (rbPressedThisFrame && !lastGamepadRb) {
                             isFlywheelOn = !isFlywheelOn
                         }
-                        
-                        lastGamepadShift = lbPressedThisFrame
-                        lastGamepadRb = rbPressedThisFrame
 
                         // Transfer/Shoot momentary
                         val isKeyboardTransferring = pressedKeys.contains(KeyEvent.VK_ENTER)
@@ -357,6 +271,8 @@ class SimGamepadManager private constructor(
                                       rbPressedThisFrame != lastGamepadRb ||
                                       rtPressedThisFrame != lastGamepadEnter ||
                                       anyButtonChanged
+                        lastGamepadShift = lbPressedThisFrame
+                        lastGamepadRb = rbPressedThisFrame
 
                         if (changed || isKeyboardTransferring) {
                             lastLx = gamepadLx; lastLy = gamepadLy; lastRx = gamepadRx; lastRy = gamepadRy
@@ -551,29 +467,15 @@ class SimGamepadManager private constructor(
 
     /** Stops optional native gamepad polling; headless instances have no thread to stop. */
     override fun close() {
-        val worker = synchronized(pollingLock) {
-            polling = false
-            pollingThread
+        try {
+            pollingSession.close()
+        } finally {
+            clearRemoteCommand()
+            resetInjectionState()
+            isIntaking = false
+            isFlywheelOn = false
+            isTransferring = false
         }
-        worker?.interrupt()
-        var stopFailure: Throwable? = null
-        if (worker != null && worker !== Thread.currentThread()) {
-            try {
-                worker.join(POLLING_STOP_JOIN_MS)
-                if (worker.isAlive) {
-                    stopFailure = IllegalStateException("Simulator gamepad polling thread did not terminate")
-                }
-            } catch (failure: InterruptedException) {
-                Thread.currentThread().interrupt()
-                stopFailure = failure
-            }
-        }
-        clearRemoteCommand()
-        resetInjectionState()
-        isIntaking = false
-        isFlywheelOn = false
-        isTransferring = false
-        stopFailure?.let { throw it }
     }
 
     private companion object {

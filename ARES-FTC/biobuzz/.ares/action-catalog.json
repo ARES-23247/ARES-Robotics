@@ -65,6 +65,51 @@
       "parameters": [],
       "resources": [{"resourceKey":"drivetrain","access":"EXCLUSIVE"}],
       "allowedContexts": ["TELEOP", "TEST"]
+    },
+    {
+      "key": "biobuzz.intake.start",
+      "displayName": "Start BIOBUZZ intake",
+      "description": "Runs the BIOBUZZ intake collector at 12 V until stopped or interrupted.",
+      "category": "BIOBUZZ Intake",
+      "parameters": [],
+      "resources": [{"resourceKey":"biobuzz-intake","access":"EXCLUSIVE"}],
+      "allowedContexts": ["AUTONOMOUS", "TELEOP", "TEST"]
+    },
+    {
+      "key": "biobuzz.intake.stop",
+      "displayName": "Stop BIOBUZZ intake",
+      "description": "Neutralizes the BIOBUZZ intake motor to 0 V.",
+      "category": "BIOBUZZ Intake",
+      "parameters": [],
+      "resources": [{"resourceKey":"biobuzz-intake","access":"EXCLUSIVE"}],
+      "allowedContexts": ["AUTONOMOUS", "TELEOP", "TEST"]
+    },
+    {
+      "key": "biobuzz.shoot.hive",
+      "displayName": "Aim and shoot Hive",
+      "description": "Aims via Pinpoint odometry field-half plus Limelight fine-tuning (turret or chassis), gates the feeder until ready, and neutralizes safely.",
+      "category": "BIOBUZZ Shooter",
+      "parameters": [],
+      "resources": [{"resourceKey":"biobuzz-shooter","access":"EXCLUSIVE"}],
+      "allowedContexts": ["AUTONOMOUS", "TELEOP", "TEST"]
+    },
+    {
+      "key": "biobuzz.shoot.flower",
+      "displayName": "Aim and shoot nearest Flower",
+      "description": "Aims at the nearest BIOBUZZ Flower, spins flywheel to flower voltage, feeds when ready, and neutralizes safely.",
+      "category": "BIOBUZZ Shooter",
+      "parameters": [],
+      "resources": [{"resourceKey":"biobuzz-shooter","access":"EXCLUSIVE"}],
+      "allowedContexts": ["AUTONOMOUS", "TELEOP", "TEST"]
+    },
+    {
+      "key": "biobuzz.shooter.stop",
+      "displayName": "Stop BIOBUZZ shooter",
+      "description": "Neutralizes flywheel and transfer motors to 0 V.",
+      "category": "BIOBUZZ Shooter",
+      "parameters": [],
+      "resources": [{"resourceKey":"biobuzz-shooter","access":"EXCLUSIVE"}],
+      "allowedContexts": ["AUTONOMOUS", "TELEOP", "TEST"]
     }
   ],
   "conditions": []

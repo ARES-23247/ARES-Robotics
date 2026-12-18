@@ -1,7 +1,68 @@
 {
   "schemaVersion": 1,
   "projectId": "biobuzz-reference",
-  "revision": 1,
-  "defaultEntryId": null,
-  "entries": []
+  "revision": 2,
+  "defaultEntryId": "biobuzz-red-scoring",
+  "entries": [
+    {
+      "entryId": "biobuzz-red-scoring",
+      "displayName": "Red Scoring - Preload + Garden",
+      "description": "Red -X/+Y quadrant: shoot preloads into Red Hive, sweep Red Garden pollen, shoot again, and park clear of the Hive frame.",
+      "routineId": "biobuzz-red-scoring",
+      "startingPose": {
+        "xMeters": -1.49,
+        "yMeters": 1.49,
+        "headingRadians": 0.0
+      },
+      "authoredAlliance": "RED",
+      "mirrorForOppositeAlliance": false,
+      "sortOrder": 0,
+      "enabled": true
+    },
+    {
+      "entryId": "biobuzz-red-audience",
+      "displayName": "Red Audience - Preload + Wall Sweep",
+      "description": "Red +X/+Y quadrant: shoot preloads into Red Hive, sweep Red wall pollen, shoot again, and park clear of the Hive frame.",
+      "routineId": "biobuzz-red-audience",
+      "startingPose": {
+        "xMeters": 1.49,
+        "yMeters": 1.49,
+        "headingRadians": 3.141592653589793
+      },
+      "authoredAlliance": "RED",
+      "mirrorForOppositeAlliance": false,
+      "sortOrder": 1,
+      "enabled": true
+    },
+    {
+      "entryId": "biobuzz-blue-scoring",
+      "displayName": "Blue Scoring - Preload + Garden",
+      "description": "Blue +X/-Y quadrant: shoot preloads into Blue Hive, sweep Blue Garden pollen, shoot again, and park clear of the Hive frame.",
+      "routineId": "biobuzz-blue-scoring",
+      "startingPose": {
+        "xMeters": 1.49,
+        "yMeters": -1.49,
+        "headingRadians": 3.141592653589793
+      },
+      "authoredAlliance": "BLUE",
+      "mirrorForOppositeAlliance": false,
+      "sortOrder": 2,
+      "enabled": true
+    },
+    {
+      "entryId": "biobuzz-blue-audience",
+      "displayName": "Blue Audience - Preload + Wall Sweep",
+      "description": "Blue -X/-Y quadrant: shoot preloads into Blue Hive, sweep Blue wall pollen, shoot again, and park clear of the Hive frame.",
+      "routineId": "biobuzz-blue-audience",
+      "startingPose": {
+        "xMeters": -1.49,
+        "yMeters": -1.49,
+        "headingRadians": 0.0
+      },
+      "authoredAlliance": "BLUE",
+      "mirrorForOppositeAlliance": false,
+      "sortOrder": 3,
+      "enabled": true
+    }
+  ]
 }

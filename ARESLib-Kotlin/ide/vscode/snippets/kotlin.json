@@ -3,10 +3,10 @@
     "prefix": "aresMecanum",
     "body": [
       "val robot = ftcMecanumRobot(hardwareMap) {",
-      "    setHeadingDeadzone(1.0)",
-      "    enablePositionHold(true)",
+      "    telemetry = this.telemetry",
+      "    maxWheelSpeedMetersPerSecond = 3.5",
       "}",
-      "robot.driveFieldCentric(${1:gamepad1.left_stick_x.toDouble()}, ${2:gamepad1.left_stick_y.toDouble()}, ${3:gamepad1.right_stick_x.toDouble()})"
+      "robot.mecanumDrive.driveFieldRelativeNormalized(${1:gamepad1.left_stick_x.toDouble()}, ${2:-gamepad1.left_stick_y.toDouble()}, ${3:-gamepad1.right_stick_x.toDouble()})"
     ],
     "description": "Scaffold FTC Mecanum Robot DSL block"
   },

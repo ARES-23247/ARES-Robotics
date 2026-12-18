@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 2,
+  "documentId": "biobuzz-blue-scoring",
+  "revision": 1,
+  "name": "Blue Scoring - Preload + Garden",
+  "description": "Starts in the Blue +X/-Y quadrant at Hive descending-arc range (1.64 m), shoots preloads, sweeps Blue Garden pollen (x = +1.76 m), shoots again, and parks clear of the Hive foot.",
+  "steps": [
+    {
+      "kind": "ACTION",
+      "stepId": "step-shoot-preload",
+      "actionKey": "biobuzz.shoot.hive",
+      "arguments": {},
+      "children": [],
+      "elseChildren": []
+    },
+    {
+      "kind": "DRIVE_TO",
+      "stepId": "step-align-garden",
+      "arguments": {},
+      "drive": {
+        "target": { "xMeters": 1.48, "yMeters": -1.3, "headingRadians": 0.0 },
+        "motionPresetKey": "balanced",
+        "markers": [],
+        "duringActionKeys": [],
+        "arrivalActionKeys": []
+      },
+      "children": [],
+      "elseChildren": []
+    },
+    {
+      "kind": "ACTION",
+      "stepId": "step-intake-start",
+      "actionKey": "biobuzz.intake.start",
+      "arguments": {},
+      "children": [],
+      "elseChildren": []
+    },
+    {
+      "kind": "DRIVE_TO",
+      "stepId": "step-sweep-garden",
+      "arguments": {},
+      "drive": {
+        "target": { "xMeters": 1.48, "yMeters": -1.5, "headingRadians": 0.0 },
+        "motionPresetKey": "safe",
+        "markers": [],
+        "duringActionKeys": [],
+        "arrivalActionKeys": []
+      },
+      "children": [],
+      "elseChildren": []
+    },
+    {
+      "kind": "ACTION",
+      "stepId": "step-intake-stop",
+      "actionKey": "biobuzz.intake.stop",
+      "arguments": {},
+      "children": [],
+      "elseChildren": []
+    },
+    {
+      "kind": "DRIVE_TO",
+      "stepId": "step-return-shoot",
+      "arguments": {},
+      "drive": {
+        "target": { "xMeters": 1.49, "yMeters": -1.49, "headingRadians": 3.141592653589793 },
+        "motionPresetKey": "balanced",
+        "markers": [],
+        "duringActionKeys": [],
+        "arrivalActionKeys": []
+      },
+      "children": [],
+      "elseChildren": []
+    },
+    {
+      "kind": "ACTION",
+      "stepId": "step-shoot-garden",
+      "actionKey": "biobuzz.shoot.hive",
+      "arguments": {},
+      "children": [],
+      "elseChildren": []
+    },
+    {
+      "kind": "DRIVE_TO",
+      "stepId": "step-park-ready",
+      "arguments": {},
+      "drive": {
+        "target": { "xMeters": 1.2, "yMeters": -1.1, "headingRadians": 3.141592653589793 },
+        "motionPresetKey": "balanced",
+        "markers": [],
+        "duringActionKeys": [],
+        "arrivalActionKeys": []
+      },
+      "children": [],
+      "elseChildren": []
+    }
+  ]
+}

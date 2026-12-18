@@ -7,7 +7,6 @@ import com.ares.analytics.shared.AppJsonPretty
 import io.modelcontextprotocol.kotlin.sdk.server.Server
 import io.modelcontextprotocol.kotlin.sdk.types.ReadResourceResult
 import io.modelcontextprotocol.kotlin.sdk.types.TextResourceContents
-import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -44,13 +43,11 @@ internal object AresMcpResources {
             description = "Read-only JSON summary of the currently attached Studio project or most recently inspected project.",
             mimeType = "application/json",
         ) { request ->
-            val json = runBlocking {
-                val root = resolveActiveOrLatestRoot(engine)
-                if (root == null) {
-                    """{"attached":false,"message":"No active Studio bridge project or previously inspected project yet."}"""
-                } else {
-                    AppJsonPretty.encodeToString(engine.inspectProject(root, includeFiles = true, includeCatalog = false))
-                }
+            val root = resolveActiveOrLatestRoot(engine)
+            val json = if (root == null) {
+                """{"attached":false,"message":"No active Studio bridge project or previously inspected project yet."}"""
+            } else {
+                AppJsonPretty.encodeToString(engine.inspectProject(root, includeFiles = true, includeCatalog = false))
             }
             textResource(request.uri, "application/json", json)
         }
@@ -61,21 +58,19 @@ internal object AresMcpResources {
             description = "Effective derived action keys and tuning parameter keys for the attached project.",
             mimeType = "application/json",
         ) { request ->
-            val json = runBlocking {
-                val root = resolveActiveOrLatestRoot(engine)
-                if (root == null) {
-                    """{"attached":false,"actions":[],"tuningKeys":[]}"""
-                } else {
-                    val inspection = engine.inspectProject(root, includeFiles = false, includeCatalog = true)
-                    AppJsonPretty.encodeToString(
-                        buildJsonObject {
-                            put("projectRoot", inspection.projectRoot)
-                            put("projectId", inspection.projectId ?: "")
-                            putJsonArray("actions") { inspection.actionKeys.forEach { add(JsonPrimitive(it)) } }
-                            putJsonArray("tuningKeys") { inspection.tuningKeys.forEach { add(JsonPrimitive(it)) } }
-                        },
-                    )
-                }
+            val root = resolveActiveOrLatestRoot(engine)
+            val json = if (root == null) {
+                """{"attached":false,"actions":[],"tuningKeys":[]}"""
+            } else {
+                val inspection = engine.inspectProject(root, includeFiles = false, includeCatalog = true)
+                AppJsonPretty.encodeToString(
+                    buildJsonObject {
+                        put("projectRoot", inspection.projectRoot)
+                        put("projectId", inspection.projectId ?: "")
+                        putJsonArray("actions") { inspection.actionKeys.forEach { add(JsonPrimitive(it)) } }
+                        putJsonArray("tuningKeys") { inspection.tuningKeys.forEach { add(JsonPrimitive(it)) } }
+                    },
+                )
             }
             textResource(request.uri, "application/json", json)
         }
@@ -86,23 +81,21 @@ internal object AresMcpResources {
             description = "Latest RobotProjectAssembler, compiler IR, and ares_project_verify Gradle verification summary.",
             mimeType = "application/json",
         ) { request ->
-            val json = runBlocking {
-                val root = resolveActiveOrLatestRoot(engine)
-                if (root == null) {
-                    """{"attached":false,"message":"Run ares_project_inspect or ares_project_validate first."}"""
+            val root = resolveActiveOrLatestRoot(engine)
+            val json = if (root == null) {
+                """{"attached":false,"message":"Run ares_project_inspect or ares_project_validate first."}"""
+            } else {
+                val baseObj = AppJson.parseToJsonElement(AppJsonPretty.encodeToString(engine.validateProject(root))).jsonObject
+                val latestVerifyFile = File(root, ProjectGradleVerifier.LATEST_VERIFY_RELATIVE_PATH)
+                if (!latestVerifyFile.isFile) {
+                    AppJsonPretty.encodeToString(JsonObject.serializer(), baseObj)
                 } else {
-                    val baseObj = AppJson.parseToJsonElement(AppJsonPretty.encodeToString(engine.validateProject(root))).jsonObject
-                    val latestVerifyFile = File(root, ProjectGradleVerifier.LATEST_VERIFY_RELATIVE_PATH)
-                    if (!latestVerifyFile.isFile) {
-                        AppJsonPretty.encodeToString(JsonObject.serializer(), baseObj)
-                    } else {
-                        val latestVerify = runCatching { AppJson.parseToJsonElement(latestVerifyFile.readText()) }.getOrNull()
-                        val merged = buildJsonObject {
-                            baseObj.forEach { (k, v) -> put(k, v) }
-                            if (latestVerify != null) put("latestProjectVerify", latestVerify)
-                        }
-                        AppJsonPretty.encodeToString(JsonObject.serializer(), merged)
+                    val latestVerify = runCatching { AppJson.parseToJsonElement(latestVerifyFile.readText()) }.getOrNull()
+                    val merged = buildJsonObject {
+                        baseObj.forEach { (k, v) -> put(k, v) }
+                        if (latestVerify != null) put("latestProjectVerify", latestVerify)
                     }
+                    AppJsonPretty.encodeToString(JsonObject.serializer(), merged)
                 }
             }
             textResource(request.uri, "application/json", json)

@@ -6,7 +6,7 @@ Start with the safest test that can distinguish the failure. Keep the robot on b
 
 ### Gradle reports an unsupported Java version
 
-Android builds require a JDK 17-compatible Gradle JVM. In Android Studio, select JDK 17 for Gradle. The standalone simulator intentionally requests JDK 21, so ensure a matching toolchain can be discovered.
+Android builds and the standalone simulator both use a JDK 17 Gradle toolchain. In Android Studio, select JDK 17 for Gradle.
 
 Check the active JVM:
 
@@ -29,7 +29,7 @@ $repository = ([Uri](Resolve-Path ..\ARESLib-Kotlin\build\release-repository)).A
 
 ### Android build works but simulator compilation fails
 
-The simulator uses JDK 21 and compiles TeamCode against FTC mocks. Look for an unmocked Android/FTC API or a dependency available only on the Android classpath. Shared season logic should depend on the IO interfaces, not directly on an Android-only object.
+The simulator uses JDK 17 and compiles TeamCode against FTC mocks. Look for an unmocked Android/FTC API or a dependency available only on the Android classpath. Shared season logic should depend on the IO interfaces, not directly on an Android-only object.
 
 ## Robot initialization
 
@@ -137,7 +137,7 @@ zero velocity even if NT4 still retains the last moving frame. Flag bit 4 select
 
 ### Logs are not in the cloud
 
-The robot never uploads directly. Connect the ARES Analytics desktop application to the robot's local log service on port `5002`, import the files to the laptop, then sync from the laptop. Internet availability should not affect robot operation or local logging.
+The robot never uploads directly. Connect the ARES Robotics Studio desktop application to the robot's local log service on port `5002`, import the files to the laptop, then sync from the laptop. Internet availability should not affect robot operation or local logging.
 
 ## Diagnostic OpModes
 

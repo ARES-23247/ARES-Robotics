@@ -115,6 +115,137 @@ public final class com/areslib/telemetry/schema/HardwareTopologyKt {
 	public static final field HARDWARE_TOPOLOGY_TOPIC Ljava/lang/String;
 }
 
+public final class com/areslib/telemetry/schema/ShotCalibFrameGate {
+	public fun <init> ()V
+	public fun <init> (J)V
+	public synthetic fun <init> (JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getAcceptedSequence ()J
+	public final fun getActiveSessionId ()J
+	public final fun getMissionId ()J
+	public final fun getMissionType ()Lcom/areslib/telemetry/schema/ShotCalibMissionType;
+	public final fun getMotionAuthorized ()Z
+	public final fun getStatus ()Lcom/areslib/telemetry/schema/ShotCalibReceiverStatus;
+	public final fun getTimeoutMs ()J
+	public final fun observe ([DJD)Z
+	public static synthetic fun observe$default (Lcom/areslib/telemetry/schema/ShotCalibFrameGate;[DJDILjava/lang/Object;)Z
+	public final fun param (I)D
+	public final fun reset ()V
+}
+
+public final class com/areslib/telemetry/schema/ShotCalibMissionResult : java/lang/Enum {
+	public static final field ABORTED_LEASE Lcom/areslib/telemetry/schema/ShotCalibMissionResult;
+	public static final field CANCELLED Lcom/areslib/telemetry/schema/ShotCalibMissionResult;
+	public static final field FAULT_SYNC Lcom/areslib/telemetry/schema/ShotCalibMissionResult;
+	public static final field NONE Lcom/areslib/telemetry/schema/ShotCalibMissionResult;
+	public static final field NO_BALL Lcom/areslib/telemetry/schema/ShotCalibMissionResult;
+	public static final field REJECTED_GEOFENCE Lcom/areslib/telemetry/schema/ShotCalibMissionResult;
+	public static final field REJECTED_INVALID Lcom/areslib/telemetry/schema/ShotCalibMissionResult;
+	public static final field SUCCEEDED Lcom/areslib/telemetry/schema/ShotCalibMissionResult;
+	public static final field TIMEOUT Lcom/areslib/telemetry/schema/ShotCalibMissionResult;
+	public final fun getCode ()I
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/areslib/telemetry/schema/ShotCalibMissionResult;
+	public static fun values ()[Lcom/areslib/telemetry/schema/ShotCalibMissionResult;
+}
+
+public final class com/areslib/telemetry/schema/ShotCalibMissionType : java/lang/Enum {
+	public static final field Companion Lcom/areslib/telemetry/schema/ShotCalibMissionType$Companion;
+	public static final field FIRE_STATIONARY_SHOT Lcom/areslib/telemetry/schema/ShotCalibMissionType;
+	public static final field GO_TO_POSE Lcom/areslib/telemetry/schema/ShotCalibMissionType;
+	public static final field IDLE_NEUTRAL Lcom/areslib/telemetry/schema/ShotCalibMissionType;
+	public static final field INTAKE_BALL_AT Lcom/areslib/telemetry/schema/ShotCalibMissionType;
+	public static final field PARK_SAFE Lcom/areslib/telemetry/schema/ShotCalibMissionType;
+	public static final field STRAFE_AND_SHOOT Lcom/areslib/telemetry/schema/ShotCalibMissionType;
+	public final fun getCode ()I
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/areslib/telemetry/schema/ShotCalibMissionType;
+	public static fun values ()[Lcom/areslib/telemetry/schema/ShotCalibMissionType;
+}
+
+public final class com/areslib/telemetry/schema/ShotCalibMissionType$Companion {
+	public final fun fromCode (I)Lcom/areslib/telemetry/schema/ShotCalibMissionType;
+}
+
+public final class com/areslib/telemetry/schema/ShotCalibProtocol {
+	public static final field BALL_SENSOR_TOPIC Ljava/lang/String;
+	public static final field BALL_SENSOR_VALUE_COUNT I
+	public static final field CMD_CLIENT_TIME_INDEX I
+	public static final field CMD_MISSION_ID_INDEX I
+	public static final field CMD_MISSION_TYPE_INDEX I
+	public static final field CMD_PARAM_COUNT I
+	public static final field CMD_PARAM_OFFSET I
+	public static final field CMD_SEQUENCE_INDEX I
+	public static final field CMD_SESSION_INDEX I
+	public static final field CMD_VERSION_INDEX I
+	public static final field COMMAND_FRAME_TOPIC Ljava/lang/String;
+	public static final field COMMAND_VALUE_COUNT I
+	public static final field DEFAULT_LEASE_TIMEOUT_MS J
+	public static final field HOPPER_HEALTH_TOPIC Ljava/lang/String;
+	public static final field HOPPER_HEALTH_VALUE_COUNT I
+	public static final field INSTANCE Lcom/areslib/telemetry/schema/ShotCalibProtocol;
+	public static final field MAX_FEEDER_DELAY_SECONDS D
+	public static final field MAX_FIELD_COORD_METERS D
+	public static final field MAX_LINEAR_SPEED_MPS D
+	public static final field MAX_MISSION_DURATION_SECONDS D
+	public static final field MAX_SAFE_INTEGER_DOUBLE D
+	public static final field MAX_SAFE_INTEGER_LONG J
+	public static final field MAX_SAFE_RPM D
+	public static final field MAX_SOTM_LEAD_SCALE D
+	public static final field MAX_YAW_OFFSET_RAD D
+	public static final field MIN_SAFE_RPM D
+	public static final field MIN_SOTM_LEAD_SCALE D
+	public static final field SHOT_EVENT_TOPIC Ljava/lang/String;
+	public static final field SHOT_EVENT_VALUE_COUNT I
+	public static final field SHOT_FEEDER_DELAY_INDEX I
+	public static final field SHOT_FIRE_TS_INDEX I
+	public static final field SHOT_MEAS_RPM1_INDEX I
+	public static final field SHOT_MEAS_RPM2_INDEX I
+	public static final field SHOT_NOZZLE_DIST_INDEX I
+	public static final field SHOT_POSE_HEADING_INDEX I
+	public static final field SHOT_POSE_X_INDEX I
+	public static final field SHOT_POSE_Y_INDEX I
+	public static final field SHOT_SEQ_INDEX I
+	public static final field SHOT_SOTM_LEAD_SCALE_INDEX I
+	public static final field SHOT_TARGET_RPM_INDEX I
+	public static final field SHOT_TARGET_TYPE_INDEX I
+	public static final field SHOT_TURRET_ANGLE_INDEX I
+	public static final field SHOT_VX_INDEX I
+	public static final field SHOT_VY_INDEX I
+	public static final field SHOT_YAW_OFFSET_INDEX I
+	public static final field SIM_OBSERVATION_TOPIC Ljava/lang/String;
+	public static final field STATUS_ACTIVE_MISSION_ID_INDEX I
+	public static final field STATUS_BATTERY_V_INDEX I
+	public static final field STATUS_COMPLETED_MISSION_ID_INDEX I
+	public static final field STATUS_FRAME_TOPIC Ljava/lang/String;
+	public static final field STATUS_FSM_STATE_INDEX I
+	public static final field STATUS_LAST_SEQUENCE_INDEX I
+	public static final field STATUS_MISSION_RESULT_INDEX I
+	public static final field STATUS_POSE_HEADING_INDEX I
+	public static final field STATUS_POSE_X_INDEX I
+	public static final field STATUS_POSE_Y_INDEX I
+	public static final field STATUS_RECEIVER_CODE_INDEX I
+	public static final field STATUS_SESSION_INDEX I
+	public static final field STATUS_VALUE_COUNT I
+	public static final field STATUS_VERSION_INDEX I
+	public static final field TARGET_FLOWER I
+	public static final field TARGET_HIVE I
+	public static final field VERSION D
+}
+
+public final class com/areslib/telemetry/schema/ShotCalibReceiverStatus : java/lang/Enum {
+	public static final field ACTIVE Lcom/areslib/telemetry/schema/ShotCalibReceiverStatus;
+	public static final field ARMED_NEUTRAL Lcom/areslib/telemetry/schema/ShotCalibReceiverStatus;
+	public static final field EXPIRED Lcom/areslib/telemetry/schema/ShotCalibReceiverStatus;
+	public static final field INVALID_FRAME Lcom/areslib/telemetry/schema/ShotCalibReceiverStatus;
+	public static final field OUT_OF_ORDER Lcom/areslib/telemetry/schema/ShotCalibReceiverStatus;
+	public static final field WAITING_FOR_FRAME Lcom/areslib/telemetry/schema/ShotCalibReceiverStatus;
+	public static final field WAITING_FOR_NEUTRAL Lcom/areslib/telemetry/schema/ShotCalibReceiverStatus;
+	public final fun getCode ()I
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/areslib/telemetry/schema/ShotCalibReceiverStatus;
+	public static fun values ()[Lcom/areslib/telemetry/schema/ShotCalibReceiverStatus;
+}
+
 public final class com/areslib/telemetry/schema/TopologyNode {
 	public static final field Companion Lcom/areslib/telemetry/schema/TopologyNode$Companion;
 	public fun <init> (Ljava/lang/String;Lcom/areslib/telemetry/schema/TopologyNodeType;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/String;Ljava/util/Map;)V

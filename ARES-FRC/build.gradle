@@ -39,6 +39,8 @@ def generatedAresDrivebaseMainDir = file("${buildDir}/generated/ares/drivebase/k
 
 sourceSets {
     main.kotlin.srcDir generatedAresSubsystemMainDir
+    // Pre-namespace-migration builds wrote the same class under this obsolete path.
+    main.kotlin.exclude 'com/areslib/frc/generated/GeneratedAresProject.kt'
     main.kotlin.srcDir generatedAresDrivebaseMainDir
     test.kotlin.srcDir generatedAresSubsystemTestDir
 }
@@ -287,8 +289,8 @@ task fetchOffsets {
 
 // Canonical `.ares` documents are the source of truth. Offline builds deterministically regenerate
 // all mechanical project composition below build/generated from the pinned ARES code generator.
-def generatedAresSource = file("${generatedAresSubsystemMainDir}/com/areslib/frc/generated/GeneratedAresProject.kt")
-def subsystemStarterSource = file("src/main/kotlin/com/areslib/frc/generated/subsystems")
+def generatedAresSource = file("${generatedAresSubsystemMainDir}/org/aresfirst/marvin/generated/GeneratedAresProject.kt")
+def subsystemStarterSource = file("src/main/kotlin/org/aresfirst/marvin/generated/subsystems")
 def subsystemCodegenArgs = [
     "--subsystems-starter-output", subsystemStarterSource.absolutePath,
     "--subsystems-generated-output", generatedAresSubsystemMainDir.absolutePath,
@@ -396,8 +398,21 @@ tasks.register("verifyAresProject", JavaExec) {
     args drivebaseCodegenArgs
 }
 
-tasks.named("compileKotlin").configure {
+// Check the effective compiler inputs even when an older checkout left generated files behind.
+tasks.register("verifyGeneratedProjectNamespace") {
+    group = "verification"
     dependsOn tasks.named("verifyAresProject")
+    def projectSources = sourceSets.main.kotlin.matching { include "**/GeneratedAresProject.kt" }
+    inputs.files(projectSources)
+    doLast {
+        if (projectSources.files != [generatedAresSource].toSet()) {
+            throw new GradleException("Expected only the Marvin generated project, found " + projectSources.files)
+        }
+    }
+}
+
+tasks.named("compileKotlin").configure {
+    dependsOn tasks.named("verifyGeneratedProjectNamespace")
 }
 tasks.register("verifyNamespaceOwnership") {
     group = "verification"
@@ -420,6 +435,30 @@ tasks.register("verifyNamespaceOwnership") {
     }
 }
 
+tasks.register("verifyProductionKotlinFileSizes") {
+    group = "verification"
+    description = "Enforces the 500-line production Kotlin maintainability ceiling across ARES-FRC."
+    def productionKotlin = fileTree("src/main/kotlin") {
+        include "**/*.kt"
+    }
+    inputs.files(productionKotlin)
+    doLast {
+        def violations = productionKotlin.files.collect { source ->
+            def count = source.readLines("UTF-8").size()
+            count > 500 ? "${project.relativePath(source)} is ${count} lines (limit 500)" : null
+        }.findAll { it != null }.sort()
+        if (!violations.isEmpty()) {
+            throw new GradleException(
+                "ARES-FRC production Kotlin size ratchet failed:\n - " + violations.join("\n - ")
+            )
+        }
+    }
+}
+
 tasks.named("compileKotlin").configure {
     dependsOn tasks.named("verifyNamespaceOwnership")
+    dependsOn tasks.named("verifyProductionKotlinFileSizes")
+}
+tasks.named("check").configure {
+    dependsOn tasks.named("verifyProductionKotlinFileSizes")
 }

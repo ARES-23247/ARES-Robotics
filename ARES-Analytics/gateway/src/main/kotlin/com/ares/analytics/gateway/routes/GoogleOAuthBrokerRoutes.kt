@@ -78,8 +78,16 @@ internal class GoogleOAuthBroker(
     private val clientSecret: String,
     private val httpClient: HttpClient = HttpClient(CIO) {
         install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true }) }
+        install(io.ktor.client.plugins.HttpTimeout) {
+            connectTimeoutMillis = 10_000L
+            requestTimeoutMillis = 20_000L
+            socketTimeoutMillis = 20_000L
+        }
     },
-) {
+) : AutoCloseable {
+    override fun close() {
+        runCatching { httpClient.close() }
+    }
     val configured: Boolean
         get() = clientId.length in 30..256 &&
             clientId.endsWith(".apps.googleusercontent.com") &&
@@ -126,8 +134,20 @@ internal class GoogleOAuthBroker(
     }
 
     private suspend fun exchange(parameters: Parameters): GoogleBrokerResult {
-        val response = httpClient.post(GOOGLE_TOKEN_ENDPOINT) {
-            setBody(FormDataContent(parameters))
+        val response = try {
+            httpClient.post(GOOGLE_TOKEN_ENDPOINT) {
+                setBody(FormDataContent(parameters))
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            return GoogleBrokerResult.Failure(
+                status = HttpStatusCode.BadGateway,
+                error = GoogleOAuthBrokerErrorResponse(
+                    error = "upstream_unreachable",
+                    errorDescription = "Could not reach Google authorization services. Try again.",
+                ),
+            )
         }
         if (response.status == HttpStatusCode.OK) {
             val wire = response.body<GoogleTokenWireResponse>()

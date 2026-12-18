@@ -26,6 +26,7 @@ import org.firstinspires.ftc.teamcode.dsl.AresTeleOpBase
  */
 @TeleOp(name = "ARES Localization Calibration", group = "Tuning")
 class ARESLocalizationCalibration : AresTeleOpBase() {
+    override val allowGeneratedControls: Boolean = false
     private var testType = LocalizationCalibrationTestType.VISION_STATIONARY
     private var truthX = 0.0
     private var truthY = 0.0

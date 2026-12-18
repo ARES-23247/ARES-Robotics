@@ -120,10 +120,14 @@ def selected_routines(action_keys: set[str]) -> tuple[str | None, dict[str, dict
                 _require_finite_number(duration, f"XRP routine {entry_id} wait duration")
                 if duration < 0.0:
                     raise ValueError(f"XRP routine {entry_id} has a negative wait")
+            if step.get("children") or step.get("elseChildren"):
+                raise ValueError(f"XRP routine {entry_id} does not support nested step children")
             if kind == "DRIVE_TO":
                 drive = step.get("drive")
                 if not isinstance(drive, dict):
                     raise ValueError(f"XRP routine {entry_id} requires a drive target")
+                if drive.get("duringActionKeys") or drive.get("arrivalActionKeys") or drive.get("markers"):
+                    raise ValueError(f"XRP routine {entry_id} DRIVE_TO does not support during/arrival actions or markers")
                 _validate_routine_pose(drive.get("target"), f"XRP routine {entry_id} drive target")
             if kind == "ACTION" and step.get("actionKey") not in action_keys:
                 raise ValueError(f"XRP routine action {step.get('actionKey')} is not declared")
@@ -248,7 +252,7 @@ def validate_hardware_port_collisions(drivebase: dict, subsystems: list[dict]) -
         for device in subsystem.get("hardware", []):
             kind = device.get("kind")
             channel = device.get("connection", {}).get("channel")
-            owner = f"subsystem '{subsystem_id}' device '{device.get('deviceId', kind)}'"
+            owner = f"subsystem '{subsystem_id}' device '{device.get('hardwareId') or device.get('deviceId') or kind}'"
             measurement_sources = {item.get("source") for item in device.get("measurements", [])}
             is_reflectance = "REFLECTANCE_NORMALIZED" in measurement_sources
             if kind == "MOTOR":
@@ -498,13 +502,15 @@ class GeneratedSafetyTest(unittest.TestCase):
             self.assertIn(DEFAULT_AUTONOMOUS_ID, AUTONOMOUS_ROUTINES)
 
     def test_generated_subsystems_start_and_stop_neutral(self):
+        from ares_micro.subsystem import _invert_output
         for subsystem in create_subsystems(mock_hardware_factory, simulation=True):
             self.assertFalse(subsystem.faulted)
             subsystem.stop()
             for declaration in subsystem.descriptor.get("hardware", []):
                 neutral = declaration.get("safeOutput")
                 if neutral is not None:
-                    self.assertEqual(subsystem.devices[declaration["hardwareId"]].last_output, neutral)
+                    expected = _invert_output(declaration.get("kind"), bool(declaration.get("inverted", False)), float(neutral))
+                    self.assertEqual(subsystem.devices[declaration["hardwareId"]].last_output, expected)
 
     def test_generated_subsystems_fail_closed_on_invalid_feedback(self):
         for subsystem in create_subsystems(mock_hardware_factory, simulation=True):

@@ -36,6 +36,41 @@ open class LLResultTypes {
 }
 
 /**
+ * Mock matching FTC SDK `com.qualcomm.hardware.limelightvision.LLFieldMap` for desktop tests and simulation.
+ */
+open class LLFieldMap(
+    fiducials: List<Fiducial>,
+    private val type: String
+) {
+    private val fiducials: List<Fiducial> = ArrayList(fiducials)
+
+    constructor() : this(emptyList(), "")
+
+    open class Fiducial(
+        private val id: Int,
+        private val size: Double,
+        private val family: String,
+        transform: List<Double>,
+        private val unique: Boolean
+    ) {
+        private val transform: List<Double> = ArrayList(transform)
+
+        constructor() : this(0, 0.0, "apriltag3_36h11_classic", emptyList(), true)
+
+        open fun getId(): Int = id
+        open fun getSize(): Double = size
+        open fun getFamily(): String = family
+        open fun getTransform(): List<Double> = ArrayList(transform)
+        open fun isUnique(): Boolean = unique
+    }
+
+    open fun getFiducials(): List<Fiducial> = ArrayList(fiducials)
+    open fun getType(): String = type
+    open fun getNumberOfTags(): Int = fiducials.size
+    open fun isValid(): Boolean = getNumberOfTags() != 0 && (type == "ftc" || type == "frc")
+}
+
+/**
  * Class implementation for L L Result.
  *
  * Hardware IO abstraction layer bridging physical robot sensors and actuators into immutable Redux state representations.
@@ -56,6 +91,7 @@ open class LLResult(
     open fun getStddevMt1(): DoubleArray = DoubleArray(0)
     open fun getStddevMt2(): DoubleArray = DoubleArray(0)
     open fun getStaleness(): Long = 0L
+    open fun getPipelineIndex(): Int = 0
     open fun getBotposeTagCount(): Int = 0
     open fun getBotposeSpan(): Double = 0.0
     open fun getBotposeAvgDist(): Double = 0.0
@@ -70,11 +106,27 @@ open class LLResult(
  */
 open class Limelight3A {
     @Volatile var simulatedResult: LLResult? = null
+    @Volatile var activePipelineIndex: Int = 0
+    val uploadedFieldmaps: MutableMap<Int, LLFieldMap> = LinkedHashMap()
 
     open fun start() {}
     open fun stop() {}
     open fun isConnected(): Boolean = true
     open fun getTimeSinceLastUpdate(): Long = 0L
+
+    open fun pipelineSwitch(index: Int): Boolean {
+        if (index !in 0..9) return false
+        activePipelineIndex = index
+        return true
+    }
+
+    open fun uploadFieldmap(fieldmap: LLFieldMap, index: Int?): Boolean {
+        if (!fieldmap.isValid()) return false
+        val slot = index ?: activePipelineIndex
+        if (slot !in 0..9) return false
+        uploadedFieldmaps[slot] = fieldmap
+        return true
+    }
 
     open fun updateRobotOrientation(yawDegrees: Double): Boolean = true
 

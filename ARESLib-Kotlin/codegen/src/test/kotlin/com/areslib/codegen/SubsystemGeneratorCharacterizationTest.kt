@@ -26,14 +26,19 @@ class SubsystemGeneratorCharacterizationTest {
     // Generated controllers now require sustained healthy dwell before resetting automatic recovery
     // retry budgets and invoke io.safe() on non-finite PID outputs; generated IO adapters guard
     // actuator commands and recovery paths against post-close execution.
+    // Generated FTC and FRC IO close() now neutralize hardware before marking closed = true;
+    // FRC TalonFX IO configures explicit 50 Hz status signal update frequencies and batch-refreshes
+    // with status/timestamp validation; absent optional FTC numeric sensors default to Double.NaN;
+    // SERVO_POSITION falls back to declared safeOutput within loop bounds; and homing and automatic
+    // recovery honor brownout power scale.
     @Test
     fun `all supported FTC templates retain their deterministic artifact manifest`() {
-        assertEquals("f48a5216e349e658cf1551a38eba4dc2173da14364755dbd2d484fd228ff6e75", manifestDigest(SubsystemPlatform.FTC))
+        assertEquals("acd013ec19fefba0d5a6854a5d4ce69b21ff4029f603279b0e6fecea7a08c0a8", manifestDigest(SubsystemPlatform.FTC))
     }
 
     @Test
     fun `all supported FRC templates retain their deterministic artifact manifest`() {
-        assertEquals("6d5fec859b7f8576cb4cda8fc0821f7eca5a58b15282060ad916ae242243f30a", manifestDigest(SubsystemPlatform.FRC))
+        assertEquals("6baa23e1547d2b3227e3ca3890f75d4c52af4658297de8face2517589adc8049", manifestDigest(SubsystemPlatform.FRC))
     }
 
     private fun manifestDigest(platform: SubsystemPlatform): String {

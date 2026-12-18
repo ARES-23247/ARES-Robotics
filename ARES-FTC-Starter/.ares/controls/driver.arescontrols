@@ -37,7 +37,7 @@
       "event": "VALUE",
       "target": {
         "kind": "DRIVE",
-        "key": "vx",
+        "key": "vy",
         "arguments": {},
         "routinePolicy": "IGNORE_IF_RUNNING"
       },
@@ -71,7 +71,7 @@
           "outputMaximum": 1.0,
           "deadband": 0.05,
           "exponent": 1.0,
-          "inverted": true
+          "inverted": false
         },
         "thresholdDirection": "ABOVE",
         "zoneHysteresis": 0.0,
@@ -80,7 +80,7 @@
       "event": "VALUE",
       "target": {
         "kind": "DRIVE",
-        "key": "vy",
+        "key": "vx",
         "arguments": {},
         "routinePolicy": "IGNORE_IF_RUNNING"
       },
@@ -169,6 +169,86 @@
       "analogPolicy": null,
       "priority": 100,
       "suppressConstituentBindings": true,
+      "enabled": true
+    },
+    {
+      "bindingId": "slow-mode-enable",
+      "displayName": "Hold Left Trigger for precision slow mode",
+      "source": {
+        "kind": "AXIS_THRESHOLD",
+        "controllerSlot": "driver",
+        "controlIds": ["left_trigger"],
+        "transform": {
+          "inputMinimum": 0.0,
+          "inputCenter": 0.0,
+          "inputMaximum": 1.0,
+          "outputMinimum": 0.0,
+          "outputMaximum": 1.0,
+          "deadband": 0.0,
+          "exponent": 1.0,
+          "inverted": false
+        },
+        "pressThreshold": 0.25,
+        "releaseThreshold": 0.15,
+        "thresholdDirection": "ABOVE",
+        "zoneHysteresis": 0.0,
+        "chordWindowSeconds": 0.075
+      },
+      "event": "PRESS",
+      "target": {
+        "kind": "ACTION",
+        "key": "drivetrain.slowMode.enable",
+        "arguments": {},
+        "routinePolicy": "IGNORE_IF_RUNNING"
+      },
+      "timing": {
+        "pressDebounceSeconds": 0.0,
+        "releaseDebounceSeconds": 0.0,
+        "cooldownSeconds": 0.0
+      },
+      "analogPolicy": null,
+      "priority": 10,
+      "suppressConstituentBindings": false,
+      "enabled": true
+    },
+    {
+      "bindingId": "slow-mode-disable",
+      "displayName": "Release Left Trigger to restore full speed",
+      "source": {
+        "kind": "AXIS_THRESHOLD",
+        "controllerSlot": "driver",
+        "controlIds": ["left_trigger"],
+        "transform": {
+          "inputMinimum": 0.0,
+          "inputCenter": 0.0,
+          "inputMaximum": 1.0,
+          "outputMinimum": 0.0,
+          "outputMaximum": 1.0,
+          "deadband": 0.0,
+          "exponent": 1.0,
+          "inverted": false
+        },
+        "pressThreshold": 0.25,
+        "releaseThreshold": 0.15,
+        "thresholdDirection": "ABOVE",
+        "zoneHysteresis": 0.0,
+        "chordWindowSeconds": 0.075
+      },
+      "event": "RELEASE",
+      "target": {
+        "kind": "ACTION",
+        "key": "drivetrain.slowMode.disable",
+        "arguments": {},
+        "routinePolicy": "IGNORE_IF_RUNNING"
+      },
+      "timing": {
+        "pressDebounceSeconds": 0.0,
+        "releaseDebounceSeconds": 0.0,
+        "cooldownSeconds": 0.0
+      },
+      "analogPolicy": null,
+      "priority": 10,
+      "suppressConstituentBindings": false,
       "enabled": true
     }
   ]

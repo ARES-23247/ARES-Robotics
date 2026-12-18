@@ -26,6 +26,7 @@ data class RunSourceEvidence(
     val acceptedRecords: Long? = null,
     val rejectedRecords: Long? = null,
     val warnings: List<String> = emptyList(),
+    val archivedLogPath: String? = null,
 )
 
 data class GuidedRunMetric(
@@ -90,6 +91,9 @@ data class GuidedRunAnalysisReport(
     val missingSignals: List<String>,
     val limitations: List<String>,
     val nextActions: List<GuidedRunNextAction>,
+    val ftcTeleOpHealth: FtcTeleOpHealthSnapshot? = null,
+    val projectPinpointXOffsetMm: Double? = null,
+    val projectPinpointYOffsetMm: Double? = null,
 )
 
 interface GuidedRunAnalysisRepository {
@@ -208,6 +212,7 @@ class GuidedRunAnalysisService(
                 }
             }
             val nextActions = buildNextActions(source, findings, missingSignals, advanced)
+            val projectPinpointOffsets = loadProjectPinpointOffsets(workspace.projectPath)
 
             GuidedRunAnalysisReport(
                 session = session,
@@ -223,6 +228,9 @@ class GuidedRunAnalysisService(
                 missingSignals = missingSignals,
                 limitations = limitations,
                 nextActions = nextActions,
+                ftcTeleOpHealth = diagnostic?.ftcTeleOpHealth,
+                projectPinpointXOffsetMm = projectPinpointOffsets?.first,
+                projectPinpointYOffsetMm = projectPinpointOffsets?.second,
             )
         }
 
@@ -291,9 +299,9 @@ class GuidedRunAnalysisService(
         summary: SessionSummary?,
     ): RunSourceEvidence {
         val archiveResult = runCatching { importArchiveService.load(workspace.projectPath) }
-        val reports = archiveResult.getOrNull()?.imported.orEmpty()
-            .mapNotNull(ImportArchiveEntry::report)
-            .filter { it.sessionId == session.sessionId }
+        val matchingEntries = archiveResult.getOrNull()?.imported.orEmpty()
+            .filter { it.report?.sessionId == session.sessionId }
+        val reports = matchingEntries.mapNotNull(ImportArchiveEntry::report)
         if (reports.size > 1) {
             return RunSourceEvidence(
                 kind = RunEvidenceSourceKind.AMBIGUOUS_IMPORT_REPORT,
@@ -301,7 +309,13 @@ class GuidedRunAnalysisService(
                 warnings = reports.flatMap(ImportReport::warnings).distinct(),
             )
         }
-        reports.singleOrNull()?.let { report ->
+        matchingEntries.singleOrNull()?.let { entry ->
+            val report = entry.report ?: return@let
+            val relativeLogPath = runCatching {
+                val root = File(workspace.projectPath).canonicalFile
+                val logFile = File(entry.logPath).canonicalFile
+                if (logFile.toPath().startsWith(root.toPath())) logFile.relativeTo(root).invariantSeparatorsPath else null
+            }.getOrNull()
             return RunSourceEvidence(
                 kind = RunEvidenceSourceKind.IMPORTED_FILE,
                 explanation = "ARES preserved the decoder result and source digest when this file was imported.",
@@ -311,6 +325,7 @@ class GuidedRunAnalysisService(
                 acceptedRecords = report.acceptedRecords,
                 rejectedRecords = report.rejectedRecords,
                 warnings = report.warnings,
+                archivedLogPath = relativeLogPath,
             )
         }
         if (summary?.cloudFileId != null) {
@@ -400,6 +415,18 @@ class GuidedRunAnalysisService(
 
     private fun SessionSummary.belongsTo(workspace: WorkspaceConfig): Boolean =
         teamId == workspace.teamId && seasonId == workspace.seasonId && robotId == workspace.robotId
+
+    private fun loadProjectPinpointOffsets(projectPath: String): Pair<Double, Double>? {
+        if (projectPath.isBlank()) return null
+        val docs = com.ares.analytics.service.tuning.TuningProfileRepository().load(projectPath).getOrNull() ?: return null
+        val xDecl = docs.catalog.firstOrNull { it.key == com.ares.analytics.service.tuning.TuningParameterKeys.PINPOINT_X_OFFSET } ?: return null
+        val yDecl = docs.catalog.firstOrNull { it.key == com.ares.analytics.service.tuning.TuningParameterKeys.PINPOINT_Y_OFFSET } ?: return null
+        val profile = docs.profiles.firstOrNull()
+        val xVal = profile?.values?.firstOrNull { it.parameterUid == xDecl.uid }?.value?.doubleValue ?: xDecl.defaultValue.doubleValue
+        val yVal = profile?.values?.firstOrNull { it.parameterUid == yDecl.uid }?.value?.doubleValue ?: yDecl.defaultValue.doubleValue
+        if (xVal == null || yVal == null || !xVal.isFinite() || !yVal.isFinite()) return null
+        return xVal to yVal
+    }
 }
 
 private fun String.oneLine(): String = replace(Regex("[\\r\\n]+"), " ").trim()

@@ -8,8 +8,6 @@ $root = Split-Path -Parent $PSScriptRoot
 $rootFull = [System.IO.Path]::GetFullPath($root).TrimEnd([char]'\', [char]'/')
 $rootPrefix = $rootFull + [System.IO.Path]::DirectorySeparatorChar
 $historical = @(
-    'ARESLib-Kotlin/audit_report_areslib_kotlin.md',
-    'CLEAN_SLATE_ARCHITECTURE_COMPLETION.md',
     'docs/robot-loop-audit.md',
     'docs/mathematics-audit.md'
 )
@@ -28,6 +26,7 @@ foreach ($relativePath in $tracked) {
         continue
     }
     $file = Join-Path $root $relativePath
+    if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { continue }
     $directory = Split-Path -Parent $file
     $fenceMarker = $null
     $fenceLength = 0

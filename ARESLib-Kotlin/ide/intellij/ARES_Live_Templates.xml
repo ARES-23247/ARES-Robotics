@@ -1,8 +1,8 @@
 <templateSet group="ARES Robotics">
-  <template name="aresMecanum" value="val robot = ftcMecanumRobot(hardwareMap) {&#10;    setHeadingDeadzone(1.0)&#10;    enablePositionHold(true)&#10;}&#10;robot.driveFieldCentric($VX$, $VY$, $OMEGA$)" description="Create FTC Mecanum Robot DSL block" toReformat="true" toShortenFQNames="true">
+  <template name="aresMecanum" value="val robot = ftcMecanumRobot(hardwareMap) {&#10;    telemetry = this.telemetry&#10;    maxWheelSpeedMetersPerSecond = 3.5&#10;}&#10;robot.mecanumDrive.driveFieldRelativeNormalized($VX$, $VY$, $OMEGA$)" description="Create FTC Mecanum Robot DSL block" toReformat="true" toShortenFQNames="true">
     <variable name="VX" expression="" defaultValue="&quot;gamepad1.left_stick_x.toDouble()&quot;" alwaysStopAt="true" />
-    <variable name="VY" expression="" defaultValue="&quot;gamepad1.left_stick_y.toDouble()&quot;" alwaysStopAt="true" />
-    <variable name="OMEGA" expression="" defaultValue="&quot;gamepad1.right_stick_x.toDouble()&quot;" alwaysStopAt="true" />
+    <variable name="VY" expression="" defaultValue="&quot;-gamepad1.left_stick_y.toDouble()&quot;" alwaysStopAt="true" />
+    <variable name="OMEGA" expression="" defaultValue="&quot;-gamepad1.right_stick_x.toDouble()&quot;" alwaysStopAt="true" />
     <context>
       <option name="KOTLIN" value="true" />
     </context>

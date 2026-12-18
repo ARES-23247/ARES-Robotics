@@ -110,7 +110,7 @@ The FTC simulator serves NT4 on port `5810` and the local log browser/API on por
 - Library time comes from `RobotClock`, never directly from wall-clock APIs.
 - Hardware is read once per loop into cached input objects; output and state getters do not read devices.
 - High-frequency update, sampling, and steering paths must not allocate.
-- Robots do not upload logs to cloud services. ARES Analytics pulls logs over the local network and performs cloud sync from the laptop.
+- Robots do not upload logs to cloud services. ARES Robotics Studio pulls logs over the local network and performs cloud sync from the laptop.
 - NT4 topic names are normalized without a leading slash, and an announced topic's type does not change during its lifetime.
 
 The rationale and edge cases are documented in [Math and coordinate contracts](docs/math-and-coordinate-contracts.md) and [Telemetry and logging](docs/telemetry-and-logging.md).

@@ -6,6 +6,7 @@ import com.areslib.telemetry.schema.HARDWARE_TOPOLOGY_TOPIC
 import com.areslib.telemetry.schema.HardwareTopology
 import com.areslib.telemetry.schema.HardwareTopologyCodec
 import com.ares.analytics.service.nt4.Nt4ConnectionLifecycle
+import com.ares.analytics.service.nt4.Nt4ConsoleRecorder
 import com.ares.analytics.service.nt4.Nt4InboundRouter
 import com.ares.analytics.service.nt4.Nt4OutboundPublisher
 import com.ares.analytics.service.nt4.Nt4TargetIdentity
@@ -197,6 +198,7 @@ open class Nt4ClientService(
 
     private val pendingFrames = kotlinx.coroutines.channels.Channel<TelemetryFrame>(capacity = 100_000)
     private val retryFrames = java.util.ArrayDeque<TelemetryFrame>()
+    private val consoleRecorder = Nt4ConsoleRecorder()
     private val flushMutex = kotlinx.coroutines.sync.Mutex()
     private val sessionMutex = kotlinx.coroutines.sync.Mutex()
     @Volatile private var lastLivePruneTimestampMs = Long.MIN_VALUE
@@ -251,7 +253,10 @@ open class Nt4ClientService(
                 }
             }
         }
-        true
+        val consolePersisted = consoleRecorder.flush { batch, sessionId ->
+            databaseService.insertConsoleMessages(batch, sessionId)
+        }
+        consolePersisted
     }
 
     internal suspend fun retainedRetryFrameCount(): Int = flushMutex.withLock { retryFrames.size }
@@ -484,35 +489,14 @@ open class Nt4ClientService(
             return
         }
 
-        // Intercept and handle console log messages. Match a closed set of exact topic
-        // names (case-insensitive equality) instead of a substring test — `contains("log")`
-        // previously misclassified any telemetry topic containing "log" as console output (AUDIT H8).
-        val lowerName = normalizedName.lowercase()
-        if (lowerName == "ares/console" || lowerName == "robot/console" ||
-            lowerName == "system/print" || lowerName == "robot/print") {
-            try {
-                val text = if (valueElement is JsonPrimitive) valueElement.content else valueElement.toString()
-                val severity = when {
-                    text.contains("[ERROR]", ignoreCase = true) || text.contains("error:", ignoreCase = true) -> "ERROR"
-                    text.contains("[WARN]", ignoreCase = true) || text.contains("warning:", ignoreCase = true) -> "WARN"
-                    else -> "INFO"
-                }
-                val session = _currentSession.value
-                val sessionId = session?.sessionId ?: "live-telemetry"
-                val consoleMsg = ConsoleMessage(timestampMs, text, severity)
-
-                // Save in DB if session is active
-                if (session != null) {
-                    serviceScope.launch {
-                        databaseService.insertConsoleMessages(listOf(consoleMsg), sessionId)
-                    }
-                }
-                _consoleFlow.emit(consoleMsg)
-            } catch (e: Exception) {
-                e.printStackTrace()
-            }
-            // Console lines are persisted exclusively as console messages; falling through
-            // here would double-persist each line as a telemetry frame under the same key.
+        // Intercept exact console topic names; console lines persist via bounded consoleRecorder.
+        consoleRecorder.recordIfConsoleTopic(
+            normalizedName = normalizedName,
+            valueElement = valueElement,
+            timestampMs = timestampMs,
+            sessionId = _currentSession.value?.sessionId,
+        )?.let { consoleMsg ->
+            _consoleFlow.emit(consoleMsg)
             return
         }
 

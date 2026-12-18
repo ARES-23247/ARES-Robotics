@@ -82,12 +82,14 @@ public final class com/areslib/frc/FrcLimelightIO : com/areslib/hardware/vision/
 	public fun <init> (Ljava/lang/String;Ljava/util/List;II[I)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/util/List;II[IILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun close ()V
+	public fun configureMegaTagClusterPipelines (Ljava/util/List;ZZDDJ)V
 	public fun configureTargetClusters (Ljava/util/List;)V
 	public fun getCameraPoses ()Ljava/util/List;
 	public final fun getDefaultPipeline ()I
 	public final fun getImuMode ()I
 	public final fun getTableName ()Ljava/lang/String;
 	public fun logTelemetry (Lcom/areslib/telemetry/ITelemetry;Ljava/lang/String;)V
+	public fun selectTargetCluster (Ljava/lang/String;)Z
 	public fun setImuMode (I)V
 	public fun setOrientation (DDDDDDD)V
 	public fun updateInputs (Lcom/areslib/hardware/vision/VisionIOInputs;)V

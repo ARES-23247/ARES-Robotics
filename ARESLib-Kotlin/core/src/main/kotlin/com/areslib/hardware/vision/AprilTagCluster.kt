@@ -31,7 +31,9 @@ class AprilTagCluster(
 
 /** Borrowed per-frame aiming measurement. Camera optical coordinates: +X right, +Y down, +Z forward.
  * Independent of botpose/field localization. Capture time is RobotClock milliseconds. Never retain
- * this pooled value across polls; use snapshot() for Redux/replay. A point is not a full 6DOF solve.
+ * this pooled value across polls; use snapshot() for Redux/replay.
+ * `(upX, upY, upZ)` is the cluster's unit "up" vector in camera optical space (`(0, -1, 0)` for a
+ * level upright tag, `(0, +1, 0)` for an upside-down tag).
  */
 class ClusterTargetMeasurement {
     var clusterId: String = ""
@@ -44,25 +46,76 @@ class ClusterTargetMeasurement {
     var contributingTags: Int = 0
     var visibleTags: Int = 0
     var spreadMeters: Double = 0.0
+    var upX: Double = 0.0
+    var upY: Double = -1.0
+    var upZ: Double = 0.0
 
     fun snapshot(): ClusterTargetSnapshot = ClusterTargetSnapshot(clusterId, sourceId, timestampMs,
-        frameId, xMeters, yMeters, zMeters, contributingTags, visibleTags, spreadMeters)
+        frameId, xMeters, yMeters, zMeters, contributingTags, visibleTags, spreadMeters, upX, upY, upZ)
 }
 
 /** Immutable camera-relative target for controllers. Positive bearing turns left; elevation is up.
- * A controller must check isFresh(), explicit enable, and its own camera-to-actuator calibration.
+ * `(upX, upY, upZ)` is the cluster's unit "up" vector in camera optical space (`(0, -1, 0)` for a
+ * level upright target). A controller must check isFresh(), explicit enable, uprightness/height
+ * gating for tipping targets, and its own camera-to-actuator calibration.
  */
-data class ClusterTargetSnapshot(
+data class ClusterTargetSnapshot @JvmOverloads constructor(
     val clusterId: String, val sourceId: String, val timestampMs: Long, val frameId: Long,
     val xMeters: Double, val yMeters: Double, val zMeters: Double,
-    val contributingTags: Int, val visibleTags: Int, val spreadMeters: Double
+    val contributingTags: Int, val visibleTags: Int, val spreadMeters: Double,
+    val upX: Double = 0.0, val upY: Double = -1.0, val upZ: Double = 0.0
 ) {
     val bearingRadians: Double get() = atan2(-xMeters, zMeters)
     val elevationRadians: Double get() = atan2(-yMeters, hypot(xMeters, zMeters))
     val rangeMeters: Double get() = hypot(hypot(xMeters, yMeters), zMeters)
+
+    /**
+     * Dot product between the cluster's up axis and world up, accounting for fixed upward camera
+     * pitch [cameraPitchUpRadians] (`+1.0` = perfectly upright, `0.0` = 90 deg sideways,
+     * `-1.0` = upside down). Returns `Double.NaN` if inputs are non-finite or unoriented.
+     */
+    @JvmOverloads
+    fun uprightAlignment(cameraPitchUpRadians: Double = 0.0): Double {
+        if (!cameraPitchUpRadians.isFinite() || !upX.isFinite() || !upY.isFinite() || !upZ.isFinite()) {
+            return Double.NaN
+        }
+        val norm = hypot(hypot(upX, upY), upZ)
+        if (!norm.isFinite() || norm <= 1e-6) return Double.NaN
+        return ((-upY * cos(cameraPitchUpRadians) + upZ * sin(cameraPitchUpRadians)) / norm)
+            .coerceIn(-1.0, 1.0)
+    }
+
+    /**
+     * Returns `true` when the cluster is oriented upward relative to world up.
+     * With `minAlignment = 0.0`, matches `|tilt| < 90 deg`; raising [minAlignment] (e.g. `0.35..0.5`)
+     * also rejects a cell while it is mid-tip. Fails closed on non-finite or unoriented data.
+     */
+    @JvmOverloads
+    fun isUpright(cameraPitchUpRadians: Double = 0.0, minAlignment: Double = 0.0): Boolean {
+        if (!minAlignment.isFinite()) return false
+        val alignment = uprightAlignment(cameraPitchUpRadians)
+        if (!alignment.isFinite()) return false
+        return if (minAlignment == 0.0) alignment > 0.0 else alignment >= minAlignment
+    }
+
+    /**
+     * Computes the target aiming point's world height in meters given the lens mount height
+     * [cameraHeightMeters] and fixed upward tilt [cameraPitchUpRadians].
+     */
+    @JvmOverloads
+    fun targetHeightMeters(cameraHeightMeters: Double, cameraPitchUpRadians: Double = 0.0): Double {
+        if (!cameraHeightMeters.isFinite() || !cameraPitchUpRadians.isFinite() ||
+            !yMeters.isFinite() || !zMeters.isFinite()
+        ) {
+            return Double.NaN
+        }
+        return cameraHeightMeters + (-yMeters * cos(cameraPitchUpRadians) + zMeters * sin(cameraPitchUpRadians))
+    }
+
     fun isFresh(nowMs: Long, maxAgeMs: Long = 250L): Boolean =
         maxAgeMs >= 0 && timestampMs >= 0 && nowMs >= timestampMs && nowMs - timestampMs <= maxAgeMs &&
             xMeters.isFinite() && yMeters.isFinite() && zMeters.isFinite() && zMeters > 0.05 &&
+            upX.isFinite() && upY.isFinite() && upZ.isFinite() &&
             contributingTags > 0 && visibleTags >= contributingTags && spreadMeters.isFinite() && spreadMeters >= 0.0
 }
 
@@ -79,6 +132,9 @@ class AprilTagClusterTracker(private val cluster: AprilTagCluster) {
     private val x = DoubleArray(members.size)
     private val y = DoubleArray(members.size)
     private val z = DoubleArray(members.size)
+    private val ux = DoubleArray(members.size)
+    private val uy = DoubleArray(members.size)
+    private val uz = DoubleArray(members.size)
 
     fun beginFrame() { seen.fill(false); valid.fill(false) }
 
@@ -102,6 +158,10 @@ class AprilTagClusterTracker(private val cluster: AprilTagCluster) {
         x[index] = tx + cy * px - sy * ry
         y[index] = ty + sy * px + cy * ry
         z[index] = tz + pz
+        // Tag-local optical up (0, -1, 0) rotated by Rz(yaw) * Ry(pitch) * Rx(roll) = -col1(R).
+        ux[index] = -cy * sp * sr + sy * cr
+        uy[index] = -sy * sp * sr - cy * cr
+        uz[index] = -cp * sr
         val range = hypot(hypot(x[index], y[index]), z[index])
         valid[index] = range.isFinite() && range <= cluster.maxRangeMeters && z[index] > 0.05
     }
@@ -126,10 +186,22 @@ class AprilTagClusterTracker(private val cluster: AprilTagCluster) {
                 distance(i, j) > cluster.maxDisagreementMeters) return false
         }
         var sx = 0.0; var sy = 0.0; var sz = 0.0
+        var sux = 0.0; var suy = 0.0; var suz = 0.0
         for (i in valid.indices) if (valid[i] && distance(best, i) <= cluster.maxDisagreementMeters) {
             sx += x[i]; sy += y[i]; sz += z[i]
+            sux += ux[i]; suy += uy[i]; suz += uz[i]
         }
         sx /= bestCount; sy /= bestCount; sz /= bestCount
+        val upNorm = hypot(hypot(sux, suy), suz)
+        if (upNorm.isFinite() && upNorm > 1e-6) {
+            output.upX = sux / upNorm
+            output.upY = suy / upNorm
+            output.upZ = suz / upNorm
+        } else {
+            output.upX = 0.0
+            output.upY = -1.0
+            output.upZ = 0.0
+        }
         var spread = 0.0
         for (i in valid.indices) if (valid[i] && distance(best, i) <= cluster.maxDisagreementMeters) {
             spread = max(spread, hypot(hypot(x[i] - sx, y[i] - sy), z[i] - sz))

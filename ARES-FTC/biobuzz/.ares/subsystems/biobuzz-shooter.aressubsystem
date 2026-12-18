@@ -4,14 +4,14 @@
   "uid": "biobuzz-shooter",
   "displayName": "BIOBUZZ Shooter",
   "kotlinTypeName": "BiobuzzShooter",
-  "description": "Robot Builder example: flywheel and feeder with independent voltage targets; lower flywheel voltage gives a flower shot.",
+  "description": "BIOBUZZ dual-flywheel shooter with two independent flywheel motors (flywheel + inverted flywheel2) and transfer feeder.",
   "platform": "FTC",
-  "revision": 1,
+  "revision": 2,
   "hardware": [
     {
       "hardwareId": "flywheel",
       "uid": "flywheel",
-      "displayName": "Flywheel",
+      "displayName": "Flywheel 1",
       "kind": "MOTOR",
       "connection": {
         "hardwareMapName": "flywheel"
@@ -27,6 +27,32 @@
         },
         {
           "fieldId": "flywheelCurrent",
+          "source": "MOTOR_CURRENT_AMPS"
+        }
+      ],
+      "required": true,
+      "safeOutput": 0.0
+    },
+    {
+      "hardwareId": "flywheel2",
+      "uid": "flywheel2",
+      "displayName": "Flywheel 2",
+      "kind": "MOTOR",
+      "connection": {
+        "hardwareMapName": "flywheel2"
+      },
+      "inverted": true,
+      "measurements": [
+        {
+          "fieldId": "flywheel2Position",
+          "source": "MOTOR_POSITION_NATIVE"
+        },
+        {
+          "fieldId": "flywheel2Velocity",
+          "source": "MOTOR_VELOCITY_NATIVE_PER_SECOND"
+        },
+        {
+          "fieldId": "flywheel2Current",
           "source": "MOTOR_CURRENT_AMPS"
         }
       ],
@@ -63,8 +89,20 @@
     {
       "fieldId": "flywheelVoltage",
       "uid": "flywheel",
-      "displayName": "Flywheel",
-      "description": "Accepted flywheel intent",
+      "displayName": "Flywheel 1",
+      "description": "Accepted primary flywheel voltage intent",
+      "type": "DOUBLE",
+      "role": "TARGET",
+      "defaultNumber": 0.0,
+      "minimum": 0.0,
+      "maximum": 12.0,
+      "unit": "V"
+    },
+    {
+      "fieldId": "flywheel2Voltage",
+      "uid": "flywheel2",
+      "displayName": "Flywheel 2",
+      "description": "Accepted secondary flywheel voltage intent (synced to Flywheel 1)",
       "type": "DOUBLE",
       "role": "TARGET",
       "defaultNumber": 0.0,
@@ -105,7 +143,34 @@
     {
       "fieldId": "flywheelCurrent",
       "uid": "flywheelCurrent",
-      "displayName": "Flywheel Current",
+      "displayName": "Flywheel 1 Current",
+      "type": "DOUBLE",
+      "role": "MEASUREMENT",
+      "unit": "A",
+      "defaultNumber": 0.0
+    },
+    {
+      "fieldId": "flywheel2Position",
+      "uid": "flywheel2Position",
+      "displayName": "Flywheel 2 Position",
+      "type": "DOUBLE",
+      "role": "MEASUREMENT",
+      "unit": "ticks",
+      "defaultNumber": 0.0
+    },
+    {
+      "fieldId": "flywheel2Velocity",
+      "uid": "flywheel2Velocity",
+      "displayName": "Flywheel 2 Velocity",
+      "type": "DOUBLE",
+      "role": "MEASUREMENT",
+      "unit": "ticks/s",
+      "defaultNumber": 0.0
+    },
+    {
+      "fieldId": "flywheel2Current",
+      "uid": "flywheel2Current",
+      "displayName": "Flywheel 2 Current",
       "type": "DOUBLE",
       "role": "MEASUREMENT",
       "unit": "A",
@@ -143,11 +208,25 @@
     {
       "loopId": "flywheelOutput",
       "uid": "flywheelOutput",
-      "displayName": "Flywheel output",
-      "description": "Binary reference mechanism with scaled voltage output.",
+      "displayName": "Flywheel 1 output",
+      "description": "Primary flywheel voltage output.",
       "strategy": "DIRECT",
       "actuatorId": "flywheel",
       "targetFieldId": "flywheelVoltage",
+      "feedforward": {
+        "kind": "NONE"
+      },
+      "minimumOutput": 0.0,
+      "maximumOutput": 12.0
+    },
+    {
+      "loopId": "flywheel2Output",
+      "uid": "flywheel2Output",
+      "displayName": "Flywheel 2 output",
+      "description": "Secondary flywheel voltage output (inverted motor for opposing dual-wheel shooter).",
+      "strategy": "DIRECT",
+      "actuatorId": "flywheel2",
+      "targetFieldId": "flywheel2Voltage",
       "feedforward": {
         "kind": "NONE"
       },

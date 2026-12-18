@@ -132,6 +132,9 @@ object JGitSnapshotSafety {
         } else {
             SNAPSHOT_REF_PREFIX + requestedRefName.removePrefix("/")
         }
+        require(!normalizedRef.contains("..") && Repository.isValidRefName(normalizedRef)) {
+            "Invalid snapshot ref name: '$requestedRefName'"
+        }
         val backup = createSnapshot(projectRoot, slug = "pre-restore", initGitIfMissing = false)
         return openOrCreateRepository(projectRoot, create = false).use { repo ->
             val targetId = repo.exactRef(normalizedRef)?.objectId
@@ -283,18 +286,46 @@ object JGitSnapshotSafety {
         require(resolved != realRoot && resolved.startsWith(allowedBase)) {
             "Path escapes allowed directory: '$relativePath'"
         }
-        // Walk up to nearest existing ancestor and verify real path containment to block symlink escapes.
+        // Resolve the real containment anchor for allowedBase (or its nearest existing ancestor).
+        var allowedAncestor: java.nio.file.Path? = allowedBase
+        while (allowedAncestor != null && !java.nio.file.Files.exists(allowedAncestor, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+            allowedAncestor = allowedAncestor.parent
+        }
+        require(allowedAncestor != null && allowedAncestor.toRealPath().startsWith(realRoot)) {
+            "Allowed directory escapes project root via symlink: '${requiredSubdir ?: "."}'"
+        }
+        val realAllowedBase = if (java.nio.file.Files.exists(allowedBase)) {
+            allowedBase.toRealPath().also { real ->
+                require(real.startsWith(realRoot)) {
+                    "Allowed directory escapes project root via symlink: '${requiredSubdir ?: "."}'"
+                }
+            }
+        } else {
+            allowedAncestor.toRealPath().resolve(allowedAncestor.relativize(allowedBase)).normalize()
+        }
+        // Check every path segment (including dangling symlinks via NOFOLLOW_LINKS) against symlink escapes.
+        var cursor: java.nio.file.Path? = resolved
+        while (cursor != null && cursor != realRoot) {
+            if (java.nio.file.Files.isSymbolicLink(cursor)) {
+                require(java.nio.file.Files.exists(cursor)) {
+                    "Dangling symlink is not permitted inside project path: '$relativePath'"
+                }
+                val realTarget = cursor.toRealPath()
+                val requiredContainment = if (cursor.startsWith(allowedBase)) realAllowedBase else realRoot
+                require(realTarget.startsWith(requiredContainment)) {
+                    "Symlink target escapes allowed directory: '$relativePath'"
+                }
+            }
+            cursor = cursor.parent
+        }
+        // Walk up to nearest existing ancestor and verify real path containment against realAllowedBase/realRoot.
         var ancestor: java.nio.file.Path? = resolved
-        while (ancestor != null && !java.nio.file.Files.exists(ancestor)) {
+        while (ancestor != null && !java.nio.file.Files.exists(ancestor, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
             ancestor = ancestor.parent
         }
-        require(ancestor != null && ancestor.toRealPath().startsWith(realRoot)) {
-            "Path escapes project root via symlink: '$relativePath'"
-        }
-        if (java.nio.file.Files.exists(resolved) && java.nio.file.Files.isSymbolicLink(resolved)) {
-            require(resolved.toRealPath().startsWith(realRoot)) {
-                "Symlink target escapes project root: '$relativePath'"
-            }
+        val requiredAncestorContainment = if (ancestor != null && ancestor.startsWith(allowedBase)) realAllowedBase else realRoot
+        require(ancestor != null && ancestor.toRealPath().startsWith(requiredAncestorContainment)) {
+            "Path escapes allowed directory via symlink: '$relativePath'"
         }
         return resolved.toFile()
     }

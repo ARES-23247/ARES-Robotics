@@ -10,18 +10,18 @@ permissions:
   contents: read
 
 env:
-  ARES_VERSION: 20.0.8
-  STUDIO_VERSION: 7.0.83
-  FTC_STARTER_URL: https://github.com/ARES-23247/ARES-Robotics/releases/download/v7.0.83/ARES-FTC-Starter-20.0.8.zip
-  FTC_STARTER_SHA256: 3fad411183caf82f17d6262e8b4661429c3f27e7cd2411c309793f65e97acf4a
-  FRC_STARTER_URL: https://github.com/ARES-23247/ARES-Robotics/releases/download/v7.0.83/ARES-FRC-Starter-20.0.8.zip
-  FRC_STARTER_SHA256: 51cb82503393555483bc95501c5635703486b3d3b79f06dc53ff200287fce40c
-  XRP_STARTER_URL: https://github.com/ARES-23247/ARES-Robotics/releases/download/v7.0.83/ARES-XRP-Starter-3.0.72.zip
-  XRP_STARTER_SHA256: c051f5da994bd1781e8c8d8956fb0422f36707107c48998760ee5c022082871b
-  LIGHTBOT_EXAMPLE_URL: https://github.com/ARES-23247/ARES-Robotics/releases/download/v7.0.83/ARES-Lightbot-Example-3.0.77.zip
-  LIGHTBOT_EXAMPLE_SHA256: d149728c9aecda8f5e1b97d442c4f77b5c00c033fa9eefd63152cbf4370f816d
-  BIOBUZZ_EXAMPLE_URL: https://github.com/ARES-23247/ARES-Robotics/releases/download/v7.0.83/ARES-BIOBUZZ-Example-1.1.15.zip
-  BIOBUZZ_EXAMPLE_SHA256: c167f3e3f024de8ab49d16870a44e4dec9bccf68c76641e087795dd5fc20c586
+  ARES_VERSION: 20.0.12
+  STUDIO_VERSION: 7.0.88
+  FTC_STARTER_URL: https://github.com/ARES-23247/ARES-Robotics/releases/download/v7.0.88/ARES-FTC-Starter-20.0.13.zip
+  FTC_STARTER_SHA256: 0ddeb0143af6f15bddc885d3ee5bb7d5e1de790ea93bedcfdd0abbc063fe8ba2
+  FRC_STARTER_URL: https://github.com/ARES-23247/ARES-Robotics/releases/download/v7.0.88/ARES-FRC-Starter-20.0.12.zip
+  FRC_STARTER_SHA256: bf25db161c1b11764e4a3b012f4d85d7b36c9257873b40eb662b551f84ff3077
+  XRP_STARTER_URL: https://github.com/ARES-23247/ARES-Robotics/releases/download/v7.0.88/ARES-XRP-Starter-3.0.76.zip
+  XRP_STARTER_SHA256: b7ec24dd196928fcba7e936ebf508a15a87e52468014de9ec8dbc1a0528bb0c8
+  LIGHTBOT_EXAMPLE_URL: https://github.com/ARES-23247/ARES-Robotics/releases/download/v7.0.88/ARES-Lightbot-Example-3.0.82.zip
+  LIGHTBOT_EXAMPLE_SHA256: 84bad7395d0e84dd1ce1297e08772f840bf84f50e8ec23cf35f5f0f19f952d0b
+  BIOBUZZ_EXAMPLE_URL: https://github.com/ARES-23247/ARES-Robotics/releases/download/v7.0.88/ARES-BIOBUZZ-Example-1.1.20.zip
+  BIOBUZZ_EXAMPLE_SHA256: 70abffd9f5b492fd534ff86ae492c50df1368ce2a9075173a4b26678ff863ca4
 
 concurrency:
   group: desktop-packaging-${{ github.event.pull_request.number || github.ref }}
@@ -182,6 +182,8 @@ jobs:
           ./ARES-Analytics/gradlew -p ARES-Analytics help "-Duser.home=$isolated_home" --no-daemon --console=plain
           ./ARES-FTC/gradlew -p ARES-FTC help "-Duser.home=$isolated_home" --no-daemon --console=plain
           ./ARES-FTC-Starter/gradlew -p ARES-FTC-Starter help "-Duser.home=$isolated_home" --no-daemon --console=plain
+          ./ARES-FRC/gradlew -p ARES-FRC help "-Duser.home=$isolated_home" --no-daemon --console=plain
+          ./ARES-FRC-Starter/gradlew -p ARES-FRC-Starter help "-Duser.home=$isolated_home" --no-daemon --console=plain
           if [[ -e "$isolated_home/.gradle/gradle.properties" ]]; then
             echo "Gradle configuration wrote user-level Gradle properties" >&2
             cat "$isolated_home/.gradle/gradle.properties" >&2
@@ -348,7 +350,7 @@ jobs:
           ARES_VERSION: ${{ needs.candidate.outputs.ares-version }}
           ARES_REPOSITORY: ${{ steps.repository.outputs.uri }}
         run: |
-          .\gradlew.bat :mcp:installDist "-ParesVersion=$env:ARES_VERSION" "-ParesRepository=$env:ARES_REPOSITORY"
+          .\gradlew.bat :mcp:installDist "-ParesVersion=$env:ARES_VERSION" "-ParesRepository=$env:ARES_REPOSITORY" --no-parallel --no-daemon --console=plain
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python ../scripts/verify_windows_mcp_launcher.py mcp/build/install/mcp ../scripts/ares-mcp.ps1
 
@@ -486,7 +488,7 @@ jobs:
           tar -czf "release-candidate-${GITHUB_RUN_ID}.tar.gz" -C release-candidate .
 
       - name: Attest the sealed candidate archive
-        uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3.0.0
+        uses: actions/attest-build-provenance@96278af6caaf10aea03fd8d33a09a777ca52d62f # v3.2.0
         with:
           subject-path: release-candidate-${{ github.run_id }}.tar.gz
 

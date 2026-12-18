@@ -31,9 +31,11 @@ def _invalid_constant(value):
 
 def _validate_path(path):
     if (not isinstance(path, str) or not path or path == "." or "\0" in path or
+            "\\" in path or
             PurePosixPath(path).is_absolute() or str(PurePosixPath(path)) != path or
             ".." in PurePosixPath(path).parts or
-            (os.name == "nt" and ("\\" in path or ":" in path))):
+            re.match(r"^[A-Za-z]:", path) or
+            (os.name == "nt" and ":" in path)):
         raise ValueError(f"Expected a repository-relative Git file path: {path!r}")
 
 
@@ -137,7 +139,7 @@ def inventory(root, paths, records, *, records_path=None):
     files = []
     for path in paths:
         file = root / path
-        is_ledger = file == ledger and not file.is_symlink()
+        is_ledger = _canonical_path(file) == ledger and not file.is_symlink()
         digest = fingerprint(file, ledger_key=path if is_ledger else None) if file.is_symlink() or file.is_file() else None
         record = records.get(path, {})
         current = digest is not None and record.get("sha256") == digest

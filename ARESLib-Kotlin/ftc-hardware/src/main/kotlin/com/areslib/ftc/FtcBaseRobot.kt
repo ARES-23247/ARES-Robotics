@@ -1,11 +1,10 @@
 package com.areslib.ftc
 
+import com.qualcomm.hardware.rev.RevHubOrientationOnRobot
 import com.qualcomm.robotcore.hardware.HardwareMap
 import org.firstinspires.ftc.robotcore.external.Telemetry
 import com.areslib.subsystem.AresRobot
-import com.areslib.ftc.drivetrain.PinpointIO
-import com.areslib.ftc.drivetrain.FtcOdometrySource
-import com.areslib.ftc.drivetrain.FtcOdometrySourceArbiter
+import com.areslib.ftc.drivetrain.*
 import com.areslib.hardware.vision.VisionIO
 import com.areslib.ftc.vision.FtcVisionTracker
 import com.areslib.ftc.telemetry.FtcTelemetryManager
@@ -111,6 +110,8 @@ abstract class FtcBaseRobot @kotlin.jvm.JvmOverloads constructor(
     initialTuningState: com.areslib.state.TuningState = com.areslib.state.TuningState(),
     reducer: (RobotState, RobotAction) -> RobotState = ::rootReducer,
     hardwareRegistry: HardwareRegistry = HardwareRegistry(),
+    val imuLogoFacingDirection: RevHubOrientationOnRobot.LogoFacingDirection = RevHubOrientationOnRobot.LogoFacingDirection.UP,
+    val imuUsbFacingDirection: RevHubOrientationOnRobot.UsbFacingDirection = RevHubOrientationOnRobot.UsbFacingDirection.FORWARD,
 ) : AresRobot(
     initialState = RobotState(
         vision = VisionState(
@@ -139,7 +140,8 @@ abstract class FtcBaseRobot @kotlin.jvm.JvmOverloads constructor(
     private val hardwareInitializer = FtcHardwareInitializer(
         hardwareMap, pinpointName, limelightName, imuName,
         pinpointXOffsetMm, pinpointYOffsetMm, pinpointEncoderResolution,
-        pinpointXDirection, pinpointYDirection, pinpointIsCcwPositive
+        pinpointXDirection, pinpointYDirection, pinpointIsCcwPositive,
+        imuLogoFacingDirection, imuUsbFacingDirection,
     )
 
     init {
@@ -261,24 +263,21 @@ abstract class FtcBaseRobot @kotlin.jvm.JvmOverloads constructor(
         var poseUpdate: RobotAction.PoseUpdate
         if (selectedSource == FtcOdometrySource.PINPOINT && pinpoint != null && pinpointCandidate != null) {
             poseUpdate = if (previousSource == FtcOdometrySource.DRIVETRAIN_FALLBACK) {
-                // Rebase the recovered primary to the current fused pose before publishing
-                // it. This prevents a discontinuity if the robot moved during the outage.
-                pinpoint.initialize(store.state.drive.poseEstimator.estimatedPose, resetHardware = false)
-                val rebased = pinpoint.getPoseUpdate()
-                if (pinpoint.lastInitializeSucceeded && pinpoint.isHealthy()) {
-                    rebased
-                } else {
-                    odometrySourceArbiter.forceFallback()
-                    selectedSource = FtcOdometrySource.DRIVETRAIN_FALLBACK
-                    prepareFallbackOdometry(
-                        store.state.drive.poseEstimator.estimatedPose,
-                        cachedImuInputs.headingRadians
-                    )
-                    getFallbackPoseUpdate(timestamp)
-                }
-            } else {
-                pinpointCandidate
-            }
+                val estimatedPose = store.state.drive.poseEstimator.estimatedPose
+                if (shouldRebaseRecoveredPinpoint(pinpoint, pinpointCandidate.headingRadians, estimatedPose.heading.radians)) {
+                    pinpoint.initialize(estimatedPose, resetHardware = false)
+                    val rebased = pinpoint.getPoseUpdate()
+                    if (pinpoint.lastInitializeSucceeded && pinpoint.isHealthy()) {
+                        pinpoint.clearHardwareResetFlag()
+                        rebased
+                    } else {
+                        odometrySourceArbiter.forceFallback()
+                        selectedSource = FtcOdometrySource.DRIVETRAIN_FALLBACK
+                        prepareFallbackOdometry(estimatedPose, cachedImuInputs.headingRadians)
+                        getFallbackPoseUpdate(timestamp)
+                    }
+                } else pinpointCandidate
+            } else pinpointCandidate
         } else {
             if (previousSource != FtcOdometrySource.DRIVETRAIN_FALLBACK) {
                 prepareFallbackOdometry(

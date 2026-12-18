@@ -89,11 +89,17 @@ internal class FtcGeneratedProjectRuntime(
         get() = driveAssists.positionHoldEnabled
         set(value) { driveAssists.positionHoldEnabled = value }
 
+    /** Speed multiplier applied to scheme-authored TeleOp drive commands in `[0.1, 1.0]`. */
+    var driveSpeedScale: Double
+        get() = driveAssists.driveSpeedScale
+        set(value) { driveAssists.driveSpeedScale = value }
+
     override fun onDriveCommand(vx: Double, vy: Double, omega: Double, active: Boolean) {
         if (!active) return
-        val boundedVx = if (vx.isFinite()) vx.coerceIn(-1.0, 1.0) else 0.0
-        val boundedVy = if (vy.isFinite()) vy.coerceIn(-1.0, 1.0) else 0.0
-        val boundedOmega = if (omega.isFinite()) omega.coerceIn(-1.0, 1.0) else 0.0
+        val speedScale = driveAssists.effectiveDriveSpeedScale()
+        val boundedVx = (if (vx.isFinite()) vx.coerceIn(-1.0, 1.0) else 0.0) * speedScale
+        val boundedVy = (if (vy.isFinite()) vy.coerceIn(-1.0, 1.0) else 0.0) * speedScale
+        val boundedOmega = (if (omega.isFinite()) omega.coerceIn(-1.0, 1.0) else 0.0) * speedScale
         // Blue mirrors both field-relative translation axes inline; rotation is never
         // alliance-mirrored. Kept inline (no Pair allocation) per the zero-GC loop contract.
         val mirror = if (robot.base.store.state.drive.alliance == com.areslib.state.Alliance.BLUE) -1.0 else 1.0
@@ -152,6 +158,9 @@ internal class FtcGeneratedProjectRuntime(
             "drivetrain.positionHold.enable" -> driveAssistTask("Enable anti-push position hold") { positionHoldEnabled = true }
             "drivetrain.positionHold.disable" -> driveAssistTask("Disable anti-push position hold") { positionHoldEnabled = false }
             "drivetrain.positionHold.toggle" -> driveAssistTask("Toggle anti-push position hold") { positionHoldEnabled = !positionHoldEnabled }
+            "drivetrain.slowMode.enable" -> driveAssistTask("Enable precision slow mode") { driveAssists.setSlowMode(true) }
+            "drivetrain.slowMode.disable" -> driveAssistTask("Disable precision slow mode") { driveAssists.setSlowMode(false) }
+            "drivetrain.slowMode.toggle" -> driveAssistTask("Toggle precision slow mode") { driveAssists.toggleSlowMode() }
             else -> NamedCommands.create(CommandKey(actionKey), RobotClock.currentTimeMillis())
         }
     }
@@ -220,7 +229,13 @@ private class FtcRoutineDriveTask(
     private val lookAtPoint: Translation2d?,
     private val preset: FtcMotionPreset,
 ) : Task {
-    override val name: String = "FTC drive to (%.2f, %.2f)".format(target.x, target.y)
+    override val name: String = String.format(java.util.Locale.ROOT, "FTC drive to (%.2f, %.2f)", target.x, target.y)
+    override val requiredResources: Long =
+        (step.duringActionKeys + step.arrivalActionKeys + step.markers.map { it.actionKey })
+            .fold(TaskResources.DRIVE) { mask, key ->
+                val extra = runCatching { NamedCommands.registeredResources(CommandKey(key)) }.getOrNull() ?: TaskResources.NONE
+                mask or extra
+            }
     private var delegate: Task? = null
     private var delegateEnded = false
     private val statusBridge = FtcDelegateStatusBridge(this)
@@ -392,6 +407,7 @@ internal class FtcRotateToHeadingTask(
     private val maxOmegaRadiansPerSecond: Double,
 ) : Task {
     override val name: String = "FTC rotate in place"
+    override val requiredResources: Long = TaskResources.DRIVE
     private val command = RobotAction.JoystickDriveIntent(0.0, 0.0, 0.0, isFieldCentric = true)
     private val commandActions: List<RobotAction> = listOf(command)
 
@@ -776,6 +792,11 @@ internal fun validateFtcAutonomousBounds(
                 ?.let { errors += "$path ${it.message ?: "uses an unsupported FTC motion preset"}" }
             if (drive.preferredEngineKey != null) {
                 errors += "$path preferred trajectory engine '${drive.preferredEngineKey}' is unsupported on FTC"
+            }
+            if (drive.headingMode == RoutineHeadingMode.POINT_TOWARDS &&
+                resolveFtcLookAtPoint(entry, selectedAlliance, drive.lookAtPoint) == null
+            ) {
+                errors += "$path POINT_TOWARDS drive step requires a finite lookAtPoint"
             }
             drive.markers.forEachIndexed { index, marker ->
                 requireAction(marker.actionKey, "$path.markers[$index]")
