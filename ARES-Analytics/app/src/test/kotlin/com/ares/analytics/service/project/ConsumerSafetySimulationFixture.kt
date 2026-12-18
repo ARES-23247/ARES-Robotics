@@ -23,7 +23,11 @@ internal fun consumerHeadingBehavior(gain: Double, expectedOmega: Double, button
             lifecycle.tick()
             lifecycle.gamepad1.$button = false
 
-            robotDouble.updateSensors(0.02, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+            // Match the launcher so Pinpoint and the fallback IMU report the same physical turn.
+            fun sampleHeading(radians: Double) = robotDouble.updateSensors(
+                0.02, 0.0, 0.0, 0.0, 0.0, 0.0, radians, isPinpointCcwPositive = robot.pinpointIsCcwPositive,
+            )
+            sampleHeading(0.0)
             RobotClock.useMockTime(1_030L)
             awaitImuSample(robot, 0.0)
             lifecycle.tick()
@@ -31,7 +35,7 @@ internal fun consumerHeadingBehavior(gain: Double, expectedOmega: Double, button
 
             // Independent P-only oracle: target 0, measured heading -0.10 => error +0.10 rad.
             // Expected omega is a literal supplied by the test, never read from generated output.
-            robotDouble.updateSensors(0.02, 0.0, 0.0, 0.0, 0.0, 0.0, -0.10)
+            sampleHeading(-0.10)
             RobotClock.useMockTime(1_050L)
             awaitImuSample(robot, -0.10)
             lifecycle.tick() // Read actual simulated sensors into Redux.
