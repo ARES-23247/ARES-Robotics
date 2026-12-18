@@ -12,6 +12,7 @@ $required = @(
     'ARES-XRP-Starter',
     'ARES-Analytics',
     'release/ares-versions.properties',
+    'build-logic/ftc-teamcode.gradle',
     'build-logic/ares-versioning.gradle'
 )
 $missing = $required | Where-Object { -not (Test-Path -LiteralPath (Join-Path $root $_)) }

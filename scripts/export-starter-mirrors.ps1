@@ -46,8 +46,8 @@ $templates = @(
     @{ Name = 'ARES-Lightbot-Example'; Source = Join-Path $workspaceRoot 'ARES-FTC' },
     @{ Name = 'ARES-BIOBUZZ-Example'; Source = Join-Path $workspaceRoot 'ARES-FTC-Starter'; Overlay = Join-Path $workspaceRoot 'ARES-FTC/biobuzz' }
 )
-$ftcRuntimeRelativePath = 'TeamCode/src/main/java/org/firstinspires/ftc/teamcode/dsl/FtcGeneratedProjectRuntime.kt'
-$ftcRuntimeSource = Join-Path $workspaceRoot 'templates/ftc/runtime/src/main/kotlin/org/firstinspires/ftc/teamcode/dsl/FtcGeneratedProjectRuntime.kt'
+$ftcDsl = 'org/firstinspires/ftc/teamcode/dsl'
+$ftcRuntimeRoot = Join-Path $workspaceRoot "templates/ftc/runtime/src/main/kotlin/$ftcDsl"
 $biobuzzFieldSource = Join-Path $workspaceRoot 'ARES-FTC/biobuzz/shared/src/main/resources/field-presets/ftc/2026-2027-biobuzz.json'
 $xrpRuntimeSource = Join-Path $workspaceRoot 'ARESLib-Kotlin/ares-micro/ares_micro'
 
@@ -103,14 +103,25 @@ foreach ($template in $templates) {
         $overlayHashes = Get-TrackedRelativeFileHashes $template.Overlay
         foreach ($key in $overlayHashes.Keys) { $sourceHashes[$key] = $overlayHashes[$key] }
     }
+    # Resolve shared inputs once for both the manifest and the file copy.
+    $sharedInputs = [ordered]@{
+        'build-logic/ares-versioning.gradle' = Join-Path $workspaceRoot 'build-logic/ares-versioning.gradle'
+    }
+    if ($template.Name -in @('ARES-FTC-Starter', 'ARES-Lightbot-Example', 'ARES-BIOBUZZ-Example')) {
+        $sharedInputs['build-logic/ftc-teamcode.gradle'] = Join-Path $workspaceRoot 'build-logic/ftc-teamcode.gradle'
+        foreach ($adapter in @('FtcGeneratedProjectRuntime.kt', 'AresAutoDSL.kt', 'AresTeleOpDSL.kt')) {
+            $entry = "TeamCode/src/main/java/$ftcDsl/$adapter"
+            if ($sourceHashes.Contains($entry)) { throw "Duplicate FTC lifecycle adapter: $entry" }
+            $sharedInputs[$entry] = Join-Path $ftcRuntimeRoot $adapter
+        }
+    }
     if ($template.Name -eq 'ARES-BIOBUZZ-Example') {
-        $sourceHashes['TeamCode/src/main/assets/paths/field.json'] = (Get-FileHash -Algorithm SHA256 -LiteralPath $biobuzzFieldSource).Hash.ToLowerInvariant()
+        $sharedInputs['TeamCode/src/main/assets/paths/field.json'] = $biobuzzFieldSource
+    }
+    foreach ($relative in $sharedInputs.Keys) {
+        $sourceHashes[$relative] = (Get-FileHash -Algorithm SHA256 -LiteralPath $sharedInputs[$relative]).Hash.ToLowerInvariant()
     }
     $sourceHashes['release/ares-versions.properties'] = $standaloneReleaseManifestHash
-    $sourceHashes['build-logic/ares-versioning.gradle'] = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $workspaceRoot 'build-logic/ares-versioning.gradle')).Hash.ToLowerInvariant()
-    if ($template.Name -in @('ARES-FTC-Starter', 'ARES-Lightbot-Example', 'ARES-BIOBUZZ-Example')) {
-        $sourceHashes[$ftcRuntimeRelativePath] = (Get-FileHash -Algorithm SHA256 -LiteralPath $ftcRuntimeSource).Hash.ToLowerInvariant()
-    }
     if ($template.Name -eq 'ARES-XRP-Starter') {
         $runtimeHashes = Get-TrackedRelativeFileHashes $xrpRuntimeSource
         foreach ($runtimeRelative in $runtimeHashes.Keys) {
@@ -142,14 +153,10 @@ foreach ($template in $templates) {
     }
     New-Item -ItemType Directory -Path $destination | Out-Null
     foreach ($entry in $sourceHashes.Keys) {
-        $source = if ($entry -eq 'build-logic/ares-versioning.gradle') {
-            Join-Path $workspaceRoot $entry
-        } elseif ($template.Name -in @('ARES-FTC-Starter', 'ARES-Lightbot-Example', 'ARES-BIOBUZZ-Example') -and $entry -eq $ftcRuntimeRelativePath) {
-            $ftcRuntimeSource
+        $source = if ($sharedInputs.Contains($entry)) {
+            $sharedInputs[$entry]
         } elseif ($template.Name -eq 'ARES-XRP-Starter' -and $entry.StartsWith('lib/ares_micro/')) {
             Join-Path $xrpRuntimeSource $entry.Substring('lib/ares_micro/'.Length)
-        } elseif ($template.Name -eq 'ARES-BIOBUZZ-Example' -and $entry -eq 'TeamCode/src/main/assets/paths/field.json') {
-            $biobuzzFieldSource
         } elseif ($overlayHashes.Contains($entry)) {
             Join-Path $template.Overlay $entry
         } else {

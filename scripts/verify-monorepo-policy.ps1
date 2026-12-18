@@ -359,13 +359,18 @@ if ($oauthGuide -match 'from `master`' -or $validationGuide -match 'pushes to `m
     throw 'Current Studio operations documentation names the retired default branch.'
 }
 
-$canonicalFtcRuntime = Join-Path $root 'templates/ftc/runtime/src/main/kotlin/org/firstinspires/ftc/teamcode/dsl/FtcGeneratedProjectRuntime.kt'
-if (-not (Test-Path -LiteralPath $canonicalFtcRuntime)) {
-    throw 'Canonical FTC generated-project runtime template is missing.'
+$ftcDsl = 'org/firstinspires/ftc/teamcode/dsl'
+foreach ($adapter in @('FtcGeneratedProjectRuntime.kt', 'AresAutoDSL.kt', 'AresTeleOpDSL.kt')) {
+    if (-not (Test-Path -LiteralPath (Join-Path $root "templates/ftc/runtime/src/main/kotlin/$ftcDsl/$adapter"))) {
+        throw "Missing shared FTC runtime adapter: $adapter"
+    }
+    foreach ($consumer in @('ARES-FTC', 'ARES-FTC-Starter', 'ARES-FTC/biobuzz')) {
+        if (Test-Path -LiteralPath (Join-Path $root "$consumer/TeamCode/src/main/java/$ftcDsl/$adapter")) {
+            throw "Duplicate FTC runtime adapter in $consumer/TeamCode: $adapter"
+        }
+    }
 }
 foreach ($copiedRuntime in @(
-    'ARES-FTC/TeamCode/src/main/java/org/firstinspires/ftc/teamcode/dsl/FtcGeneratedProjectRuntime.kt',
-    'ARES-FTC-Starter/TeamCode/src/main/java/org/firstinspires/ftc/teamcode/dsl/FtcGeneratedProjectRuntime.kt',
     'ARES-FRC/src/main/kotlin/com/areslib/frc/generatedruntime/FrcGeneratedControlsRuntime.kt',
     'ARES-FRC-Starter/src/main/kotlin/com/areslib/frc/generatedruntime/FrcGeneratedControlsRuntime.kt'
 )) {

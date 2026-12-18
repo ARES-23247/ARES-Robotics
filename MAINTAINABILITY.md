@@ -77,6 +77,16 @@ explicit versioning, deterministic codecs, and compatibility tests at both ends.
 
 ## Gradle ownership
 
+The FTC starter, Lightbot, and BIOBUZZ share `build-logic/ftc-teamcode.gradle`. Change Android
+settings, dependencies, code generation, and simulator tasks there. Each `TeamCode/build.gradle`
+owns its project's launcher, verification OpMode, or instrumentation runner. The starter exporter
+copies the shared script into each standalone FTC project.
+
+The FTC autonomous, TeleOp, and generated controls adapters live together in
+`templates/ftc/runtime/src/main/kotlin/org/firstinspires/ftc/teamcode/dsl/`. Both Android
+and desktop builds compile that directory. The exporter installs the same files under
+`TeamCode/src/main/java` in standalone projects and rejects a conflicting season copy.
+
 Repository settings may read user or CI configuration, but must never create or modify files under
 the user's Gradle home. A missing or unsupported JDK fails with an actionable message. The protected
 distribution workflow runs representative configuration commands with an isolated Gradle user home

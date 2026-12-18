@@ -14,6 +14,7 @@ REQUIRED=(
   ARES-XRP-Starter
   ARES-Analytics
   release/ares-versions.properties
+  build-logic/ftc-teamcode.gradle
   build-logic/ares-versioning.gradle
 )
 

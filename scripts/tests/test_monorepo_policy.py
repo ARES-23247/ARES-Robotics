@@ -51,6 +51,8 @@ class MonorepoPolicyTest(unittest.TestCase):
         guidance += ['.agents/skills/compose-desktop-tester/'+p for p in ['SKILL.md','references/startup-recovery.md','scripts/capture_app.ps1','scripts/inspect_app_window.ps1','scripts/interact_app.ps1']]
         for path in guidance: self.write(path,'# fixture\n')
         self.write('templates/ftc/runtime/src/main/kotlin/org/firstinspires/ftc/teamcode/dsl/FtcGeneratedProjectRuntime.kt','// fixture\n')
+        self.write('templates/ftc/runtime/src/main/kotlin/org/firstinspires/ftc/teamcode/dsl/AresAutoDSL.kt','// fixture\n')
+        self.write('templates/ftc/runtime/src/main/kotlin/org/firstinspires/ftc/teamcode/dsl/AresTeleOpDSL.kt','// fixture\n')
         self.write('ARES-FRC/src/main/kotlin/Robot.kt','package robot\n')
         self.write('.gitignore','.tmp/\n.gradle/\nbuild/\n')
         self.git('add','.')

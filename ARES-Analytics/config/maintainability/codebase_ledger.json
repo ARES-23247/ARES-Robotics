@@ -1122,7 +1122,7 @@
     {
       "path": "ARES-Analytics/app/src/main/kotlin/com/ares/analytics/service/ProjectDependencyPreflight.kt",
       "product": "ARES-Analytics",
-      "lines": 111,
+      "lines": 112,
       "lineLimit": 750,
       "effectiveLimit": 750,
       "grandfathered": false,
@@ -2230,6 +2230,16 @@
       "isMicrofile": false
     },
     {
+      "path": "ARES-Analytics/app/src/main/kotlin/com/ares/analytics/service/project/ProjectDirectoryPublication.kt",
+      "product": "ARES-Analytics",
+      "lines": 88,
+      "lineLimit": 750,
+      "effectiveLimit": 750,
+      "grandfathered": false,
+      "compliant": true,
+      "isMicrofile": false
+    },
+    {
       "path": "ARES-Analytics/app/src/main/kotlin/com/ares/analytics/service/project/ProjectDocuments.kt",
       "product": "ARES-Analytics",
       "lines": 274,
@@ -2262,7 +2272,7 @@
     {
       "path": "ARES-Analytics/app/src/main/kotlin/com/ares/analytics/service/project/RobotProjectTemplateService.kt",
       "product": "ARES-Analytics",
-      "lines": 725,
+      "lines": 498,
       "lineLimit": 750,
       "effectiveLimit": 750,
       "grandfathered": false,
@@ -2273,6 +2283,16 @@
       "path": "ARES-Analytics/app/src/main/kotlin/com/ares/analytics/service/project/SessionProjectGenerator.kt",
       "product": "ARES-Analytics",
       "lines": 62,
+      "lineLimit": 750,
+      "effectiveLimit": 750,
+      "grandfathered": false,
+      "compliant": true,
+      "isMicrofile": false
+    },
+    {
+      "path": "ARES-Analytics/app/src/main/kotlin/com/ares/analytics/service/project/VerifiedTemplateArchives.kt",
+      "product": "ARES-Analytics",
+      "lines": 159,
       "lineLimit": 750,
       "effectiveLimit": 750,
       "grandfathered": false,
@@ -7880,26 +7900,6 @@
       "isMicrofile": true
     },
     {
-      "path": "ARES-FTC-Starter/TeamCode/src/main/java/org/firstinspires/ftc/teamcode/dsl/AresAutoDSL.kt",
-      "product": "ARES-FTC-Starter",
-      "lines": 63,
-      "lineLimit": 750,
-      "effectiveLimit": 750,
-      "grandfathered": false,
-      "compliant": true,
-      "isMicrofile": false
-    },
-    {
-      "path": "ARES-FTC-Starter/TeamCode/src/main/java/org/firstinspires/ftc/teamcode/dsl/AresTeleOpDSL.kt",
-      "product": "ARES-FTC-Starter",
-      "lines": 127,
-      "lineLimit": 750,
-      "effectiveLimit": 750,
-      "grandfathered": false,
-      "compliant": true,
-      "isMicrofile": false
-    },
-    {
       "path": "ARES-FTC-Starter/TeamCode/src/main/java/org/firstinspires/ftc/teamcode/dsl/AutoCapabilities.kt",
       "product": "ARES-FTC-Starter",
       "lines": 45,
@@ -7958,26 +7958,6 @@
       "grandfathered": false,
       "compliant": true,
       "isMicrofile": true
-    },
-    {
-      "path": "ARES-FTC/TeamCode/src/main/java/org/firstinspires/ftc/teamcode/dsl/AresAutoDSL.kt",
-      "product": "ARES-FTC",
-      "lines": 62,
-      "lineLimit": 750,
-      "effectiveLimit": 750,
-      "grandfathered": false,
-      "compliant": true,
-      "isMicrofile": false
-    },
-    {
-      "path": "ARES-FTC/TeamCode/src/main/java/org/firstinspires/ftc/teamcode/dsl/AresTeleOpDSL.kt",
-      "product": "ARES-FTC",
-      "lines": 125,
-      "lineLimit": 750,
-      "effectiveLimit": 750,
-      "grandfathered": false,
-      "compliant": true,
-      "isMicrofile": false
     },
     {
       "path": "ARES-FTC/TeamCode/src/main/java/org/firstinspires/ftc/teamcode/dsl/AutoCapabilities.kt",
@@ -13095,6 +13075,26 @@
       "lines": 92,
       "lineLimit": 500,
       "effectiveLimit": 500,
+      "grandfathered": false,
+      "compliant": true,
+      "isMicrofile": false
+    },
+    {
+      "path": "templates/ftc/runtime/src/main/kotlin/org/firstinspires/ftc/teamcode/dsl/AresAutoDSL.kt",
+      "product": "templates",
+      "lines": 63,
+      "lineLimit": 1000,
+      "effectiveLimit": 1000,
+      "grandfathered": false,
+      "compliant": true,
+      "isMicrofile": false
+    },
+    {
+      "path": "templates/ftc/runtime/src/main/kotlin/org/firstinspires/ftc/teamcode/dsl/AresTeleOpDSL.kt",
+      "product": "templates",
+      "lines": 127,
+      "lineLimit": 1000,
+      "effectiveLimit": 1000,
       "grandfathered": false,
       "compliant": true,
       "isMicrofile": false
