@@ -1,7 +1,7 @@
 package com.ares.analytics.service.project
 
 /** Test source compiled inside the exported consumer against its actual generated runtime. */
-internal fun consumerHeadingBehavior(gain: Double, expectedOmega: Double): String = """
+internal fun consumerHeadingBehavior(gain: Double, expectedOmega: Double, button: String = "y"): String = """
     @Test
     fun `saved canonical gain governs heading output`() {
         assertEquals($gain, GeneratedAresTuningConfig.Parameters.DRIVE_HEADINGKP, 1e-9)
@@ -18,12 +18,16 @@ internal fun consumerHeadingBehavior(gain: Double, expectedOmega: Double): Strin
             lifecycle.tick()
             lifecycle.start()
             robot.resetPose(Pose2d())
-            lifecycle.gamepad1.y = true
+            lifecycle.gamepad1.$button = true
             RobotClock.useMockTime(1_010L)
             lifecycle.tick()
-            lifecycle.gamepad1.y = false
+            lifecycle.gamepad1.$button = false
 
-            robotDouble.updateSensors(0.02, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+            // Match the launcher so Pinpoint and the fallback IMU report the same physical turn.
+            fun sampleHeading(radians: Double) = robotDouble.updateSensors(
+                0.02, 0.0, 0.0, 0.0, 0.0, 0.0, radians, isPinpointCcwPositive = robot.pinpointIsCcwPositive,
+            )
+            sampleHeading(0.0)
             RobotClock.useMockTime(1_030L)
             awaitImuSample(robot, 0.0)
             lifecycle.tick()
@@ -31,7 +35,7 @@ internal fun consumerHeadingBehavior(gain: Double, expectedOmega: Double): Strin
 
             // Independent P-only oracle: target 0, measured heading -0.10 => error +0.10 rad.
             // Expected omega is a literal supplied by the test, never read from generated output.
-            robotDouble.updateSensors(0.02, 0.0, 0.0, 0.0, 0.0, 0.0, -0.10)
+            sampleHeading(-0.10)
             RobotClock.useMockTime(1_050L)
             awaitImuSample(robot, -0.10)
             lifecycle.tick() // Read actual simulated sensors into Redux.
