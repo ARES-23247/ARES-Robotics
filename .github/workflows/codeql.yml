@@ -87,15 +87,21 @@ jobs:
           rm -rf "$biobuzz_root"
           pwsh -NoProfile -File ./scripts/export-starter-mirrors.ps1 -OutputRoot "$biobuzz_root"
           biobuzz_dir="$biobuzz_root/ARES-BIOBUZZ-Example"
-          rm -f \
-            "$biobuzz_dir/TeamCode/src/main/java/org/firstinspires/ftc/teamcode/opmodes/ARESStarterTeleOp.kt" \
-            "$biobuzz_dir/TeamCode/src/main/java/org/firstinspires/ftc/teamcode/vision/BiobuzzTagClusters.kt"
-          rm -rf "$biobuzz_dir/simulator/src" "$biobuzz_dir/shared/src"
+          # CodeQL must see the tracked source paths. Drop only their identical copies in
+          # the disposable export, keeping the starter files and shared resource directories.
+          overlay="$GITHUB_WORKSPACE/ARES-FTC/biobuzz"
+          git -C "$overlay" ls-files -z -- TeamCode/src/main/java TeamCode/src/test/kotlin \
+            shared/src/main/kotlin simulator/src/main/kotlin simulator/src/test/kotlin > "$biobuzz_root/sources"
+          while IFS= read -r -d '' path; do
+            cmp "$overlay/$path" "$biobuzz_dir/$path"
+            rm -- "$biobuzz_dir/$path"
+          done < "$biobuzz_root/sources"
           cat > "$biobuzz_root/codeql-biobuzz-sources.gradle" <<EOF
           gradle.projectsEvaluated {
               def teamCode = rootProject.findProject(':TeamCode')
               if (teamCode != null) {
                   teamCode.android.sourceSets.main.java.srcDir('${GITHUB_WORKSPACE}/ARES-FTC/biobuzz/TeamCode/src/main/java')
+                  teamCode.android.sourceSets.test.java.srcDir('${GITHUB_WORKSPACE}/ARES-FTC/biobuzz/TeamCode/src/test/kotlin')
               }
               def sim = rootProject.findProject(':simulator')
               if (sim != null) {
@@ -110,7 +116,7 @@ jobs:
           EOF
           bash "$biobuzz_dir/gradlew" -p "$biobuzz_dir" \
             --init-script "$biobuzz_root/codeql-biobuzz-sources.gradle" \
-            generateAresProject :TeamCode:assembleDebug :simulator:compileKotlin :simulator:compileTestKotlin \
+            generateAresProject :TeamCode:assembleDebug :TeamCode:compileDebugUnitTestKotlin :simulator:compileKotlin :simulator:compileTestKotlin \
             -ParesVersion="$candidate" -ParesRepository="$repository" --no-parallel --no-daemon --console=plain
 
       - name: Analyze

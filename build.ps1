@@ -60,7 +60,7 @@ function Invoke-XrpBuild {
 $versionArguments = @("-ParesVersion=$($release.aresVersion)")
 if ($Task -eq 'ReleaseValidation') {
     if ([string]::IsNullOrWhiteSpace($CandidateVersion)) {
-        throw 'ReleaseValidation requires -CandidateVersion, for example 20.0.10-rc.<commit>.'
+        throw 'ReleaseValidation requires -CandidateVersion, for example 20.0.12-rc.<commit>.'
     }
     $versionArguments = @("-ParesVersion=$CandidateVersion")
 }

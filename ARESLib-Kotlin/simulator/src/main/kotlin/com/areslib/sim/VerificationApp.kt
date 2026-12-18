@@ -1,6 +1,7 @@
 package com.areslib.sim
 
 import com.areslib.networktables.NT4Server
+import com.areslib.sim.opmode.SimOpModeState
 import kotlin.concurrent.thread
 import kotlin.math.abs
 import kotlin.math.pow
@@ -32,6 +33,19 @@ internal fun verificationDriverAxis(
     return kotlin.math.sign(desiredEffort) * (deadband + (1.0 - deadband) * deadzonedMagnitude)
 }
 
+/** The red driver faces +Y. The leased v2 frame accepts forward, left and CCW, in that order. */
+internal fun writeVerificationAxes(frame: DoubleArray, fieldX: Double, fieldY: Double, omega: Double) {
+    frame[4] = fieldY
+    frame[5] = -fieldX
+    frame[6] = omega
+}
+
+/** Read only the Redux estimate from one complete frame. Origin and zero heading are valid. */
+internal fun verificationEstimate(frame: DoubleArray): Triple<Double, Double, Double>? {
+    if (frame.size != 10 || !frame[3].isFinite() || !frame[4].isFinite() || !frame[5].isFinite()) return null
+    return Triple(frame[3], frame[4], frame[5])
+}
+
 fun main() {
     val opModeClassName = verificationOpModeClassName(
         System.getProperty("ares.sim.verification.opmode"),
@@ -41,7 +55,7 @@ fun main() {
     println("=================================================================")
 
     // 1. Start simulator in background thread
-    thread {
+    val simulator = thread {
         try {
             DesktopSimLauncher.launch(
                 args = arrayOf("--opmode", opModeClassName, "--headless"),
@@ -75,64 +89,40 @@ fun main() {
             frame[2] = sequence++.toDouble()
             frame[3] = clientMonotonicMs.toDouble()
             synchronized(commandLock) {
-                frame[4] = desiredAxes[0]
-                frame[5] = desiredAxes[1]
-                frame[6] = desiredAxes[2]
+                writeVerificationAxes(frame, desiredAxes[0], desiredAxes[1], desiredAxes[2])
             }
             frame[7] = 56.0 // teleop + field-centric + red alliance
             NT4Server.publishTopic(com.areslib.telemetry.TelemetryTopicConstants.DRIVE_INPUT_FRAME, frame)
-            clientMonotonicMs += 50L
+            clientMonotonicMs += 20L
             try {
-                Thread.sleep(50)
+                Thread.sleep(20)
             } catch (_: InterruptedException) {
                 break
             }
         }
     }
 
-    // 3. Command INIT
-    NT4Server.publishTopic("ARES/DriverStation/SelectedOpMode", opModeClassName)
-    NT4Server.publishTopic("ARES/DriverStation/Command", "INIT")
-    println("Sent INIT command for $opModeClassName.")
-    Thread.sleep(3000) // Wait for init loop
+    // --opmode runs the full lifecycle. A second INIT/START would reset an already running robot.
+    val missing = DoubleArray(0)
+    fun estimate() = verificationEstimate(NT4Server.getDoubleArray("ARES/SimulatorPoseFrame", missing))
+    fun getPose() = checkNotNull(estimate()) { "Missing or invalid packed estimator pose" }
 
-    // 4. Command START
-    NT4Server.publishTopic("ARES/DriverStation/Command", "START")
-    println("Sent START command.")
-    Thread.sleep(1500) // Wait for OpMode to transition to RUNNING and complete starting pose sync
-
-    fun getPose(): Triple<Double, Double, Double> {
-        val px = NT4Server.getDouble("Drive/Pose_X", 0.0)
-        val py = NT4Server.getDouble("Drive/Pose_Y", 0.0)
-        val ph = NT4Server.getDouble("Drive/Pose_Heading", 0.0)
-        if (kotlin.math.abs(px) > 1e-4 || kotlin.math.abs(py) > 1e-4 || kotlin.math.abs(ph) > 1e-4) {
-            return Triple(px, py, ph)
-        }
-        val arr = NT4Server.getDoubleArray("ARES/EstimatedPose", doubleArrayOf(0.0, 0.0, 0.0))
-        if (arr.size >= 3) {
-            return Triple(arr[0], arr[1], arr[2])
-        }
-        return Triple(0.0, 0.0, 0.0)
-    }
-
-    // Wait for EKF starting pose sync (wait for simulator to start and reset EKF pose)
-    println("Waiting for EKF starting pose sync from simulator...")
-    val startSyncTime = com.areslib.util.RobotClock.currentTimeMillis()
+    // Bound the wait even when the mock clock stalls or startup fails.
     var synced = false
-    while (com.areslib.util.RobotClock.currentTimeMillis() - startSyncTime < 25000) {
-        val (x, y, h) = getPose()
-        if (kotlin.math.abs(y - (-1.2)) < 0.1) {
+    for (attempt in 1..250) {
+        Thread.sleep(100)
+        if (!simulator.isAlive) break
+        val mode = NT4Server.getString(DesktopSimLauncher.ACTIVE_OP_MODE_STATE_TOPIC, "")
+        val pose = estimate() ?: continue
+        if (mode == SimOpModeState.TELEOP_RUNNING.name && abs(pose.second + 1.2) < 0.1) {
             synced = true
-            println("EKF starting pose synced successfully: X=%.3f, Y=%.3f, H=%.3f".format(x, y, h))
             break
         }
-        Thread.sleep(100)
     }
     if (!synced) {
-        System.err.println("Verification Failed: Simulator did not sync starting pose in 25s! Current pose Y: " + getPose().second)
+        System.err.println("Verification Failed: Simulator did not sync starting pose in 25s! Pose: " + estimate())
         System.exit(1)
     }
-    println("EKF starting pose synced successfully.")
 
     fun rotateToTarget(targetRad: Double, toleranceRad: Double = 0.08, timeoutMs: Long = 8000): Boolean {
         println("Rotating to target: %.3f rad...".format(targetRad))
@@ -181,81 +171,29 @@ fun main() {
     val (startX, startY, startH) = getPose()
     println("Starting Pose: X=%.3f, Y=%.3f, Heading=%.3f".format(startX, startY, startH))
 
-    // 5. Test 1: Square Drive Test (Translation in all 4 directions)
-    println("Test 1: Starting Square Drive Test...")
-    
-    // Segment 1: Drive +Y (Field +Y)
-    println("Square Drive - Segment 1: Pushing +Y...")
-    setVy(1.2)
-    for (step in 1..12) {
-        Thread.sleep(100)
-        val (curX, curY, curH) = getPose()
-        val stateYVel = com.areslib.ftc.FtcBaseRobot.activeInstance?.store?.state?.drive?.yVelocityMetersPerSecond ?: -99.0
-        println("[Segment 1 Step %d] Pose: X=%.3f, Y=%.3f, H=%.3f | commandVy=%.2f | stateYVel=%.2f".format(
-            step, curX, curY, curH,
-            com.areslib.telemetry.SimInputBridge.currentFrame().vy,
-            stateYVel
-        ))
+    // Check both the signed distance along each leg and the drift across it.
+    fun driveLeg(label: String, x: Double, y: Double) {
+        val before = getPose()
+        setVx(x * 1.2)
+        setVy(y * 1.2)
+        Thread.sleep(1200)
+        setVx(0.0)
+        setVy(0.0)
+        Thread.sleep(1000)
+        val after = getPose()
+        val dx = after.first - before.first
+        val dy = after.second - before.second
+        println("Square %s: dX=%.3f, dY=%.3f".format(label, dx, dy))
+        if (dx * x + dy * y < 0.2 || abs(dx * y - dy * x) > 0.25) {
+            running.set(false)
+            System.err.println("Square Drive Failed: $label")
+            System.exit(1)
+        }
     }
-    setVy(0.0)
-    Thread.sleep(1000)
-    val (p1X, p1Y, _) = getPose()
-    val dX1 = p1X - startX
-    val dY1 = p1Y - startY
-    println("Segment 1 Delta: dX=%.3f, dY=%.3f".format(dX1, dY1))
-    if (dY1 < 0.2 || abs(dX1) > 0.25) {
-        running.set(false)
-        System.err.println("Square Drive Failed: Segment 1 (+Y) failed! dX=%.3f, dY=%.3f".format(dX1, dY1))
-        System.exit(1)
-    }
-    
-    // Segment 2: Drive +X (Field +X)
-    println("Square Drive - Segment 2: Pushing +X...")
-    setVx(1.2)
-    Thread.sleep(1200)
-    setVx(0.0)
-    Thread.sleep(1000)
-    val (p2X, p2Y, _) = getPose()
-    val dX2 = p2X - p1X
-    val dY2 = p2Y - p1Y
-    println("Segment 2 Delta: dX=%.3f, dY=%.3f".format(dX2, dY2))
-    if (dX2 < 0.2 || abs(dY2) > 0.25) {
-        running.set(false)
-        System.err.println("Square Drive Failed: Segment 2 (+X) failed! dX=%.3f, dY=%.3f".format(dX2, dY2))
-        System.exit(1)
-    }
-
-    // Segment 3: Drive -Y (Field -Y)
-    println("Square Drive - Segment 3: Pushing -Y...")
-    setVy(-1.2)
-    Thread.sleep(1200)
-    setVy(0.0)
-    Thread.sleep(1000)
-    val (p3X, p3Y, _) = getPose()
-    val dX3 = p3X - p2X
-    val dY3 = p3Y - p2Y
-    println("Segment 3 Delta: dX=%.3f, dY=%.3f".format(dX3, dY3))
-    if (dY3 > -0.2 || abs(dX3) > 0.25) {
-        running.set(false)
-        System.err.println("Square Drive Failed: Segment 3 (-Y) failed! dX=%.3f, dY=%.3f".format(dX3, dY3))
-        System.exit(1)
-    }
-
-    // Segment 4: Drive -X (Field -X)
-    println("Square Drive - Segment 4: Pushing -X...")
-    setVx(-1.2)
-    Thread.sleep(1200)
-    setVx(0.0)
-    Thread.sleep(1000)
-    val (p4X, p4Y, _) = getPose()
-    val dX4 = p4X - p3X
-    val dY4 = p4Y - p3Y
-    println("Segment 4 Delta: dX=%.3f, dY=%.3f".format(dX4, dY4))
-    if (dX4 > -0.2 || abs(dY4) > 0.25) {
-        running.set(false)
-        System.err.println("Square Drive Failed: Segment 4 (-X) failed! dX=%.3f, dY=%.3f".format(dX4, dY4))
-        System.exit(1)
-    }
+    driveLeg("+Y", 0.0, 1.0)
+    driveLeg("+X", 1.0, 0.0)
+    driveLeg("-Y", 0.0, -1.0)
+    driveLeg("-X", -1.0, 0.0)
 
     println("Test 1 Passed: Square Drive completed successfully!")
 
@@ -268,7 +206,7 @@ fun main() {
         System.exit(1)
     }
     println("Test 2 Passed: Robot successfully rotated to 0.0 heading.")
-    
+
     Thread.sleep(2000) // Wait for heading lock PID to fully settle at 0.0
     val (pos2X, pos2Y, pos2H) = getPose()
     println("Settle Pose: X=%.3f, Y=%.3f, Heading=%.3f".format(pos2X, pos2Y, pos2H))
@@ -305,7 +243,7 @@ fun main() {
 
     // 8. Test 4: Multi-Target Rotation Test (Dedicated Rotation Verification)
     println("Test 4: Starting Multi-Target Rotation Test...")
-    
+
     // Target 1: Rotate to +90 degrees (+PI/2 rad)
     val rot1Ok = rotateToTarget(Math.PI / 2, toleranceRad = 0.05, timeoutMs = 8000)
     if (!rot1Ok) {

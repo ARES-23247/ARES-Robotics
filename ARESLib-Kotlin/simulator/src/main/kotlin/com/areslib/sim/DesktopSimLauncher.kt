@@ -1,6 +1,5 @@
 package com.areslib.sim
 
-import com.areslib.networktables.NT4Instance
 import com.areslib.networktables.NT4Server
 import com.areslib.action.RobotAction
 import com.areslib.ftc.FtcMecanumRobot
@@ -9,7 +8,7 @@ import com.areslib.math.geometry.Pose2d
 import com.areslib.math.geometry.Rotation2d
 import com.areslib.sim.cli.SimCliParser
 import com.areslib.sim.field.MecanumInteractionModel
-import com.areslib.sim.field.SimGamePieceTelemetryFrame
+import com.areslib.sim.network.SimulatorFramePublisher
 import com.areslib.sim.infra.VirtualDriverStation
 import com.areslib.sim.infra.SimGamepadManager
 import com.areslib.sim.model.MecanumRobotDouble
@@ -18,16 +17,10 @@ import com.areslib.sim.opmode.SimOpModeRunner
 import com.areslib.sim.opmode.SimOpModeKind
 import com.areslib.sim.opmode.SimOpModeLifecycle
 import com.areslib.sim.opmode.SimOpModeLifecycleSlot
-import com.areslib.sim.opmode.SimOpModeState
 import com.areslib.sim.physics.SimPhysicsWorld
 import com.areslib.util.RobotClock
-import java.io.File
 
-/**
- * Object implementation for Desktop Sim Launcher.
- *
- * Robotics framework control component.
- */
+/** Owns one FTC physics loop, Driver Station session and OpMode lifecycle. */
 object DesktopSimLauncher {
     internal const val SIM_TIMESTEP_SECONDS = 0.02
     internal const val SIM_TIMESTEP_MS = 20L
@@ -35,13 +28,6 @@ object DesktopSimLauncher {
     internal const val ACTIVE_OP_MODE_CLASS_TOPIC = "ARES/DriverStation/ActiveOpModeClass"
     internal const val ACTIVE_OP_MODE_DISPLAY_NAME_TOPIC = "ARES/DriverStation/ActiveOpModeDisplayName"
     internal const val SUMMARY_OUTPUT_PROPERTY = "ares.sim.summary.path"
-
-
-    @Volatile private var sumSqErrorX = 0.0
-    @Volatile private var sumSqErrorY = 0.0
-    @Volatile private var sumSqErrorHeading = 0.0
-    @Volatile private var maxCurrent = 0.0
-    @Volatile private var sampleCount = 0L
 
     /** Completes exactly one runner-owned simulator frame. */
     internal fun paceFrame(pacer: SimFramePacer) {
@@ -81,35 +67,6 @@ object DesktopSimLauncher {
         com.areslib.simulation.SimAppliedOutputRegistry.reset()
         interactionModel.reset()
 
-        sumSqErrorX = 0.0
-        sumSqErrorY = 0.0
-        sumSqErrorHeading = 0.0
-        maxCurrent = 0.0
-        sampleCount = 0L
-
-        Runtime.getRuntime().addShutdownHook(Thread {
-            RobotClock.useSystemTime()
-            val count = sampleCount
-            if (count > 0) {
-                val rmseX = kotlin.math.sqrt(sumSqErrorX / count)
-                val rmseY = kotlin.math.sqrt(sumSqErrorY / count)
-                val rmseHeading = kotlin.math.sqrt(sumSqErrorHeading / count)
-                val summaryJson = String.format(
-                    "{\n  \"rmseX\": %.5f,\n  \"rmseY\": %.5f,\n  \"rmseHeading\": %.5f,\n  \"maxCurrentAmps\": %.3f,\n  \"sampleCount\": %d\n}",
-                    rmseX, rmseY, rmseHeading, maxCurrent, count
-                )
-                try {
-                    val summaryFile = File(
-                        System.getProperty(SUMMARY_OUTPUT_PROPERTY, "ares_run_summary.json")
-                    )
-                    summaryFile.writeText(summaryJson)
-                    println("[Simulator] Wrote run summary to ${summaryFile.absolutePath}")
-                } catch (e: Exception) {
-                    System.err.println("Failed to write simulation run summary: ${e.message}")
-                }
-            }
-        })
-
         // 1. CLI Parsing
         val cliArgs = SimCliParser.parseArgs(args)
         val activeConfig = SimCliParser.loadFieldConfig(cliArgs.fieldConfigArg)
@@ -141,6 +98,8 @@ object DesktopSimLauncher {
 
         var lifecycleStop: (() -> Unit)? = null
         val timing = SimLoopTimingRecorder.fromEnvironment()
+        val summary = SimRunSummary()
+        summary.register()
         try {
 
         if (serverMode) {
@@ -213,20 +172,8 @@ object DesktopSimLauncher {
                         physicsWorld.robotBody.linearVelocity = org.dyn4j.geometry.Vector2(0.0, 0.0)
                         physicsWorld.robotBody.angularVelocity = 0.0
                     },
-                    initializePinpoint = { pose ->
-                        robotInstance.pinpointIO?.initialize(pose, resetHardware = true)
-                    },
-                    resetReduxPose = { pose ->
-                        robotInstance.store.dispatch(
-                            RobotAction.PoseUpdate(
-                                xMeters = pose.x,
-                                yMeters = pose.y,
-                                headingRadians = pose.heading.radians,
-                                timestampMs = RobotClock.currentTimeMillis(),
-                                isReset = true,
-                            )
-                        )
-                    },
+                    // A Redux-only reset is overwritten by the next drivetrain fallback sample.
+                    resetRobotPose = { robotInstance.resetPose(it, resetHardware = true) },
                 )
                 println("[Simulator] Synchronized ${lifecycle.modeKind} start pose: $synchronizedPose")
             }
@@ -287,7 +234,7 @@ object DesktopSimLauncher {
             synchronizeDriverStationState()
             syncRobotPoseToPhysics(initialMode)
             initialMode.start()
-            if (initialMode.modeKind == com.areslib.sim.opmode.SimOpModeKind.TELEOP) {
+            if (initialMode.modeKind == SimOpModeKind.TELEOP) {
                 synchronizeDriverStationState()
                 syncRobotPoseToPhysics(initialMode)
             }
@@ -295,11 +242,11 @@ object DesktopSimLauncher {
 
         println("Simulation Running at 50Hz. Press Ctrl+C to stop.")
 
-        val ntInst = NT4Instance.defaultInstance
+        val publisher = SimulatorFramePublisher(physicsWorld, robotDouble, driverStation, summary)
+        var sampleCount = 0L
         var lastDsCommand = ""
         var lastSelectedOpMode = ""
         var inventoryCount = 0
-        var gamePieceTelemetryBuffer = DoubleArray(SimGamePieceTelemetryFrame.requiredSize(0))
         val periodicTraceEnabled = java.lang.Boolean.getBoolean("ares.sim.trace")
 
         framePacer.reset()
@@ -328,7 +275,7 @@ object DesktopSimLauncher {
                 println("[Simulator] Driver Station command received: $dsCommand")
                 when (dsCommand) {
                     "INIT" -> {
-                        var candidate: com.areslib.sim.opmode.SimOpModeLifecycle? = null
+                        var candidate: SimOpModeLifecycle? = null
                         try {
                             stopActiveOpMode()
                             interactionModel.reset()
@@ -368,7 +315,7 @@ object DesktopSimLauncher {
                             if (!mode.isStarted) mode.tick()
                             syncRobotPoseToPhysics(mode)
                             mode.start()
-                            if (mode.modeKind == com.areslib.sim.opmode.SimOpModeKind.TELEOP) {
+                            if (mode.modeKind == SimOpModeKind.TELEOP) {
                                 synchronizeDriverStationState()
                                 syncRobotPoseToPhysics(mode)
                             }
@@ -402,6 +349,7 @@ object DesktopSimLauncher {
             val currentPhysHeading = physicsWorld.robotBody.transform.rotationAngle
 
             // Drive Dyn4j physics body from simulated motor powers without tripping fault-checked getters.
+            val trace = periodicTraceEnabled && sampleCount % 250L == 0L
             val flP = robotDouble.fl.rawPower
             val frP = robotDouble.fr.rawPower
             val rlP = robotDouble.rl.rawPower
@@ -417,7 +365,7 @@ object DesktopSimLauncher {
                 val rawVy = (-flP + frP + rlP - rrP) / 4.0 * 2.6
                 val rawOmega = (-flP + frP - rlP + rrP) / 4.0 * 3.5
 
-                if (periodicTraceEnabled && sampleCount % 250L == 0L) {
+                if (trace) {
                     println(
                         ("[SimPhysics] flP=%.2f, frP=%.2f, rlP=%.2f, rrP=%.2f, " +
                             "rawVx=%.2f, rawVy=%.2f, rawOmega=%.2f, physY=%.3f").format(
@@ -484,119 +432,12 @@ object DesktopSimLauncher {
                 robotX = postStepX,
                 robotY = postStepY
             )
-            NT4Server.publishTopic("Superstructure/SimInventoryCount", inventoryCount.toLong())
-
-            // Stream dynamic game piece positions to NT4 for live visual rendering
-            val pieces = physicsWorld.gamePieces
-            val requiredGamePieceDoubles = SimGamePieceTelemetryFrame.requiredSize(pieces.size)
-            if (gamePieceTelemetryBuffer.size != requiredGamePieceDoubles) {
-                // Population changes are infrequent; reuse the exact-sized buffer on every stable
-                // 50 Hz frame. The atomic frame retains a header and sequence even at zero count.
-                gamePieceTelemetryBuffer = DoubleArray(requiredGamePieceDoubles)
-            }
-
-            if (pieces.isNotEmpty()) {
-                for (i in pieces.indices) {
-                    SimGamePieceTelemetryFrame.writeBody(gamePieceTelemetryBuffer, i, pieces[i])
-                }
-            }
-            TelemetryPublisher.publishGamePieceFrame(gamePieceTelemetryBuffer, pieces.size)
-
-            // The OpMode tick above consumed the sensor sample written after the previous physics
-            // step. Publish that same observation pose alongside the Redux odometry/EKF state.
-            // Publishing the newly advanced physics pose here would make truth one frame newer than
-            // both estimators and create a visible, artificial trailing overlay while moving.
-            TelemetryPublisher.publishTruePose(currentPhysX, currentPhysY, currentPhysHeading)
-
-            // Extract OpMode display lines from MockTelemetry and publish to NT4 for ARES-Analytics
-            val mockTelemetry = opModeSlot.activeMode?.telemetry as? org.firstinspires.ftc.robotcore.external.MockTelemetry
-            val displayLines = mockTelemetry?.displayLines ?: emptyList()
-            for (i in displayLines.indices) {
-                NT4Server.publishTopic("ARES/DriverStation/Telemetry/$i", displayLines[i])
-            }
-
-            val activeInstance = com.areslib.ftc.FtcBaseRobot.activeInstance
-            if (activeInstance != null) {
-                val state = activeInstance.store.state
-                TelemetryPublisher.publish(
-                    state = state,
-                    hardwareRegistry = activeInstance.hardwareRegistry,
-                    dtSeconds = SIM_TIMESTEP_SECONDS,
-                )
-                TelemetryPublisher.publishSimulatorPoseFrame(
-                    trueX = currentPhysX,
-                    trueY = currentPhysY,
-                    trueHeading = currentPhysHeading,
-                    state = state,
-                )
-                activeInstance.profiler.publishSensorsProfiling(activeInstance.telemetryManager)
-                
-                if (periodicTraceEnabled && sampleCount % 250L == 0L) {
-                    println("[SimTelemetry] observedTruthY=%.3f".format(currentPhysY))
-                }
-                // TelemetryPublisher.publish(state) is the sole owner of Drive/Pose_* and
-                // ARES/EstimatedPose/*. Do not overwrite the real Redux EKF with Dyn4j truth.
-                TelemetryPublisher.publishTargetPose(postStepX, postStepY, postStepHeading)
-            }
-
-            // Always publish the canonical FTC motor names on every 50 Hz physics tick. `rl`/`rr`
-            // are the hardware-map contract; duplicate `bl`/`br` aliases would add hot-path work
-            // and cannot provide an atomic cross-topic snapshot to independent readers.
-            val flPower = robotDouble.fl.rawPower
-            val frPower = robotDouble.fr.rawPower
-            val rlPower = robotDouble.rl.rawPower
-            val rrPower = robotDouble.rr.rawPower
-            val flVelocity = if (robotDouble.fl.inputValid) robotDouble.fl.velocity else Double.NaN
-            val frVelocity = if (robotDouble.fr.inputValid) robotDouble.fr.velocity else Double.NaN
-            val rlVelocity = if (robotDouble.rl.inputValid) robotDouble.rl.velocity else Double.NaN
-            val rrVelocity = if (robotDouble.rr.inputValid) robotDouble.rr.velocity else Double.NaN
-            NT4Server.publishTopic("Hardware/Motors/fl/Power", flPower)
-            NT4Server.publishTopic("Hardware/Motors/fr/Power", frPower)
-            NT4Server.publishTopic("Hardware/Motors/rl/Power", rlPower)
-            NT4Server.publishTopic("Hardware/Motors/rr/Power", rrPower)
-            NT4Server.publishTopic("Hardware/Motors/fl/Velocity", flVelocity)
-            NT4Server.publishTopic("Hardware/Motors/fr/Velocity", frVelocity)
-            NT4Server.publishTopic("Hardware/Motors/rl/Velocity", rlVelocity)
-            NT4Server.publishTopic("Hardware/Motors/rr/Velocity", rrVelocity)
-
-            val flCurrent = robotDouble.fl.getCurrent(org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit.AMPS)
-            val frCurrent = robotDouble.fr.getCurrent(org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit.AMPS)
-            val rlCurrent = robotDouble.rl.getCurrent(org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit.AMPS)
-            val rrCurrent = robotDouble.rr.getCurrent(org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit.AMPS)
-            NT4Server.publishTopic("Hardware/Motors/fl/CurrentAmps", flCurrent)
-            NT4Server.publishTopic("Hardware/Motors/fr/CurrentAmps", frCurrent)
-            NT4Server.publishTopic("Hardware/Motors/rl/CurrentAmps", rlCurrent)
-            NT4Server.publishTopic("Hardware/Motors/rr/CurrentAmps", rrCurrent)
-            TelemetryPublisher.publishMecanumMotorFrame(
-                flPower = flPower,
-                frPower = frPower,
-                rlPower = rlPower,
-                rrPower = rrPower,
-                flVelocity = flVelocity,
-                frVelocity = frVelocity,
-                rlVelocity = rlVelocity,
-                rrVelocity = rrVelocity,
-                flCurrentAmps = flCurrent,
-                frCurrentAmps = frCurrent,
-                rlCurrentAmps = rlCurrent,
-                rrCurrentAmps = rrCurrent,
+            publisher.publish(
+                opModeSlot.activeMode, inventoryCount,
+                currentPhysX, currentPhysY, currentPhysHeading,
+                postStepX, postStepY, postStepHeading, trace,
             )
-
-            val activeState = opModeSlot.activeMode?.publishedState ?: SimOpModeState.DISABLED
-            // MatchState is dashboard-owned match sequencing (AUTO_INIT/TRANSITION/etc.). The
-            // simulator publishes its observed robot lifecycle on a distinct topic so neither
-            // publisher can overwrite the other's state machine.
-            NT4Server.publishTopic(ACTIVE_OP_MODE_STATE_TOPIC, activeState.name)
-            TelemetryPublisher.publishDriveMode(
-                fieldCentric = driverStation.appliedIsFieldCentric,
-                teleopMode = opModeSlot.activeMode?.modeKind == SimOpModeKind.TELEOP && opModeSlot.activeMode?.isStarted == true,
-                redAlliance = driverStation.effectiveIsRedAlliance,
-            )
-
             sampleCount++
-
-            // Always flush NT4 updates to clients on every loop frame (50Hz)
-            ntInst.defaultServer?.flush()
 
             try {
                 timing?.endWork(opModeSlot.activeMode?.isStarted == true)
@@ -642,6 +483,7 @@ object DesktopSimLauncher {
             com.areslib.telemetry.SimInputBridge.reset()
             isSimRunning = false
             RobotClock.useSystemTime()
+            summary.finish()
         }
     }
 

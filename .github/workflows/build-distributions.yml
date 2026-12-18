@@ -10,18 +10,18 @@ permissions:
   contents: read
 
 env:
-  ARES_VERSION: 20.0.10
-  STUDIO_VERSION: 7.0.85
-  FTC_STARTER_URL: https://github.com/ARES-23247/ARES-Robotics/releases/download/v7.0.85/ARES-FTC-Starter-20.0.10.zip
-  FTC_STARTER_SHA256: ae7d2cd54a0372e7f466ac47179472238335e01b03a0407995ec2108e762a652
-  FRC_STARTER_URL: https://github.com/ARES-23247/ARES-Robotics/releases/download/v7.0.85/ARES-FRC-Starter-20.0.10.zip
-  FRC_STARTER_SHA256: 333859e9f8b0cc684e23de5f0448d2e9db411299f9d3d6ba96603e543301371b
-  XRP_STARTER_URL: https://github.com/ARES-23247/ARES-Robotics/releases/download/v7.0.85/ARES-XRP-Starter-3.0.74.zip
-  XRP_STARTER_SHA256: f4ceb3870ea8c7af02ac9cc380fadf07bed4d1f0a7894bf6970d2fe93765fd36
-  LIGHTBOT_EXAMPLE_URL: https://github.com/ARES-23247/ARES-Robotics/releases/download/v7.0.85/ARES-Lightbot-Example-3.0.79.zip
-  LIGHTBOT_EXAMPLE_SHA256: 6fc2b97cf19cf14d2c982d7cbbf1c9c81d096e94b1363f3b0b1ab6ebb33c3924
-  BIOBUZZ_EXAMPLE_URL: https://github.com/ARES-23247/ARES-Robotics/releases/download/v7.0.85/ARES-BIOBUZZ-Example-1.1.17.zip
-  BIOBUZZ_EXAMPLE_SHA256: 668d4ea8463e3f35e318911e5e9872d9b00a88676fdfd073438506b68a80d6d8
+  ARES_VERSION: 20.0.12
+  STUDIO_VERSION: 7.0.88
+  FTC_STARTER_URL: https://github.com/ARES-23247/ARES-Robotics/releases/download/v7.0.88/ARES-FTC-Starter-20.0.13.zip
+  FTC_STARTER_SHA256: 0ddeb0143af6f15bddc885d3ee5bb7d5e1de790ea93bedcfdd0abbc063fe8ba2
+  FRC_STARTER_URL: https://github.com/ARES-23247/ARES-Robotics/releases/download/v7.0.88/ARES-FRC-Starter-20.0.12.zip
+  FRC_STARTER_SHA256: bf25db161c1b11764e4a3b012f4d85d7b36c9257873b40eb662b551f84ff3077
+  XRP_STARTER_URL: https://github.com/ARES-23247/ARES-Robotics/releases/download/v7.0.88/ARES-XRP-Starter-3.0.76.zip
+  XRP_STARTER_SHA256: b7ec24dd196928fcba7e936ebf508a15a87e52468014de9ec8dbc1a0528bb0c8
+  LIGHTBOT_EXAMPLE_URL: https://github.com/ARES-23247/ARES-Robotics/releases/download/v7.0.88/ARES-Lightbot-Example-3.0.82.zip
+  LIGHTBOT_EXAMPLE_SHA256: 84bad7395d0e84dd1ce1297e08772f840bf84f50e8ec23cf35f5f0f19f952d0b
+  BIOBUZZ_EXAMPLE_URL: https://github.com/ARES-23247/ARES-Robotics/releases/download/v7.0.88/ARES-BIOBUZZ-Example-1.1.20.zip
+  BIOBUZZ_EXAMPLE_SHA256: 70abffd9f5b492fd534ff86ae492c50df1368ce2a9075173a4b26678ff863ca4
 
 concurrency:
   group: desktop-packaging-${{ github.event.pull_request.number || github.ref }}

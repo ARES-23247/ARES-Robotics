@@ -2,8 +2,8 @@
   "schemaVersion": 2,
   "scope": "Tracked production Kotlin file sizes; no review or test coverage claim.",
   "summary": {
-    "totalProductionKotlinFiles": 1307,
-    "grandfatheredFiles": 14,
+    "totalProductionKotlinFiles": 1310,
+    "grandfatheredFiles": 12,
     "violationsOverLimit": 0,
     "microfilesRemaining": 19,
     "maintainabilityRatchet": "PASS"
@@ -4942,7 +4942,7 @@
     {
       "path": "ARES-Analytics/app/src/main/kotlin/com/ares/analytics/ui/input/DesktopDriveInputPublisher.kt",
       "product": "ARES-Analytics",
-      "lines": 483,
+      "lines": 488,
       "lineLimit": 750,
       "effectiveLimit": 750,
       "grandfathered": false,
@@ -8362,7 +8362,7 @@
     {
       "path": "ARESLib-Kotlin/codegen/src/main/kotlin/com/areslib/codegen/AresProjectCodegenCli.kt",
       "product": "ARESLib-Kotlin",
-      "lines": 424,
+      "lines": 426,
       "lineLimit": 500,
       "effectiveLimit": 500,
       "grandfathered": false,
@@ -12692,10 +12692,10 @@
     {
       "path": "ARESLib-Kotlin/simulator/src/main/kotlin/com/areslib/sim/DesktopSimLauncher.kt",
       "product": "ARESLib-Kotlin",
-      "lines": 653,
+      "lines": 495,
       "lineLimit": 500,
-      "effectiveLimit": 653,
-      "grandfathered": true,
+      "effectiveLimit": 500,
+      "grandfathered": false,
       "compliant": true,
       "isMicrofile": false
     },
@@ -12730,9 +12730,19 @@
       "isMicrofile": false
     },
     {
+      "path": "ARESLib-Kotlin/simulator/src/main/kotlin/com/areslib/sim/SimRunSummary.kt",
+      "product": "ARESLib-Kotlin",
+      "lines": 63,
+      "lineLimit": 500,
+      "effectiveLimit": 500,
+      "grandfathered": false,
+      "compliant": true,
+      "isMicrofile": false
+    },
+    {
       "path": "ARESLib-Kotlin/simulator/src/main/kotlin/com/areslib/sim/SimulatorStartPose.kt",
       "product": "ARESLib-Kotlin",
-      "lines": 29,
+      "lines": 27,
       "lineLimit": 500,
       "effectiveLimit": 500,
       "grandfathered": false,
@@ -12742,7 +12752,7 @@
     {
       "path": "ARESLib-Kotlin/simulator/src/main/kotlin/com/areslib/sim/VerificationApp.kt",
       "product": "ARESLib-Kotlin",
-      "lines": 339,
+      "lines": 277,
       "lineLimit": 500,
       "effectiveLimit": 500,
       "grandfathered": false,
@@ -12830,6 +12840,16 @@
       "isMicrofile": false
     },
     {
+      "path": "ARESLib-Kotlin/simulator/src/main/kotlin/com/areslib/sim/infra/GamepadPollingSession.kt",
+      "product": "ARESLib-Kotlin",
+      "lines": 110,
+      "lineLimit": 500,
+      "effectiveLimit": 500,
+      "grandfathered": false,
+      "compliant": true,
+      "isMicrofile": false
+    },
+    {
       "path": "ARESLib-Kotlin/simulator/src/main/kotlin/com/areslib/sim/infra/MockI2cDeviceSynch.kt",
       "product": "ARESLib-Kotlin",
       "lines": 46,
@@ -12842,10 +12862,10 @@
     {
       "path": "ARESLib-Kotlin/simulator/src/main/kotlin/com/areslib/sim/infra/SimGamepadManager.kt",
       "product": "ARESLib-Kotlin",
-      "lines": 581,
+      "lines": 484,
       "lineLimit": 500,
-      "effectiveLimit": 582,
-      "grandfathered": true,
+      "effectiveLimit": 500,
+      "grandfathered": false,
       "compliant": true,
       "isMicrofile": false
     },
@@ -12910,9 +12930,19 @@
       "isMicrofile": false
     },
     {
+      "path": "ARESLib-Kotlin/simulator/src/main/kotlin/com/areslib/sim/network/SimulatorFramePublisher.kt",
+      "product": "ARESLib-Kotlin",
+      "lines": 159,
+      "lineLimit": 500,
+      "effectiveLimit": 500,
+      "grandfathered": false,
+      "compliant": true,
+      "isMicrofile": false
+    },
+    {
       "path": "ARESLib-Kotlin/simulator/src/main/kotlin/com/areslib/sim/network/TelemetryPublisher.kt",
       "product": "ARESLib-Kotlin",
-      "lines": 372,
+      "lines": 370,
       "lineLimit": 500,
       "effectiveLimit": 500,
       "grandfathered": false,

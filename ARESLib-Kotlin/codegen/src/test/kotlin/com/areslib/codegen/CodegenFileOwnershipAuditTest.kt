@@ -80,6 +80,17 @@ class CodegenFileOwnershipAuditTest {
     }
 
     @Test
+    fun `generation and check accept outputs under the same project directory alias`() {
+        val actual = Files.createDirectory(root.resolve("actual"))
+        withDirectoryLink(root.resolve("alias"), actual) { alias ->
+            val project = prepare(projectRoot = alias)
+            AresProjectCodegenCli.run(project.arguments)
+            assertTrue(Files.isRegularFile(actual.resolve("build/generated/project/GeneratedAresProject.kt")))
+            AresProjectCodegenCli.run(project.arguments + "--check")
+        }
+    }
+
+    @Test
     fun `runtime output cannot escape through a linked parent directory`() {
         val selected = Files.createDirectory(root.resolve("selected"))
         val outside = Files.createDirectory(root.resolve("outside"))

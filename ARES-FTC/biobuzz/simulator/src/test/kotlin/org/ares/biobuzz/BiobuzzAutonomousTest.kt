@@ -60,7 +60,9 @@ class BiobuzzAutonomousTest {
             "biobuzz-blue-scoring",
             "biobuzz-blue-audience",
         )
-        assertEquals(expectedIds, GeneratedAresProject.autonomousEntries.map { it.entryId })
+        // Teams can add routines with other purposes. Check every bundled Hive routine in catalog order.
+        val hiveEntries = GeneratedAresProject.autonomousEntries.filter { it.entryId in expectedIds }
+        assertEquals(expectedIds, hiveEntries.map { it.entryId })
 
         val autoAim = BiobuzzAutoAimController()
         for (entry in GeneratedAresProject.autonomousEntries) {
@@ -105,6 +107,7 @@ class BiobuzzAutonomousTest {
                 cursor = nextPose
             }
 
+            if (entry !in hiveEntries) continue
             // Verify starting pose is inside the descending-arc Hive shooting sweet spot for that alliance & half.
             autoAim.reset()
             val startState = RobotState(

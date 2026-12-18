@@ -7,7 +7,6 @@ import com.areslib.sim.infra.SimGamepadManager
 import com.areslib.sim.field.SimGamePieceTelemetryFrame
 import edu.wpi.first.networktables.NetworkTableInstance
 import edu.wpi.first.networktables.StructPublisher
-import edu.wpi.first.wpilibj.DataLogManager
 
 /**
  * Simulator bridge for ARES custom NT4 topics and WPILib/AdvantageScope topics.
@@ -357,11 +356,10 @@ object TelemetryPublisher {
     private const val MECANUM_MOTOR_FRAME_VALUE_COUNT = 13
 
     /**
-     * Shutdown telemetry server.
+     * Stop the simulator NT server. Other components own their logging sessions.
      */
     fun stop() {
         ntInst.stopServer()
-        DataLogManager.stop()
     }
 
     const val GAME_PIECE_RECORD_WIDTH = 7

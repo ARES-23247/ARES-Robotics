@@ -78,7 +78,7 @@ class BiobuzzConsumerRoundtripIntegrationTest {
         //    (C) Tuning settings (heading kP = 2.40)
         saveConsumerHeadingGain(initialSession, project, 2.4)
 
-        //    (D) Control settings (deadband = 0.10, bind Y button to enable heading lock)
+        //    (D) Control settings (deadband = 0.10, bind D-pad up to heading lock, as Y resets BIOBUZZ odometry)
         val controlsFile = File(project, ".ares/controls/driver.arescontrols")
         val originalControls = ControlSchemeCodec.decode(controlsFile.readText())
         val modifiedBindings = originalControls.bindings.map { binding ->
@@ -95,7 +95,7 @@ class BiobuzzConsumerRoundtripIntegrationTest {
                     source = ControlSourceDocument(
                         kind = ControlSourceKind.BUTTON,
                         controllerSlot = "driver",
-                        controlIds = listOf("y"),
+                        controlIds = listOf("dpad_up"),
                     ),
                     event = ControlEvent.PRESS,
                     target = ControlTargetDocument(
@@ -177,6 +177,7 @@ class BiobuzzConsumerRoundtripIntegrationTest {
         val feedBinding = extractedControls.bindings.single { it.bindingId == "feed-ball" }
         assertEquals(0.10, feedBinding.source.transform?.deadband, "Control deadband must retain saved value")
         val headingLockBinding = extractedControls.bindings.single { it.bindingId == "enable-heading-lock" }
+        assertEquals(listOf("dpad_up"), headingLockBinding.source.controlIds)
         assertEquals("drivetrain.headingLock.enable", headingLockBinding.target.key, "Control action must retain saved value")
 
         val extractedCatalog = extractedDocs.autonomousCatalog
@@ -344,7 +345,7 @@ class BiobuzzConsumerRoundtripIntegrationTest {
         appendLine("        assertEquals(1, GeneratedAresProject.runtimeDefinition.routines.getValue(\"sample-routine\").steps.size)")
         appendLine("    }")
         appendLine()
-        appendLine(consumerHeadingBehavior(savedGain, expectedOmega))
+        appendLine(consumerHeadingBehavior(savedGain, expectedOmega, button = "dpad_up"))
         appendLine(consumerFeedbackBehavior(true))
         appendLine("}")
     }

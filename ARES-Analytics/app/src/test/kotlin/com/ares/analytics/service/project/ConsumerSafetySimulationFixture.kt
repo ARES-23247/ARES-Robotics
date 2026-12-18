@@ -1,7 +1,7 @@
 package com.ares.analytics.service.project
 
 /** Test source compiled inside the exported consumer against its actual generated runtime. */
-internal fun consumerHeadingBehavior(gain: Double, expectedOmega: Double): String = """
+internal fun consumerHeadingBehavior(gain: Double, expectedOmega: Double, button: String = "y"): String = """
     @Test
     fun `saved canonical gain governs heading output`() {
         assertEquals($gain, GeneratedAresTuningConfig.Parameters.DRIVE_HEADINGKP, 1e-9)
@@ -18,10 +18,10 @@ internal fun consumerHeadingBehavior(gain: Double, expectedOmega: Double): Strin
             lifecycle.tick()
             lifecycle.start()
             robot.resetPose(Pose2d())
-            lifecycle.gamepad1.y = true
+            lifecycle.gamepad1.$button = true
             RobotClock.useMockTime(1_010L)
             lifecycle.tick()
-            lifecycle.gamepad1.y = false
+            lifecycle.gamepad1.$button = false
 
             robotDouble.updateSensors(0.02, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
             RobotClock.useMockTime(1_030L)
