@@ -149,7 +149,7 @@ dependencies {
     testImplementation(kotlin("test"))
     @OptIn(org.jetbrains.compose.ExperimentalComposeLibrary::class)
     testImplementation(compose.uiTest)
-    testImplementation("org.jetbrains.kotlin:kotlin-compiler-embeddable:2.4.21")
+    testImplementation("org.jetbrains.kotlin:kotlin-compiler-embeddable:2.5.0")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
     testImplementation("io.ktor:ktor-client-mock-jvm:3.6.1")
     testImplementation("io.ktor:ktor-server-websockets:3.6.1")

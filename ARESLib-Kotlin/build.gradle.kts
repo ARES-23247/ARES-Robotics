@@ -3,7 +3,7 @@ import org.gradle.api.publish.PublishingExtension
 plugins {
     kotlin("jvm") version "2.4.21" apply false
     kotlin("plugin.serialization") version "2.4.21" apply false
-    id("org.jetbrains.kotlin.android") version "2.4.21" apply false
+    id("org.jetbrains.kotlin.android") version "2.5.0" apply false
     id("org.jetbrains.dokka") version "1.9.20"
     id("org.jetbrains.kotlinx.kover") version "0.9.11"
     id("org.jetbrains.kotlinx.binary-compatibility-validator") version "0.18.2"
@@ -70,10 +70,10 @@ allprojects {
     }
     configurations.all {
         resolutionStrategy {
-            force("org.jetbrains.kotlin:kotlin-stdlib:2.4.21")
-            force("org.jetbrains.kotlin:kotlin-stdlib-jdk8:2.4.21")
-            force("org.jetbrains.kotlin:kotlin-stdlib-jdk7:2.4.21")
-            force("org.jetbrains.kotlin:kotlin-stdlib-common:2.4.21")
+            force("org.jetbrains.kotlin:kotlin-stdlib:2.5.0")
+            force("org.jetbrains.kotlin:kotlin-stdlib-jdk8:2.5.0")
+            force("org.jetbrains.kotlin:kotlin-stdlib-jdk7:2.5.0")
+            force("org.jetbrains.kotlin:kotlin-stdlib-common:2.5.0")
         }
     }
 }
