@@ -66,8 +66,8 @@ dependencies {
     implementation("org.aresfirst.ares:project-compiler")
     implementation("org.aresfirst.ares:codegen")
 
-    implementation("io.modelcontextprotocol:kotlin-sdk-server:0.16.0")
-    implementation("io.modelcontextprotocol:kotlin-sdk-client:0.16.0")
+    implementation("io.modelcontextprotocol:kotlin-sdk-server:0.17.0")
+    implementation("io.modelcontextprotocol:kotlin-sdk-client:0.17.0")
 
     implementation("io.ktor:ktor-client-cio:3.6.1")
     implementation("io.ktor:ktor-client-content-negotiation:3.6.1")
